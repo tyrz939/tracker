@@ -34,6 +34,10 @@ pub enum VoiceKind {
     Drum,
     /// Filtered noise.
     Noise,
+    /// Up to six sine operators, each with its own envelope, one into another (`ops`).
+    Dx,
+    /// A virtual analog oscillator: a band-limited saw, pulse, triangle or hard-synced saw (`va`).
+    Va,
 }
 
 /// An envelope in milliseconds; `s` is a level (0 to 1).
@@ -156,6 +160,10 @@ pub struct Instrument {
     pub click: f32,
     /// A drum's own pitch in Hz, when the pattern names no note.
     pub hz: f32,
+    /// A `dx` voice's operators (at most 6). A higher one feeds a lower one or the output.
+    pub ops: Vec<crate::dx::Op>,
+    /// A `va` voice's oscillator. `pw`, `pwm`, `unison`, `detune` and `spread` apply to it too.
+    pub va: crate::va::Va,
 }
 
 impl Default for Instrument {
@@ -199,6 +207,8 @@ impl Default for Instrument {
             drop_ms: 60.0,
             click: 0.0,
             hz: 60.0,
+            ops: Vec::new(),
+            va: crate::va::Va::default(),
         }
     }
 }
@@ -495,6 +505,11 @@ pub fn check(lib: &Library) -> Vec<String> {
                 i.name
             ));
         }
+        if i.voice == VoiceKind::Dx {
+            if let Err(e) = crate::dx::check(&i.ops) {
+                errs.push(format!("instrument {}: {e}", i.name));
+            }
+        }
         if i.voice == VoiceKind::Bell && i.modes.is_empty() {
             errs.push(format!("instrument {}: a bell needs modes", i.name));
         }
@@ -585,6 +600,9 @@ pub fn check(lib: &Library) -> Vec<String> {
                     continue;
                 };
                 for (k, alt) in pat.alts().into_iter().enumerate() {
+                    if let Err(e) = crate::pattern::parse_fx(alt) {
+                        errs.push(format!("{who} section {name} {track} ({k}): {e}"));
+                    }
                     match crate::pattern::parse(alt, t.kind) {
                         Ok(v) if v.len() as u32 != steps => errs.push(format!(
                             "{who} section {name} {track} ({k}): {} steps, the section has {steps}",

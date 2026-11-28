@@ -44,6 +44,10 @@ const MUSIC_SONGS: &[&str] = &[
     include_str!("../data/music/11-foundry-shift.toml"),
 ];
 
+// The sketchbook: the `dx` and `va` voices and the pieces written for them.
+const SKETCH_INST: &str = include_str!("../data/sketch/instruments.toml");
+const SKETCH_SONGS: &[&str] = &[];
+
 #[derive(serde::Deserialize)]
 struct InstrumentFile {
     #[serde(default)]
@@ -52,7 +56,11 @@ struct InstrumentFile {
 
 /// A Bootstrap song plays once unless it says `looped`. The songs already here loop.
 fn music_song(text: &str) -> Song {
-    let mut song: Song = toml::from_str(text).unwrap_or_else(|e| panic!("a music file: {e}"));
+    read_song(text).unwrap_or_else(|e| panic!("a music file: {e}"))
+}
+
+fn read_song(text: &str) -> Result<Song, String> {
+    let mut song: Song = toml::from_str(text).map_err(|e| e.to_string())?;
     let wrote_loop = text.lines().any(|l| {
         let t = l.trim();
         !t.starts_with('#') && t.starts_with("looped")
@@ -61,7 +69,7 @@ fn music_song(text: &str) -> Song {
         song.looped = false;
     }
     song.space = text.lines().any(|l| l.trim() == "[fx]");
-    song
+    Ok(song)
 }
 
 /// The instruments and the songs shipped with the tracker.
@@ -79,7 +87,58 @@ pub fn library() -> Library {
         .map(|s| serde_json::from_str::<Song>(s).expect("a song file"))
         .collect();
     songs.extend(MUSIC_SONGS.iter().copied().map(music_song));
-    Library { instruments, songs }
+    let mut lib = Library { instruments, songs };
+    let sketch: Vec<String> = SKETCH_SONGS.iter().map(|s| s.to_string()).collect();
+    add_sketchbook(&mut lib, SKETCH_INST, &sketch).expect("the sketchbook");
+    lib
+}
+
+/// Adds the sketchbook's instruments (never over one already there) and songs.
+fn add_sketchbook(lib: &mut Library, insts: &str, songs: &[String]) -> Result<(), String> {
+    let extra: InstrumentFile =
+        toml::from_str(insts).map_err(|e| format!("the sketchbook's instruments: {e}"))?;
+    for inst in extra.instrument {
+        if lib.instruments.iter().all(|i| i.name != inst.name) {
+            lib.instruments.push(inst);
+        }
+    }
+    for text in songs {
+        lib.songs.push(read_song(text)?);
+    }
+    Ok(())
+}
+
+/// The library with the sketchbook read from `dir` as it is now (its `instruments.toml`, and
+/// every other `.toml` in name order as a song), not as it was built in: for writing songs
+/// without a rebuild.
+pub fn library_live(dir: &std::path::Path) -> Result<Library, String> {
+    let mut lib = library();
+    let built_in = SKETCH_SONGS.len();
+    lib.songs.truncate(lib.songs.len() - built_in);
+    let sketch: InstrumentFile = toml::from_str(SKETCH_INST).map_err(|e| e.to_string())?;
+    lib.instruments
+        .retain(|i| sketch.instrument.iter().all(|s| s.name != i.name));
+    let read = |p: &std::path::Path| {
+        std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))
+    };
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.extension().is_some_and(|x| x == "toml")
+                && p.file_name().is_some_and(|n| n != "instruments.toml")
+        })
+        .collect();
+    files.sort();
+    let mut songs = Vec::new();
+    for f in &files {
+        songs.push(read(f)?);
+    }
+    for (f, text) in files.iter().zip(&songs) {
+        read_song(text).map_err(|e| format!("{}: {e}", f.display()))?;
+    }
+    add_sketchbook(&mut lib, &read(&dir.join("instruments.toml"))?, &songs)?;
+    Ok(lib)
 }
 
 pub struct Engine {
@@ -94,6 +153,8 @@ pub struct Engine {
     echo: Echo,
     chorus: Chorus,
     limiter: Limiter,
+    /// The last song in front played in its own space: its tail rings out there after it ends.
+    in_space: bool,
     dc: [DcBlock; 2],
     vol: [f32; 2],
     vol_want: [f32; 2],
@@ -128,6 +189,7 @@ impl Engine {
             echo: Echo::new(sr),
             chorus: Chorus::new(sr),
             limiter: Limiter::new(sr, CEILING),
+            in_space: false,
             dc: [DcBlock::new(sr), DcBlock::new(sr)],
             vol: [0.9, 1.0],
             vol_want: [0.9, 1.0],
@@ -220,6 +282,11 @@ impl Engine {
             self.space.set_t60(rev);
             self.echo.set(echo, fb, tone);
         }
+        // A song that has played through leaves its echoes and its tail where they were.
+        if self.players.iter().any(|p| p.target() > 0.0) {
+            self.in_space = song_fx.is_some();
+        }
+        let in_space = self.in_space;
         for b in &mut self.bufs {
             b[..n].fill(0.0);
         }
@@ -254,7 +321,7 @@ impl Engine {
             let t = k as f32 / n as f32;
             let master = prev[0] + (self.vol[0] - prev[0]) * t;
             let music = prev[1] + (self.vol[1] - prev[1]) * t;
-            let (l, r) = if song_fx.is_some() {
+            let (l, r) = if in_space {
                 let (cl, cr) = self.chorus.run(mcl[k], mcr[k]);
                 let (el, er) = self.echo.run(mel[k], mer[k]);
                 // The echoes go into the space too, so a ping fades into the distance.

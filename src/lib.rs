@@ -5,10 +5,13 @@
 //! or, for the Bootstrap songs, in their own longer space with an echo and a chorus.
 
 pub mod dsp;
+pub mod dx;
 pub mod engine;
 pub mod model;
 pub mod pattern;
+pub mod render;
 pub mod seq;
 pub mod ui;
+pub mod va;
 pub mod view;
 pub mod voice;

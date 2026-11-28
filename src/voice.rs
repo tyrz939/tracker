@@ -1,10 +1,31 @@
 //! The instruments' voices: FM, additive tables with unison and pulse width, Karplus-Strong
-//! strings, struck modes, a pitched drum and filtered noise, each through its own filter and
-//! envelope. A voice is one note; the sequencer starts it with a delay in samples, so a note
+//! strings, struck modes, a pitched drum, filtered noise, a six-operator FM stack and a virtual
+//! analog oscillator, each through its own filter and envelope. A voice is one note; the sequencer starts it with a delay in samples, so a note
 //! lands on its sample, not on the block it falls in.
 
 use crate::dsp::{Adsr, Modal, Pink, Pluck, Rng, Svf, Tables, pan_gains, read_table, sin_cycles};
+use crate::dx::DxVoice;
 use crate::model::{FilterKind, Instrument, VoiceKind};
+use crate::va::{VaVoice, Wave};
+
+/// What a tracker's effect column does to one note: the sequencer works it out from the
+/// pattern's `Fx`, in samples and semitones.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct VoiceFx {
+    /// An arpeggio's three notes in semitones over the note (the first is 0), and how long
+    /// each lasts in samples (0: none).
+    pub arp: [f32; 3],
+    pub arp_len: u32,
+    /// Semitones away the note starts, gliding in over `glide_len` samples.
+    pub glide: f32,
+    pub glide_len: u32,
+    /// Vibrato: Hz and semitones.
+    pub vib_rate: f32,
+    pub vib_depth: f32,
+    /// Samples a swell from nothing (`vol_up`) or a fade to nothing takes (0: neither).
+    pub vol_len: u32,
+    pub vol_up: bool,
+}
 
 /// An instrument ready to play: its tables built.
 #[derive(Clone, Debug)]
@@ -78,6 +99,19 @@ enum Osc {
     Noise {
         pink: Pink,
     },
+    Dx(Box<DxVoice>),
+    Va {
+        osc: Box<VaVoice>,
+        /// The sync sweep: semitones the slave sits over the master at rest, how far the
+        /// attack throws it and how much of that is left, and its slow sweep's phase.
+        rest: f32,
+        sweep: f32,
+        sweep_coef: f32,
+        lfo: f32,
+        /// The slave's pitch over the master's, worked out every few samples.
+        slave: f32,
+        formants: Vec<Svf>,
+    },
 }
 
 /// One sounding note.
@@ -108,6 +142,10 @@ pub struct Voice {
     pwm_phase: f32,
     trem_phase: f32,
     rng: Rng,
+    /// The effect column's doing, the pitch it has bent the note to, and its vibrato's phase.
+    fx: Option<VoiceFx>,
+    bend: f32,
+    fx_vib: f32,
 }
 
 impl Voice {
@@ -224,6 +262,22 @@ impl Voice {
             VoiceKind::Noise => Osc::Noise {
                 pink: Pink::default(),
             },
+            VoiceKind::Dx => Osc::Dx(Box::new(DxVoice::new(&i.ops, hz, vel, pan, sr))),
+            VoiceKind::Va => Osc::Va {
+                osc: Box::new(VaVoice::new(
+                    &i.va, i.unison, i.detune, i.spread, pan, sr, &mut rng,
+                )),
+                rest: i.va.sync + i.va.sync_vel * (vel.min(1.3) - 0.8),
+                sweep: i.va.sync_env,
+                sweep_coef: crate::dsp::fall_coef(i.va.sync_ms.max(1.0), sr),
+                lfo: lfo_at(i.va.sync_lfo[0], &mut rng),
+                slave: 1.0,
+                formants: i
+                    .formants
+                    .iter()
+                    .map(|f| Svf::new(f[0], f[1], sr))
+                    .collect(),
+            },
         };
         let (gl, gr) = pan_gains(pan);
         let (filter, cutoff) = match &i.filter {
@@ -269,7 +323,16 @@ impl Voice {
                 0.0
             },
             rng,
+            fx: None,
+            bend: 1.0,
+            fx_vib: 0.0,
         }
+    }
+
+    /// The same note with a tracker's effect on it.
+    pub fn with_fx(mut self, fx: VoiceFx) -> Voice {
+        self.fx = Some(fx);
+        self
     }
 
     /// Lets the note go now.
@@ -286,6 +349,9 @@ impl Voice {
         // A string keeps ringing under the release; the release is how long it is let ring.
         self.gate = None;
         self.env.release();
+        if let Osc::Dx(d) = &mut self.osc {
+            d.release();
+        }
     }
 
     /// Fades out in a few milliseconds (a voice taken for a newer note).
@@ -338,6 +404,26 @@ impl Voice {
                 let depth = vib_depth * ((self.t - vib_delay) as f32 / ramp as f32).min(1.0);
                 self.vib_phase += vib_rate;
                 hz *= 2f32.powf(depth * sin_cycles(self.vib_phase) / 12.0);
+            }
+            if let Some(fx) = &self.fx {
+                // The effect column bends the pitch: a glide in, an arpeggio's steps, a vibrato.
+                if self.t % 8 == 0 {
+                    let mut semis = 0.0;
+                    if self.t < fx.glide_len {
+                        semis += fx.glide * (1.0 - self.t as f32 / fx.glide_len as f32);
+                    }
+                    if fx.arp_len > 0 {
+                        semis += fx.arp[((self.t / fx.arp_len) % 3) as usize];
+                    }
+                    if fx.vib_depth > 0.0 {
+                        self.fx_vib += fx.vib_rate * 8.0 * inv_sr;
+                        wrap(&mut self.fx_vib);
+                        let ease = (self.t as f32 / (0.12 * sr)).min(1.0);
+                        semis += fx.vib_depth * ease * sin_cycles(self.fx_vib);
+                    }
+                    self.bend = 2f32.powf(semis / 12.0);
+                }
+                hz *= self.bend;
             }
             let dt = hz * inv_sr;
             let (mut l, mut r) = match &mut self.osc {
@@ -471,6 +557,54 @@ impl Voice {
                     let s = pink.run(self.rng.bi()) * 3.0;
                     (s, s)
                 }
+                Osc::Dx(d) => {
+                    if self.t % 64 == 63 && d.silent() {
+                        // Every carrier has rung out: the note is over.
+                        self.env.release_in(6.0, sr);
+                    }
+                    d.tick(hz / self.hz)
+                }
+                Osc::Va {
+                    osc,
+                    rest,
+                    sweep,
+                    sweep_coef,
+                    lfo,
+                    slave,
+                    formants,
+                } => {
+                    let va = &i.va;
+                    let width = if va.wave == Wave::Pulse {
+                        self.pwm_phase += pwm_rate;
+                        wrap(&mut self.pwm_phase);
+                        let w = if i.pw > 0.0 { i.pw } else { 0.5 };
+                        (w + i.pwm[1] * sin_cycles(self.pwm_phase)).clamp(0.04, 0.96)
+                    } else {
+                        0.5
+                    };
+                    if va.wave == Wave::Sync {
+                        if self.t % 16 == 0 {
+                            *lfo += va.sync_lfo[0] * 16.0 * inv_sr;
+                            wrap(lfo);
+                            let semis = *rest + *sweep + va.sync_lfo[1] * sin_cycles(*lfo);
+                            *slave = 2f32.powf(semis.clamp(0.0, 60.0) / 12.0);
+                        }
+                        *sweep *= *sweep_coef;
+                    }
+                    let (mut l, mut r) = osc.tick(dt, width, *slave);
+                    if !formants.is_empty() {
+                        // A vowel over the tone: the bands on the middle, the sides thinned.
+                        let m = 0.5 * (l + r);
+                        let side = 0.5 * (l - r);
+                        let mut f = 0.0;
+                        for (band, row) in formants.iter_mut().zip(&i.formants) {
+                            f += band.tick(m).1 * row[2] / row[1];
+                        }
+                        l = f + side * 0.5;
+                        r = f - side * 0.5;
+                    }
+                    (l, r)
+                }
             };
             if let Some((f, kind)) = &mut self.filter {
                 if self.t % 16 == 0 {
@@ -483,7 +617,7 @@ impl Voice {
                     f.set(c, fi.q, sr);
                 }
                 self.fenv *= self.fenv_coef;
-                if matches!(self.osc, Osc::Table { .. }) {
+                if self.osc.stereo() {
                     // A stereo voice's filter runs on the middle; the sides keep their width.
                     let m = 0.5 * (l + r);
                     let side = 0.5 * (l - r);
@@ -501,8 +635,14 @@ impl Voice {
                 wrap(&mut self.trem_phase);
                 g *= 1.0 - i.trem[1] * (0.5 + 0.5 * sin_cycles(self.trem_phase));
             }
+            if let Some(fx) = &self.fx
+                && fx.vol_len > 0
+            {
+                let x = (self.t as f32 / fx.vol_len as f32).min(1.0);
+                g *= if fx.vol_up { x } else { 1.0 - x };
+            }
             // A table voice panned each of its unison voices already.
-            let (vl, vr) = if matches!(self.osc, Osc::Table { .. }) {
+            let (vl, vr) = if self.osc.stereo() {
                 (l * g, r * g)
             } else {
                 (l * g * self.gl, r * g * self.gr)
@@ -521,6 +661,13 @@ impl Voice {
             }
             self.t += 1;
         }
+    }
+}
+
+impl Osc {
+    /// The oscillator placed its own voices across the stereo field (the track's pan and all).
+    fn stereo(&self) -> bool {
+        matches!(self, Osc::Table { .. } | Osc::Dx(_) | Osc::Va { .. })
     }
 }
 

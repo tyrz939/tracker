@@ -5,8 +5,8 @@
 
 use crate::dsp::Rng;
 use crate::model::{Mode, Song, SongFx, TrackKind};
-use crate::pattern::{self, Chord, Step};
-use crate::voice::{Prepared, Voice};
+use crate::pattern::{self, Chord, Fx, Step};
+use crate::voice::{Prepared, Voice, VoiceFx};
 
 /// A track ready to play.
 #[derive(Clone, Debug)]
@@ -36,6 +36,8 @@ pub struct SecData {
     pub pats: Vec<Vec<Vec<Step>>>,
     /// The same patterns as written, bar lines dropped, for the grid.
     pub tokens: Vec<Vec<Vec<String>>>,
+    /// Per track, per pattern: each step's effect (empty when the pattern has none).
+    pub fx: Vec<Vec<Vec<Fx>>>,
 }
 
 /// A song ready to play.
@@ -110,10 +112,28 @@ impl SongData {
                             p.alts()
                                 .into_iter()
                                 .map(|a| {
-                                    a.split_whitespace()
-                                        .filter(|w| *w != "|")
+                                    pattern::expand(a)
+                                        .unwrap_or_default()
+                                        .into_iter()
                                         .map(str::to_string)
                                         .collect()
+                                })
+                                .collect()
+                        })
+                    })
+                    .collect(),
+                fx: tracks
+                    .iter()
+                    .map(|t| {
+                        sec.play.get(&t.name).map_or_else(Vec::new, |p| {
+                            p.alts()
+                                .into_iter()
+                                .map(|a| {
+                                    if a.contains(':') {
+                                        pattern::parse_fx(a).unwrap_or_default()
+                                    } else {
+                                        Vec::new()
+                                    }
                                 })
                                 .collect()
                         })
@@ -185,6 +205,8 @@ pub struct Player {
     target: f32,
     fade_step: f32,
     voices: Vec<Voice>,
+    /// Per track: the last note it played, for a portamento to glide from.
+    last_midi: Vec<Option<i32>>,
     drift_wait: Vec<u32>,
     pub ended: bool,
     rng: Rng,
@@ -222,6 +244,7 @@ impl Player {
             target: 1.0,
             fade_step: 0.0,
             voices: Vec::with_capacity(64),
+            last_midi: vec![None; data.tracks.len()],
             drift_wait: vec![0; data.tracks.len()],
             ended: false,
             rng: pick,
@@ -337,10 +360,16 @@ impl Player {
             if alts.is_empty() {
                 continue;
             }
-            let pat = &alts[self.choice[sec_ix][ti].min(alts.len() - 1)];
+            let alt = self.choice[sec_ix][ti].min(alts.len() - 1);
+            let pat = &alts[alt];
             let Some(&tok) = pat.get(s as usize) else {
                 continue;
             };
+            let fx = sec.fx[ti]
+                .get(alt)
+                .and_then(|f| f.get(s as usize))
+                .copied()
+                .filter(Fx::any);
             // How long a note begun here lasts: its step and the holds after it.
             let holds = pat[s as usize + 1..]
                 .iter()
@@ -410,6 +439,7 @@ impl Player {
                         gate,
                         sr,
                         chord.acc != 0,
+                        None,
                     );
                     continue;
                 }
@@ -431,9 +461,77 @@ impl Player {
             } else {
                 0
             };
+            // The effect column: an arpeggio's offsets by the key or the chord, a glide from
+            // the track's last note, and how often the note is struck.
+            let vfx = fx.map(|f| {
+                let step = self.step_len as f32;
+                let mut v = VoiceFx::default();
+                if f.arp_ticks > 0 {
+                    let up = |k: i32| -> f32 {
+                        if !f.arp_degrees {
+                            return k as f32;
+                        }
+                        match (tok, track.kind) {
+                            (Step::Note { deg, .. }, TrackKind::Bass | TrackKind::Arp) => {
+                                (chord.tone(data.mode, deg + k) - chord.tone(data.mode, deg)) as f32
+                            }
+                            (Step::Note { deg, .. }, _) => {
+                                (pattern::degree(data.mode, deg + k)
+                                    - pattern::degree(data.mode, deg))
+                                    as f32
+                            }
+                            _ => k as f32,
+                        }
+                    };
+                    v.arp = [0.0, up(f.arp[0]), up(f.arp[1])];
+                    v.arp_len = (self.step_len / u64::from(data.step_ticks)) as u32 * f.arp_ticks;
+                }
+                if f.porta > 0.0
+                    && let (Some(last), Some(&now)) = (self.last_midi[ti], notes.first())
+                {
+                    v.glide = (last - now) as f32;
+                    v.glide_len = (f.porta * step) as u32;
+                }
+                if f.scoop != 0.0 {
+                    v.glide = f.scoop;
+                    v.glide_len = (0.45 * step) as u32;
+                }
+                v.vib_rate = f.vib[0];
+                v.vib_depth = f.vib[1];
+                if f.vol != 0.0 {
+                    v.vol_len = (f.vol.abs() * step) as u32;
+                    v.vol_up = f.vol > 0.0;
+                }
+                v
+            });
+            let strikes = fx.map_or(1, |f| f.retrig.max(1));
+            if let Some(&m) = notes.first() {
+                self.last_midi[ti] = Some(m);
+            }
             for (j, &midi) in notes.iter().enumerate() {
                 let h = if hum > 0 { self.rng.range(0, hum) } else { 0 };
                 let v = track.vel * vel * (1.0 + 0.12 * (self.rng.f() - 0.5));
+                if strikes > 1 {
+                    // Struck several times a step, for as long as it is held.
+                    let every = self.step_len as u32 / strikes;
+                    let each = (every as f32 * track.gate) as u32;
+                    for k in 0..strikes * (holds + 1) {
+                        self.play(
+                            insts,
+                            ti as u16,
+                            self.inst[ti],
+                            midi,
+                            v,
+                            track.pan,
+                            off + h + every * k,
+                            each,
+                            sr,
+                            chromatic,
+                            vfx,
+                        );
+                    }
+                    continue;
+                }
                 self.play(
                     insts,
                     ti as u16,
@@ -445,6 +543,7 @@ impl Player {
                     gate,
                     sr,
                     chromatic,
+                    vfx,
                 );
             }
         }
@@ -477,6 +576,7 @@ impl Player {
         gate: u32,
         sr: f32,
         chromatic: bool,
+        fx: Option<VoiceFx>,
     ) {
         if let Some(log) = &mut self.log {
             log.push(NoteOn {
@@ -496,7 +596,7 @@ impl Player {
         let hz = crate::dsp::midi_hz(midi as f32);
         let seed = self.rng.next_u32();
         let song_s = (self.next_at - self.started + u64::from(delay)) as f32 / sr;
-        self.voices.push(Voice::new(
+        let voice = Voice::new(
             &insts[inst],
             inst,
             self.born,
@@ -508,7 +608,11 @@ impl Player {
             sr,
             seed,
             song_s,
-        ));
+        );
+        self.voices.push(match fx {
+            Some(fx) => voice.with_fx(fx),
+            None => voice,
+        });
     }
 
     /// Where the playhead is, for the pattern grid.

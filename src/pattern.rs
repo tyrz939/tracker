@@ -7,6 +7,21 @@
 //! 5! 3? 2~          `!` accented, `?` soft, `~` played on some counties and loops, not others
 //! x X o             a chord (chord tracks), a hit, an accent, a ghost (drums), a place to drift
 //! |                 a bar line, for the eye only
+//! %                 the bar before, again
+//! { 1 . 5 . }*4     what is in the braces, four times
+//! ```
+//!
+//! A note can carry a tracker's effect column after a colon, and several one after another
+//! (`5:p:v46`):
+//!
+//! ```text
+//! 1:a47    arpeggio: the note, 4 and 7 semitones over it, a tick each (hex; `A47` two ticks)
+//! 1:k24    the same by degrees: the note, the third and the fifth over it (`K24` two ticks)
+//! 5:p      portamento: glides from the track's last note (`p8`: over 8 tenths of a step)
+//! 5:u3     scoops up into the note from 3 semitones under (`d3`: falls into it from over)
+//! 5:v46    vibrato: 2 + 4 Hz, 6 twentieths of a semitone deep
+//! 5:s4     swells from nothing over 4 steps (`f4`: fades to nothing over 4)
+//! x:r3     struck 3 times a step for as long as it is held
 //! ```
 //!
 //! Melody digits are degrees of the key; bass and arp digits are degrees above the chord's root
@@ -110,14 +125,149 @@ impl Chord {
     }
 }
 
+/// What a step's note does while it sounds: a tracker's effect column.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Fx {
+    /// The two offsets of an arpeggio, whether they are degrees (not semitones), and how many
+    /// ticks each of its three notes lasts (0: none).
+    pub arp: [i32; 2],
+    pub arp_degrees: bool,
+    pub arp_ticks: u32,
+    /// Steps a glide from the track's last note takes (0: none).
+    pub porta: f32,
+    /// Semitones away the note starts (under it when negative), gliding in.
+    pub scoop: f32,
+    /// Vibrato: Hz and semitones.
+    pub vib: [f32; 2],
+    /// Steps a swell from nothing takes, or (negative) a fade to nothing.
+    pub vol: f32,
+    /// Strikes a step (0 and 1: the one).
+    pub retrig: u32,
+}
+
+impl Fx {
+    pub fn any(&self) -> bool {
+        *self != Fx::default()
+    }
+}
+
+/// A pattern's tokens as they play: bar lines dropped, `%` and `{ }*n` written out.
+pub fn expand(s: &str) -> Result<Vec<&str>, String> {
+    // Groups first. A group that holds a bar line is whole bars, so its repeats are bars too.
+    let mut flat: Vec<&str> = Vec::new();
+    let mut group: Option<usize> = None;
+    for tok in s.split_whitespace() {
+        if tok == "{" {
+            if group.is_some() {
+                return Err("{ inside {".to_string());
+            }
+            group = Some(flat.len());
+        } else if let Some(n) = tok.strip_prefix("}*") {
+            let from = group.take().ok_or("} with no {")?;
+            let n: usize = n.parse().map_err(|_| format!("{tok:?}: }}*n"))?;
+            if !(1..=64).contains(&n) {
+                return Err(format!("{tok:?}: 1 to 64 times"));
+            }
+            let len = flat.len() - from;
+            let bars = flat[from..].contains(&"|");
+            for _ in 1..n {
+                if bars {
+                    flat.push("|");
+                }
+                flat.extend_from_within(from..from + len);
+            }
+        } else if tok == "}" {
+            return Err("} needs its count: }*n".to_string());
+        } else {
+            flat.push(tok);
+        }
+    }
+    if group.is_some() {
+        return Err("{ never closed".to_string());
+    }
+    let mut out = Vec::with_capacity(flat.len());
+    // Where the bar being written began, and the bar before it.
+    let mut bar_at = 0;
+    let mut last: Option<(usize, usize)> = None;
+    for tok in flat {
+        match tok {
+            "|" => {
+                if out.len() > bar_at {
+                    last = Some((bar_at, out.len()));
+                }
+                bar_at = out.len();
+            }
+            "%" => {
+                let (a, b) = last.ok_or("% with no bar before it")?;
+                if out.len() != bar_at {
+                    return Err("% stands for a whole bar".to_string());
+                }
+                out.extend_from_within(a..b);
+            }
+            _ => out.push(tok),
+        }
+    }
+    Ok(out)
+}
+
 /// Parses a pattern for a track of `kind` into its steps.
 pub fn parse(s: &str, kind: TrackKind) -> Result<Vec<Step>, String> {
-    let mut out = Vec::new();
-    for tok in s.split_whitespace() {
-        if tok == "|" {
-            continue;
+    expand(s)?
+        .into_iter()
+        .map(|tok| token(tok.split(':').next().unwrap_or(tok), kind))
+        .collect()
+}
+
+/// The effect each step of a pattern carries (most carry none).
+pub fn parse_fx(s: &str) -> Result<Vec<Fx>, String> {
+    expand(s)?.into_iter().map(fx).collect()
+}
+
+fn fx(tok: &str) -> Result<Fx, String> {
+    let mut out = Fx::default();
+    let hex = |c: Option<char>| {
+        c.and_then(|c| c.to_digit(16))
+            .ok_or_else(|| format!("{tok:?}: a digit is missing"))
+    };
+    for part in tok.split(':').skip(1) {
+        let mut ch = part.chars();
+        let kind = ch
+            .next()
+            .ok_or_else(|| format!("{tok:?}: an empty effect"))?;
+        let rest = ch.as_str();
+        let num = |default: f32| -> Result<f32, String> {
+            if rest.is_empty() {
+                Ok(default)
+            } else {
+                rest.parse::<f32>()
+                    .map_err(|_| format!("{tok:?}: {rest:?} is not a number"))
+            }
+        };
+        match kind {
+            'a' | 'A' | 'k' | 'K' => {
+                let mut d = rest.chars();
+                out.arp = [hex(d.next())? as i32, hex(d.next())? as i32];
+                if d.next().is_some() {
+                    return Err(format!("{tok:?}: an arpeggio takes two digits"));
+                }
+                out.arp_degrees = matches!(kind, 'k' | 'K');
+                out.arp_ticks = if kind.is_ascii_uppercase() { 2 } else { 1 };
+            }
+            'p' => out.porta = num(5.0)? / 10.0,
+            'u' => out.scoop = -num(2.0)?,
+            'd' => out.scoop = num(2.0)?,
+            'v' => {
+                let mut d = rest.chars();
+                out.vib = [2.0 + hex(d.next())? as f32, hex(d.next())? as f32 * 0.05];
+            }
+            's' => out.vol = num(2.0)?,
+            'f' => out.vol = -num(2.0)?,
+            'r' => out.retrig = num(2.0)? as u32,
+            _ => return Err(format!("{tok:?}: no effect {kind:?} (a k p u d v s f r)")),
         }
-        out.push(token(tok, kind)?);
+    }
+    if out.porta < 0.0 || out.porta > 16.0 || out.vol.abs() > 64.0 || out.retrig > 8 {
+        return Err(format!("{tok:?}: an effect out of range"));
     }
     Ok(out)
 }
@@ -209,10 +359,7 @@ pub fn degrees(s: &str) -> Result<Vec<i32>, String> {
 /// A progression, two chords a bar (a bar's one chord fills both halves).
 pub fn chords(s: &str, _mode: Mode) -> Result<Vec<Chord>, String> {
     let mut out = Vec::new();
-    for tok in s.split_whitespace() {
-        if tok == "|" {
-            continue;
-        }
+    for tok in expand(s)? {
         match tok.split_once('/') {
             Some((a, b)) => {
                 out.push(chord(a)?);
@@ -335,5 +482,50 @@ mod tests {
         assert_eq!(s[2].tones(Mode::Major), vec![7, 10, 14, 17]);
         assert!(chords("8", Mode::Major).is_err());
         assert!(chords("1q", Mode::Major).is_err());
+    }
+
+    #[test]
+    fn bars_repeat_and_groups_repeat() {
+        assert_eq!(
+            expand("1 . | % | 5 -").unwrap(),
+            ["1", ".", "1", ".", "5", "-"]
+        );
+        assert_eq!(
+            expand("{ 1 2 | 3 4 }*2 | % | 5").unwrap(),
+            ["1", "2", "3", "4", "1", "2", "3", "4", "3", "4", "5"]
+        );
+        assert_eq!(expand("{ 1 2 }*2 | %").unwrap().len(), 8);
+        assert_eq!(parse("{ x . }*3 X", TrackKind::Drum).unwrap().len(), 7);
+        assert!(expand("% 1").is_err());
+        assert!(expand("{ 1 2").is_err());
+        assert!(expand("1 }*2").is_err());
+        assert_eq!(chords("{ 1 4 }*2 5", Mode::Major).unwrap().len(), 10);
+    }
+
+    #[test]
+    fn a_note_carries_its_effects() {
+        // `x` is no melody step, with or without an effect.
+        assert!(parse("5 x:r3", TrackKind::Melody).is_err());
+        let s = "5!:a47 -:f2 1:p:v46 2:u3 3:K24 .";
+        let steps = parse(s, TrackKind::Melody).unwrap();
+        let fx = parse_fx(s).unwrap();
+        assert_eq!(steps.len(), 6);
+        assert!(matches!(steps[0], Step::Note { deg: 4, .. }));
+        assert_eq!(
+            (fx[0].arp, fx[0].arp_ticks, fx[0].arp_degrees),
+            ([4, 7], 1, false)
+        );
+        assert_eq!(fx[1].vol, -2.0);
+        assert_eq!(fx[2].porta, 0.5);
+        assert_eq!(fx[2].vib, [6.0, 0.3]);
+        assert_eq!(fx[3].scoop, -3.0);
+        assert_eq!(
+            (fx[4].arp, fx[4].arp_ticks, fx[4].arp_degrees),
+            ([2, 4], 2, true)
+        );
+        assert!(!fx[5].any());
+        assert_eq!(parse_fx("x:r3").unwrap()[0].retrig, 3);
+        assert!(parse_fx("5:z").is_err());
+        assert!(parse_fx("5:a4").is_err());
     }
 }

@@ -1,0 +1,425 @@
+# The sketchbook's instruments: the voices the tracker did not have. `dx` is up to six sine
+# operators, each with its own envelope, a higher one feeding a lower one or the output (a
+# carrier's `level` is its loudness, a modulator's its index in radians). `va` is a virtual
+# analog oscillator (saw, pulse, tri, sync) with polyBLEP edges at twice the sample rate;
+# `pw`, `pwm`, `unison`, `detune` and `spread` shape it as they do a table voice. The drum kit
+# at the end is the old drum and noise voices, tuned for the demo and synth pieces.
+
+# --- Six-operator FM ----------------------------------------------------------------------------
+
+# The electric piano: a tine (a 14th harmonic that rings for an instant) over one carrier, and
+# two soft body pairs a few cents apart, left and right, that growl when the key is struck hard.
+[[instrument]]
+name = "dx_epiano"
+voice = "dx"
+ops = [
+  { ratio = 1.0, level = 0.42, env = [2, 2400, 0.0, 420], vel = 0.6, rate_key = 0.35 },
+  { ratio = 14.0, level = 1.0, env = [1, 170, 0.0, 120], to = 0, vel = 1.0, key = 0.9, rate_key = 0.3 },
+  { ratio = 1.0, detune = 4, level = 0.5, env = [2, 4200, 0.0, 520], vel = 0.5, pan = -0.45, rate_key = 0.35 },
+  { ratio = 1.0, detune = -2, level = 1.35, env = [2, 1700, 0.12, 400], to = 2, vel = 0.9, key = 0.5 },
+  { ratio = 1.0, detune = -5, level = 0.5, env = [2, 4200, 0.0, 520], vel = 0.5, pan = 0.45, rate_key = 0.35 },
+  { ratio = 1.0, detune = 3, level = 1.1, env = [2, 2100, 0.1, 400], to = 4, fb = 0.5, vel = 0.9, key = 0.5 },
+]
+env = { a = 2, d = 100, s = 1.0, r = 520 }
+gain = 0.5
+send = 0.34
+chorus = 0.55
+echo = 0.06
+
+# A glass bell: a 3.5 ratio (the classic clang) under a second pair whose 7th dies at once.
+[[instrument]]
+name = "dx_glass"
+voice = "dx"
+ops = [
+  { ratio = 1.0, level = 0.46, env = [1, 5200, 0.0, 2400], pan = -0.3, rate_key = 0.3 },
+  { ratio = 3.5, level = 1.5, env = [1, 2600, 0.0, 1400], to = 0, vel = 0.8, key = 0.6 },
+  { ratio = 1.0, detune = 6, level = 0.36, env = [1, 4200, 0.0, 2400], pan = 0.3, rate_key = 0.3 },
+  { ratio = 7.0, detune = 9, level = 0.75, env = [1, 800, 0.0, 600], to = 2, vel = 1.0, key = 0.8 },
+]
+env = { a = 1.5, d = 100, s = 1.0, r = 2600 }
+gain = 0.34
+send = 0.62
+echo = 0.4
+
+# A round, fingered bass: one modulator with feedback for the growl, a third harmonic for the
+# pluck, and a sine an octave under.
+[[instrument]]
+name = "dx_bass"
+voice = "dx"
+ops = [
+  { ratio = 1.0, level = 0.8, env = [2, 900, 0.55, 130] },
+  { ratio = 1.0, level = 2.4, env = [1, 240, 0.16, 120], to = 0, fb = 0.9, vel = 0.9, key = 0.5 },
+  { ratio = 3.0, level = 0.8, env = [1, 70, 0.0, 60], to = 0, vel = 1.0, key = 0.6 },
+  { ratio = 0.5, level = 0.3, env = [2, 600, 0.6, 130] },
+]
+env = { a = 2, d = 100, s = 1.0, r = 140 }
+gain = 0.5
+send = 0.06
+
+# A soft sine bass for slow music: nearly pure, a breath of second harmonic at the attack.
+[[instrument]]
+name = "dx_sub"
+voice = "dx"
+ops = [
+  { ratio = 1.0, level = 0.9, env = [40, 2000, 0.8, 900] },
+  { ratio = 2.0, level = 0.5, env = [30, 900, 0.15, 600], to = 0, key = 0.5 },
+]
+env = { a = 30, d = 100, s = 1.0, r = 1000 }
+gain = 0.32
+send = 0.12
+
+# Brass: the modulators open a moment after the carriers, so each note blats and then settles.
+# Two pairs, detuned across the field. Played short it stabs; held it is a horn section.
+[[instrument]]
+name = "dx_brass"
+voice = "dx"
+ops = [
+  { ratio = 1.0, level = 0.5, env = [14, 500, 0.8, 170], pan = -0.35 },
+  { ratio = 1.0, level = 2.1, env = [45, 380, 0.55, 200], to = 0, fb = 1.0, vel = 1.0, key = 0.7 },
+  { ratio = 1.0, detune = 9, level = 0.5, env = [14, 500, 0.8, 170], pan = 0.35 },
+  { ratio = 1.0, detune = -6, level = 1.8, env = [60, 420, 0.5, 200], to = 2, fb = 0.6, vel = 1.0, key = 0.7 },
+]
+env = { a = 3, d = 100, s = 1.0, r = 200 }
+filter = { kind = "lp", cutoff = 5200, q = 0.6, key = 0.4, vel = 0.6 }
+gain = 0.3
+send = 0.4
+chorus = 0.25
+
+# Struck metal: a bar under a hammer. The clang (an inharmonic 5.19) is gone in a tenth of a
+# second and leaves a tone with a faint octave.
+[[instrument]]
+name = "dx_hammer"
+voice = "dx"
+ops = [
+  { ratio = 1.0, level = 0.62, env = [1, 1300, 0.0, 500], rate_key = 0.4 },
+  { ratio = 5.19, level = 1.7, env = [1, 110, 0.0, 90], to = 0, vel = 1.0, key = 0.8 },
+  { ratio = 2.0, level = 0.22, env = [1, 700, 0.0, 300], rate_key = 0.4 },
+  { ratio = 2.76, level = 1.1, env = [1, 240, 0.0, 200], to = 2, vel = 0.8, key = 0.6 },
+]
+env = { a = 1.5, d = 100, s = 1.0, r = 700 }
+gain = 0.42
+send = 0.42
+echo = 0.18
+
+# An anvil: two clanging pairs at fixed, unrelated pitches over the note. All strike, no tune.
+[[instrument]]
+name = "dx_anvil"
+voice = "dx"
+hz = 587
+ops = [
+  { ratio = 1.0, level = 0.5, env = [1, 520, 0.0, 300] },
+  { ratio = 2.76, level = 2.2, env = [1, 300, 0.0, 200], to = 0, vel = 0.8 },
+  { ratio = 3.31, level = 0.3, env = [1, 260, 0.0, 200] },
+  { ratio = 5.4, level = 1.8, env = [1, 120, 0.0, 100], to = 2, vel = 1.0 },
+]
+env = { a = 1.5, d = 100, s = 1.0, r = 400 }
+filter = { kind = "hp", cutoff = 420, q = 0.6, key = 0.0, vel = 0.0 }
+gain = 0.34
+send = 0.5
+echo = 0.1
+
+# A wire-strung pluck, between a clavinet and a cittern: a third harmonic with feedback that
+# snaps shut.
+[[instrument]]
+name = "dx_pluck"
+voice = "dx"
+ops = [
+  { ratio = 1.0, level = 0.7, env = [1, 1100, 0.0, 260], rate_key = 0.4 },
+  { ratio = 3.0, level = 2.3, env = [1, 190, 0.05, 150], to = 0, fb = 0.8, vel = 1.0, key = 0.7 },
+  { ratio = 2.0, level = 0.2, env = [1, 500, 0.0, 200], pan = 0.2 },
+]
+env = { a = 1.5, d = 100, s = 1.0, r = 300 }
+gain = 0.44
+send = 0.3
+echo = 0.22
+
+# A sine that sings: for a line that glides (`:p`) between its notes across the dark.
+[[instrument]]
+name = "dx_signal"
+voice = "dx"
+ops = [
+  { ratio = 1.0, level = 0.8, env = [120, 900, 0.85, 900] },
+  { ratio = 2.0, level = 0.45, env = [200, 1500, 0.3, 900], to = 0, key = 0.6 },
+]
+vibrato = [4.6, 0.1, 500]
+env = { a = 80, d = 100, s = 1.0, r = 1000 }
+gain = 0.26
+send = 0.66
+echo = 0.32
+
+# --- Virtual analog ---------------------------------------------------------------------------
+
+# The sync lead. The slave starts over an octave up, falls a fifth as the note opens, and
+# drifts on a slow sweep; struck hard it starts higher still.
+[[instrument]]
+name = "va_sync_lead"
+voice = "va"
+va = { wave = "sync", sync = 7.0, sync_env = 12.0, sync_ms = 420, sync_lfo = [0.23, 2.5], sync_vel = 6.0 }
+vibrato = [5.4, 0.11, 260]
+env = { a = 4, d = 500, s = 0.85, r = 160 }
+filter = { kind = "lp", cutoff = 5600, q = 0.7, key = 0.45, vel = 0.5 }
+gain = 0.2
+send = 0.34
+echo = 0.26
+chorus = 0.12
+
+# The same oscillator swept slowly upward: a riser, a plasma glow, a siren under a section.
+[[instrument]]
+name = "va_sync_sweep"
+voice = "va"
+va = { wave = "sync", sync = 26.0, sync_env = -25.0, sync_ms = 9000, sync_lfo = [0.31, 1.2] }
+env = { a = 1800, d = 1000, s = 0.9, r = 1500 }
+filter = { kind = "lp", cutoff = 3200, q = 0.9, key = 0.3, vel = 0.3 }
+gain = 0.13
+send = 0.55
+chorus = 0.4
+
+# A supersaw pad: seven saws, the filter opening as it swells in.
+[[instrument]]
+name = "va_super_pad"
+voice = "va"
+va = { wave = "saw" }
+unison = 7
+detune = 26
+spread = 0.9
+env = { a = 1100, d = 2200, s = 0.82, r = 3200 }
+filter = { kind = "lp", cutoff = 1250, q = 0.75, key = 0.35, vel = 0.5, env = -1.5, env_ms = 3400, lfo = [0.05, 0.4] }
+gain = 0.18
+send = 0.6
+chorus = 0.4
+
+# The same seven saws struck: a chord stab whose filter snaps shut.
+[[instrument]]
+name = "va_super_stab"
+voice = "va"
+va = { wave = "saw" }
+unison = 7
+detune = 22
+spread = 0.85
+env = { a = 3, d = 300, s = 0.25, r = 240 }
+filter = { kind = "lp", cutoff = 1500, q = 0.9, key = 0.4, vel = 0.9, env = 2.0, env_ms = 200 }
+gain = 0.2
+send = 0.34
+echo = 0.16
+
+# One oscillator, a moving pulse and a sub, through the ensemble: the Juno's string pad.
+[[instrument]]
+name = "va_juno_pad"
+voice = "va"
+va = { wave = "pulse", sub = 0.35 }
+pw = 0.5
+pwm = [0.33, 0.3]
+env = { a = 700, d = 1500, s = 0.85, r = 2400 }
+filter = { kind = "lp", cutoff = 1250, q = 0.7, key = 0.4, vel = 0.4, lfo = [0.07, 0.3] }
+gain = 0.2
+send = 0.55
+chorus = 1.0
+
+# A saw and its sub with a plucked filter: the Juno's bass.
+[[instrument]]
+name = "va_juno_bass"
+voice = "va"
+va = { wave = "saw", sub = 0.6 }
+env = { a = 3, d = 500, s = 0.6, r = 110 }
+filter = { kind = "lp", cutoff = 300, q = 1.2, key = 0.5, vel = 0.9, env = 2.2, env_ms = 170 }
+gain = 0.42
+send = 0.05
+
+# Two saws a hair apart, the filter half open: a lead that sings and takes a glide well.
+[[instrument]]
+name = "va_saw_lead"
+voice = "va"
+va = { wave = "saw", osc2 = [0.0, 9.0, 0.8] }
+vibrato = [5.2, 0.1, 380]
+env = { a = 12, d = 600, s = 0.8, r = 260 }
+filter = { kind = "lp", cutoff = 2600, q = 0.9, key = 0.6, vel = 0.7, env = 0.8, env_ms = 300 }
+gain = 0.28
+send = 0.42
+echo = 0.28
+chorus = 0.2
+
+# A SID's pulse: the width swept by a slow LFO, the filter half shut.
+[[instrument]]
+name = "va_pwm_lead"
+voice = "va"
+va = { wave = "pulse" }
+pw = 0.3
+pwm = [0.9, 0.2]
+env = { a = 3, d = 240, s = 0.75, r = 130 }
+filter = { kind = "lp", cutoff = 4200, q = 0.8, key = 0.5, vel = 0.5 }
+gain = 0.19
+send = 0.24
+echo = 0.24
+
+# A reed organ by the fire: a narrow pulse and its octave, breathing a little.
+[[instrument]]
+name = "va_reed"
+voice = "va"
+va = { wave = "pulse", osc2 = [12.0, 4.0, 0.25] }
+pw = 0.34
+pwm = [0.21, 0.07]
+vibrato = [4.8, 0.06, 600]
+env = { a = 60, d = 400, s = 0.9, r = 280 }
+filter = { kind = "lp", cutoff = 1900, q = 0.6, key = 0.5, vel = 0.6 }
+gain = 0.26
+send = 0.46
+chorus = 0.35
+
+# A low choir by synth: five saws through three vowel bands, an "oh" from deep in the chest.
+[[instrument]]
+name = "va_choir_low"
+voice = "va"
+va = { wave = "saw" }
+unison = 5
+detune = 17
+spread = 0.5
+formants = [[290, 4.5, 1.0], [640, 5.5, 0.7], [2300, 7.0, 0.16]]
+vibrato = [4.3, 0.08, 700]
+env = { a = 420, d = 800, s = 0.9, r = 1400 }
+gain = 0.6
+send = 0.72
+chorus = 0.45
+
+# --- Chips ------------------------------------------------------------------------------------
+# No filter at all: only the oscillator, as a sound chip gives it. Effects do the rest.
+
+[[instrument]]
+name = "chip_pulse"
+voice = "va"
+va = { wave = "pulse" }
+pw = 0.25
+env = { a = 1.5, d = 160, s = 0.7, r = 70 }
+gain = 0.15
+send = 0.16
+echo = 0.3
+
+[[instrument]]
+name = "chip_square"
+voice = "va"
+va = { wave = "pulse" }
+pw = 0.5
+env = { a = 1.5, d = 260, s = 0.55, r = 60 }
+gain = 0.12
+send = 0.14
+echo = 0.1
+
+# A SID arpeggio voice: the width sweeps on the song's clock, so a whole sequence breathes.
+[[instrument]]
+name = "chip_arp"
+voice = "va"
+va = { wave = "pulse" }
+pw = 0.5
+pwm = [0.45, 0.32]
+sync = true
+env = { a = 1.5, d = 220, s = 0.45, r = 70 }
+gain = 0.13
+send = 0.2
+echo = 0.18
+
+# An eighth-wide pulse: thin and nasal, for an echo channel or a blip.
+[[instrument]]
+name = "chip_thin"
+voice = "va"
+va = { wave = "pulse" }
+pw = 0.125
+env = { a = 1.5, d = 120, s = 0.6, r = 60 }
+gain = 0.13
+send = 0.3
+echo = 0.45
+
+[[instrument]]
+name = "chip_tri"
+voice = "va"
+va = { wave = "tri" }
+env = { a = 1.5, d = 100, s = 1.0, r = 50 }
+gain = 0.3
+send = 0.04
+
+# --- The kit ----------------------------------------------------------------------------------
+
+[[instrument]]
+name = "kit_kick"
+voice = "drum"
+hz = 50
+drop = 26
+drop_ms = 36
+click = 0.45
+env = { a = 1.5, d = 300, s = 0.0, r = 120 }
+filter = { kind = "lp", cutoff = 2600, q = 0.6, key = 0.0, vel = 0.6 }
+gain = 0.78
+send = 0.04
+
+# A tom, a stomp, a timpano: the pattern's digits pitch it.
+[[instrument]]
+name = "kit_tom"
+voice = "drum"
+hz = 98
+drop = 8
+drop_ms = 90
+click = 0.25
+env = { a = 1.5, d = 340, s = 0.0, r = 160 }
+filter = { kind = "lp", cutoff = 1800, q = 0.6, key = 0.3, vel = 0.6 }
+gain = 0.6
+send = 0.26
+
+# A boot on a stone floor.
+[[instrument]]
+name = "kit_stomp"
+voice = "drum"
+hz = 55
+drop = 9
+drop_ms = 70
+click = 0.7
+env = { a = 1.5, d = 330, s = 0.0, r = 160 }
+filter = { kind = "lp", cutoff = 1100, q = 0.7, key = 0.0, vel = 0.9 }
+gain = 0.8
+send = 0.4
+
+# A snare: a triangle's thump under white noise.
+[[instrument]]
+name = "kit_snare"
+voice = "va"
+hz = 196
+va = { wave = "tri", noise = 1.6 }
+env = { a = 1.5, d = 150, s = 0.0, r = 70 }
+filter = { kind = "hp", cutoff = 170, q = 0.6, key = 0.0, vel = 0.0 }
+gain = 0.3
+send = 0.2
+
+[[instrument]]
+name = "kit_hat"
+voice = "noise"
+hz = 8000
+env = { a = 1.5, d = 42, s = 0.0, r = 30 }
+filter = { kind = "hp", cutoff = 7200, q = 0.7, key = 0.0, vel = 0.2 }
+gain = 0.3
+send = 0.08
+
+[[instrument]]
+name = "kit_hat_open"
+voice = "noise"
+hz = 8000
+env = { a = 1.5, d = 260, s = 0.0, r = 90 }
+filter = { kind = "hp", cutoff = 6500, q = 0.7, key = 0.0, vel = 0.2 }
+gain = 0.26
+send = 0.14
+
+# A cymbal's wash, for the top of a section.
+[[instrument]]
+name = "kit_crash"
+voice = "noise"
+hz = 6000
+env = { a = 2, d = 1600, s = 0.0, r = 800 }
+filter = { kind = "hp", cutoff = 4200, q = 0.6, key = 0.0, vel = 0.2 }
+gain = 0.3
+send = 0.4
+
+# An ember popping in the hearth.
+[[instrument]]
+name = "ember"
+voice = "noise"
+hz = 3000
+env = { a = 1, d = 14, s = 0.0, r = 10 }
+filter = { kind = "bp", cutoff = 2800, q = 1.6, key = 0.0, vel = 0.6 }
+gain = 0.3
+send = 0.3
