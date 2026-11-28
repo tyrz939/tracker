@@ -1,10 +1,10 @@
 //! The mixer: the song's voices into one stereo stream, through the shared reverb, a DC blocker
-//! and the limiter. Same path Junqi uses for music, without the sound effects and the beds.
+//! and the limiter.
 
 use std::collections::BTreeMap;
 
-use crate::dsp::{DcBlock, Limiter, Reverb};
-use crate::model::{Library, Song};
+use crate::dsp::{Chorus, DcBlock, Echo, Limiter, Reverb};
+use crate::model::{Instrument, Library, Song};
 use crate::seq::{Player, Snap, SongData};
 use crate::voice::Prepared;
 
@@ -16,24 +16,70 @@ pub const CEILING: f32 = 0.93;
 
 const INSTRUMENTS_JSON: &str = include_str!("../data/instruments.json");
 const SONGS_JSON: &[&str] = &[
-    include_str!("../data/songs/title.json"),
-    include_str!("../data/songs/lowfields_day.json"),
-    include_str!("../data/songs/lowfields_night.json"),
-    include_str!("../data/songs/home.json"),
-    include_str!("../data/songs/forest.json"),
-    include_str!("../data/songs/school.json"),
-    include_str!("../data/songs/combat.json"),
+    include_str!("../data/songs/jane-1.json"),
+    include_str!("../data/songs/jane-2.json"),
+    include_str!("../data/songs/jane-3.json"),
+    include_str!("../data/songs/jane-4.json"),
+    include_str!("../data/songs/jane-5.json"),
+    include_str!("../data/songs/jane-6.json"),
+    include_str!("../data/songs/jane-7.json"),
+    include_str!("../data/songs/demo-1.json"),
+    include_str!("../data/songs/demo-2.json"),
+    include_str!("../data/songs/demo-3.json"),
+    include_str!("../data/songs/demo-4.json"),
 ];
+
+const MUSIC_INST: &str = include_str!("../data/music/instruments.toml");
+const MUSIC_SONGS: &[&str] = &[
+    include_str!("../data/music/1-hearthlight.toml"),
+    include_str!("../data/music/2-assembly-hall.toml"),
+    include_str!("../data/music/3-max-q.toml"),
+    include_str!("../data/music/4-terminator.toml"),
+    include_str!("../data/music/5-lantern.toml"),
+    include_str!("../data/music/6-outpost.toml"),
+    include_str!("../data/music/7-transfer-window.toml"),
+    include_str!("../data/music/8-long-coast.toml"),
+    include_str!("../data/music/9-night-side.toml"),
+    include_str!("../data/music/10-iron-and-apogee.toml"),
+    include_str!("../data/music/11-foundry-shift.toml"),
+];
+
+#[derive(serde::Deserialize)]
+struct InstrumentFile {
+    #[serde(default)]
+    instrument: Vec<Instrument>,
+}
+
+/// A Bootstrap song plays once unless it says `looped`. The songs already here loop.
+fn music_song(text: &str) -> Song {
+    let mut song: Song = toml::from_str(text).unwrap_or_else(|e| panic!("a music file: {e}"));
+    let wrote_loop = text.lines().any(|l| {
+        let t = l.trim();
+        !t.starts_with('#') && t.starts_with("looped")
+    });
+    if !wrote_loop {
+        song.looped = false;
+    }
+    song.space = text.lines().any(|l| l.trim() == "[fx]");
+    song
+}
 
 /// The instruments and the songs shipped with the tracker.
 pub fn library() -> Library {
-    Library {
-        instruments: serde_json::from_str(INSTRUMENTS_JSON).expect("instruments.json"),
-        songs: SONGS_JSON
-            .iter()
-            .map(|s| serde_json::from_str::<Song>(s).expect("a song file"))
-            .collect(),
+    let mut instruments: Vec<Instrument> =
+        serde_json::from_str(INSTRUMENTS_JSON).expect("instruments.json");
+    let extra: InstrumentFile = toml::from_str(MUSIC_INST).expect("instruments.toml");
+    for inst in extra.instrument {
+        if instruments.iter().all(|i| i.name != inst.name) {
+            instruments.push(inst);
+        }
     }
+    let mut songs: Vec<Song> = SONGS_JSON
+        .iter()
+        .map(|s| serde_json::from_str::<Song>(s).expect("a song file"))
+        .collect();
+    songs.extend(MUSIC_SONGS.iter().copied().map(music_song));
+    Library { instruments, songs }
 }
 
 pub struct Engine {
@@ -43,6 +89,10 @@ pub struct Engine {
     songs: Vec<SongData>,
     players: Vec<Player>,
     reverb: Reverb,
+    /// The longer tail, the ping-pong echo and the chorus the Bootstrap songs send to.
+    space: Reverb,
+    echo: Echo,
+    chorus: Chorus,
     limiter: Limiter,
     dc: [DcBlock; 2],
     vol: [f32; 2],
@@ -74,12 +124,15 @@ impl Engine {
             songs,
             players: Vec::new(),
             reverb: Reverb::new(sr, 2.4, 1.25),
+            space: Reverb::space(sr, 6.0),
+            echo: Echo::new(sr),
+            chorus: Chorus::new(sr),
             limiter: Limiter::new(sr, CEILING),
             dc: [DcBlock::new(sr), DcBlock::new(sr)],
             vol: [0.9, 1.0],
             vol_want: [0.9, 1.0],
             now: 0,
-            bufs: vec![vec![0.0; BLOCK]; 4],
+            bufs: vec![vec![0.0; BLOCK]; 8],
         }
     }
 
@@ -148,21 +201,48 @@ impl Engine {
 
     fn block(&mut self, out: &mut [f32]) {
         let n = out.len() / 2;
+        // The song in front sets the space. A song without one keeps the room.
+        let song_fx = self
+            .players
+            .iter()
+            .rev()
+            .find(|p| p.target() > 0.0)
+            .and_then(|p| {
+                let song = &self.songs[p.song];
+                song.space.then_some((
+                    song.fx.reverb_s,
+                    song.fx.echo_steps * song.step_ticks as f32 / 60.0,
+                    song.fx.echo_feedback,
+                    song.fx.echo_tone,
+                ))
+            });
+        if let Some((rev, echo, fb, tone)) = song_fx {
+            self.space.set_t60(rev);
+            self.echo.set(echo, fb, tone);
+        }
         for b in &mut self.bufs {
             b[..n].fill(0.0);
         }
-        let [ml, mr, msl, msr] = &mut self.bufs[..] else {
+        let [ml, mr, msl, msr, mel, mer, mcl, mcr] = &mut self.bufs[..] else {
             unreachable!()
         };
-        let (ml, mr, msl, msr) = (&mut ml[..n], &mut mr[..n], &mut msl[..n], &mut msr[..n]);
+        let (ml, mr, msl, msr, mel, mer, mcl, mcr) = (
+            &mut ml[..n],
+            &mut mr[..n],
+            &mut msl[..n],
+            &mut msr[..n],
+            &mut mel[..n],
+            &mut mer[..n],
+            &mut mcl[..n],
+            &mut mcr[..n],
+        );
         for p in &mut self.players {
             p.render(
                 &self.songs[p.song],
                 &self.insts,
                 self.now,
                 self.sr,
-                [ml, mr],
-                [msl, msr],
+                [ml, mr, msl, msr, mel, mer, mcl, mcr],
             );
         }
         self.players.retain(|p| !p.finished());
@@ -174,9 +254,19 @@ impl Engine {
             let t = k as f32 / n as f32;
             let master = prev[0] + (self.vol[0] - prev[0]) * t;
             let music = prev[1] + (self.vol[1] - prev[1]) * t;
-            let (wl, wr) = self.reverb.run(msl[k] * music, msr[k] * music);
-            let l = (ml[k] * music + wl) * master;
-            let r = (mr[k] * music + wr) * master;
+            let (l, r) = if song_fx.is_some() {
+                let (cl, cr) = self.chorus.run(mcl[k], mcr[k]);
+                let (el, er) = self.echo.run(mel[k], mer[k]);
+                // The echoes go into the space too, so a ping fades into the distance.
+                let (wl, wr) = self.space.run(msl[k] + 0.4 * el, msr[k] + 0.4 * er);
+                (
+                    (ml[k] + cl + el + wl) * music * master,
+                    (mr[k] + cr + er + wr) * music * master,
+                )
+            } else {
+                let (wl, wr) = self.reverb.run(msl[k] * music, msr[k] * music);
+                ((ml[k] * music + wl) * master, (mr[k] * music + wr) * master)
+            };
             let (l, r) = (self.dc[0].run(l), self.dc[1].run(r));
             let (l, r) = self.limiter.run(l, r);
             out[2 * k] = l;
@@ -196,13 +286,28 @@ mod tests {
         let lib = library();
         let errs = check(&lib);
         assert!(errs.is_empty(), "{errs:?}");
-        assert_eq!(lib.songs.len(), 7);
+        assert_eq!(lib.songs.len(), 22);
+        assert!(lib.songs.iter().any(|s| s.name == "jane-1"));
+        assert!(lib.songs.iter().any(|s| s.name == "hearthlight"));
+        assert!(lib.songs.iter().any(|s| s.name == "night-side"));
+        assert!(lib.songs.iter().any(|s| s.name == "iron-and-apogee"));
+        assert!(lib.songs.iter().any(|s| s.name == "foundry-shift"));
         for i in 0..lib.songs.len() {
             let mut e = Engine::new(&lib, 48_000.0, 1);
             e.play(i);
-            let v = e.render_secs(3.0);
-            let peak = v.iter().map(|x| x.abs()).fold(0.0f32, f32::max);
-            assert!(peak > 0.02, "{} was silent ({peak})", lib.songs[i].name);
+            // The Bootstrap pieces open on a swell, so listen until something is there.
+            let mut peak = 0.0f32;
+            let mut heard = 0.0f32;
+            while heard < 12.0 && peak <= 0.02 {
+                let v = e.render_secs(2.0);
+                peak = peak.max(v.iter().map(|x| x.abs()).fold(0.0f32, f32::max));
+                heard += 2.0;
+            }
+            assert!(
+                peak > 0.02,
+                "{} was silent after {heard}s ({peak})",
+                lib.songs[i].name
+            );
             assert!(
                 peak <= CEILING + 1e-4,
                 "{} peaked at {peak}",

@@ -1,0 +1,113 @@
+# New: the night side of an orbit, the planet a black disc and the stars come out. C minor
+# at its slowest (a bar is four seconds): the void breathing, a sub, a dark supersaw low down;
+# far pings and small chimes carried off into a long echo; a choir and a whistled phrase in
+# the middle over A flat and F minor, then the dark again. Mostly space.
+name = "night-side"
+mood = "Night-side orbit: C minor at its slowest, the void breathing, pings and chimes in a long echo, a choir"
+scenes = ["orbit"]
+gap_s = [150.0, 330.0]
+key = "C"
+mode = "minor"
+step_ticks = 30
+bar = 8
+gain = 1.57
+humanize_ms = 14.0
+forms = ["S A B S", "S A S B S"]
+
+[fx]
+reverb_s = 12.0
+echo_steps = 2.0
+echo_feedback = 0.6
+echo_tone = 2000.0
+
+[[tracks]]
+name = "sub"
+inst = "sub_drone"
+kind = "bass"
+octave = 2
+vel = 0.5
+gate = 1.0
+
+[[tracks]]
+name = "pad"
+inst = "pad_super"
+alt = ["pad_pwm"]
+kind = "chord"
+octave = 3
+vel = 0.4
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "air"
+inst = "air"
+kind = "melody"
+octave = 5
+vel = 0.55
+gate = 1.0
+
+[[tracks]]
+name = "ping"
+inst = "ping"
+kind = "melody"
+octave = 5
+vel = 0.32
+pan = 0.25
+gate = 0.5
+
+[[tracks]]
+name = "chime"
+inst = "fm_chime"
+kind = "drift"
+octave = 6
+vel = 0.3
+pan = -0.35
+drift = { pool = "1 5 8 9", gap = [6, 16], len = [2, 3] }
+
+[[tracks]]
+name = "choir"
+inst = "choir_space"
+kind = "chord"
+octave = 4
+vel = 0.22
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "whistle"
+inst = "lead_sine"
+kind = "melody"
+octave = 5
+vel = 0.36
+gate = 0.95
+
+# Shadow: the void breathing, a far ping.
+[sections.S]
+bars = 4
+chords = "1 1 1 1"
+[sections.S.play]
+air = "5 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - -"
+sub = "1 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - -"
+ping = ". . . . . . . . | . . . 5~ . . . . | . . . . . . . . | . . . . . . . ."
+chime = ". . . . . . . . | . . . . . . . . | x . . . . . . . | . . . . . . . ."
+
+# Stars: a dark pad, pings and chimes.
+[sections.A]
+bars = 8
+chords = "1 1 6 6 3 3 7 7"
+[sections.A.play]
+pad = "x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - -"
+sub = "1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - -"
+ping = "5 . . . . . . . | . . . . . . . . | . . . . 3 . . . | . . . . . . . . | 2 . . . . . . . | . . . . . . . . | . . . 5 . . . . | . . . . . . . ."
+chime = "x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . ."
+
+# The choir, a whistled phrase.
+[sections.B]
+bars = 8
+chords = "6 6 4 4 1 1 7s4 7s4"
+[sections.B.play]
+pad = "x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - -"
+choir = "x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - -"
+sub = "1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - -"
+whistle = "3 - - - - - 4 - | 5 - - - - - - . | 4 - - - 3 - - - | 1 - - - - - - . | 5 - - - - - 7 - | 8 - - - - - 7 - | 4 - - - - - - - | - - - - - - . ."
+chime = "x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . ."

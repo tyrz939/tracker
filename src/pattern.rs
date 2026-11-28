@@ -1,4 +1,4 @@
-//! The pattern language of `data/audio/songs` (PRESENTATION.md §5): one token a step, like a
+//! The pattern language: one token a step, like a
 //! tracker's column, so a bar of melody reads as a bar.
 //!
 //! ```text

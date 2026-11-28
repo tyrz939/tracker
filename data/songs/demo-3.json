@@ -1,0 +1,38 @@
+{
+  "name": "demo-3",
+  "mood": "Battle: A minor at a run, a dry kick and a staccato arp, the raised leading note at the turn",
+  "key": "A", "mode": "minor",
+  "step_ticks": 8, "bar": 8,
+  "gain": 0.7, "humanize_ms": 2,
+  "tracks": [
+    { "name": "kick", "inst": "drum_low", "kind": "drum", "vel": 0.52 },
+    { "name": "hat", "inst": "tick", "kind": "drum", "vel": 0.36, "pan": 0.45 },
+    { "name": "arp", "inst": "staccato_strings", "alt": ["harpsichord"], "kind": "arp", "octave": 4, "vel": 0.48, "pan": -0.2, "gate": 0.4 },
+    { "name": "lead", "inst": "reed", "alt": ["flute"], "kind": "melody", "octave": 5, "vel": 0.6, "pan": 0.15, "gate": 0.7 },
+    { "name": "bass", "inst": "bass_pluck", "kind": "bass", "octave": 2, "vel": 0.48 },
+    { "name": "pad", "inst": "pad_dark", "kind": "chord", "octave": 3, "vel": 0.3, "voices": 3, "gate": 1.0 }
+  ],
+  "sections": {
+    "A": { "bars": 4, "chords": "1 7 6 5M",
+      "play": {
+        "kick": "X . . x . . x . | X . . x . x . x | X . . x . . x . | X . . x X . x x",
+        "hat": "x . x . x . x . | x . x . x . x x | x . x . x . x . | x x . x . x x .",
+        "arp": "1 1 5 1 8 1 5 8 | 1 1 5 1 8 1 5 8 | 1 1 5 1 8 1 5 8 | 1 5 8 5 3 5 8 5",
+        "lead": "5 . 6 . 8 - 6 . | 5 . 3 . 4 - 5 . | 6 . 5 . 4 - 3 . | 2 - - - 5, - . .",
+        "bass": "1 - - - 5 - - - | 1 - - - 5 - 8, - | 1 - - - 5 - - - | 1 - 5 - 1 - 5 -",
+        "pad": "x - - - - - - - | x - - - - - - - | x - - - - - - - | x - - - - - - -"
+      }
+    },
+    "B": { "bars": 4, "chords": "4 6 5M 5M",
+      "play": {
+        "kick": "X . . x . . x . | X . . x . x . x | X . x . X . x . | X x x x X . x x",
+        "hat": "x . x . x . x . | x . x x . x . x | x . x . x . x x | x x x x . x x .",
+        "arp": "1 3 5 8 5 3 1 5 | 1 3 5 8 5 3 1 5 | 1 5 8 5 1 5 8 5 | 1 3 5 7 8 7 5 3",
+        "lead": "8 . 7 . 6 - 5 . | 6 . 5 . 4 - 3 . | 5 . 6 . 8 - 7 . | #7 - - - - - . .",
+        "bass": "1 - - - 5 - - - | 1 - - - 5 - - - | 1 - - 5 - - 8, - | 1 - - - - - 5, -",
+        "pad": "x - - - - - - - | - - - - - - - - | x - - - - - - - | x - - - - - - -"
+      }
+    }
+  },
+  "forms": ["A A B A", "A B A B"]
+}

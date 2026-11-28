@@ -1,0 +1,53 @@
+{
+  "name": "demo-1",
+  "mood": "Overworld: C major at a walk, a music box lead and a harpsichord arp, light and looping",
+  "key": "C", "mode": "major",
+  "step_ticks": 10, "bar": 8,
+  "gain": 0.74, "humanize_ms": 4,
+  "tracks": [
+    { "name": "lead", "inst": "music_box", "alt": ["celesta"], "kind": "melody", "octave": 5, "vel": 0.7, "pan": 0.15, "gate": 0.85 },
+    { "name": "arp", "inst": "harpsichord", "alt": ["harp"], "kind": "arp", "octave": 4, "vel": 0.38, "pan": -0.25, "gate": 0.5 },
+    { "name": "pad", "inst": "pad_warm", "kind": "chord", "octave": 4, "vel": 0.34, "voices": 3, "gate": 1.0 },
+    { "name": "bass", "inst": "bass_pluck", "kind": "bass", "octave": 2, "vel": 0.52 },
+    { "name": "hat", "inst": "tick", "kind": "drum", "vel": 0.32, "pan": 0.4 }
+  ],
+  "sections": {
+    "I": { "bars": 2, "chords": "1 5",
+      "play": {
+        "lead": ". . . . . . . . | . . . . 5 . 3 .",
+        "arp": "1 5 8 5 1 5 8 5 | 1 5 8 5 1 5 8 5",
+        "pad": "x - - - - - - - | x - - - - - - -",
+        "bass": "1 - - - 5 - - - | 1 - - - 5 - 8, -",
+        "hat": "x . . x . . x . | x . . x . . x ."
+      }
+    },
+    "A": { "bars": 4, "chords": "1 5 6 4",
+      "play": {
+        "lead": "1 . 3 . 5 - 3 . | 6 . 5 . 4 - 3 . | 2 . 4 . 6 - 5 . | 3 - 2 - 1 - . .",
+        "arp": "1 3 5 8 5 3 5 8 | 1 3 5 8 5 3 5 8 | 1 3 5 8 5 3 5 8 | 1 5 8 5 3 5 8 5",
+        "pad": "x - - - - - - - | x - - - - - - - | x - - - - - - - | x - - - - - - -",
+        "bass": "1 - - - 5 - - - | 1 - - - 5 - - - | 1 - - - 5 - - - | 1 - - 5 - - 8, -",
+        "hat": "x . o . x . o . | x . o . x . o . | x . o . x . o x | x . o . x . x ."
+      }
+    },
+    "B": { "bars": 4, "chords": "4 1 2 5",
+      "play": {
+        "lead": "6 . 5 . 4 - 6 . | 5 . 3 . 1 - . . | 2 . 4 . 5 - 6 . | 5 - 4 - 3 - 2 .",
+        "arp": "1 3 5 8 5 3 1 5 | 1 3 5 8 5 3 1 5 | 1 3 5 8 5 3 1 5 | 1 5 7 5 1 5 7 5",
+        "pad": "x - - - - - - - | x - - - - - - - | x - - - - - - - | x - - - - - - -",
+        "bass": "1 - - - 5 - 8, - | 1 - - - 5 - - - | 1 - - - 3 - 5 - | 1 - - - 5 - 7 -",
+        "hat": "x . o . x . o . | x . o . x . o . | x . o . x . o . | x . x . o o x ."
+      }
+    },
+    "C": { "bars": 4, "chords": "6 4 1 5",
+      "play": {
+        "lead": "8 . 6 . 5 - 6 . | 4 . 5 . 6 - 5 . | 3 . 5 . 8 - 6 . | 5 - - - 1' . . .",
+        "arp": "1 3 5 8 10 8 5 3 | 1 3 5 8 5 3 5 8 | 1 3 5 8 5 3 1 5 | 1 5 8 5 3 1 5 1",
+        "pad": "x - - - - - - - | x - - - - - - - | x - - - - - - - | x - - - - - - -",
+        "bass": "1 - - - 5 - - - | 1 - - - 5 - 8, - | 1 - - - 5 - - - | 1 - 5 - 1 - 5 -",
+        "hat": "x . o . x . o . | x . o . x . o x | x . o . x . o . | x . x x . x x ."
+      }
+    }
+  },
+  "forms": ["I A A B A", "I A B C A"]
+}

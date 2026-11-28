@@ -1,4 +1,4 @@
-//! The instruments' voices (PRESENTATION.md §5): FM, additive tables with unison, Karplus-Strong
+//! The instruments' voices: FM, additive tables with unison and pulse width, Karplus-Strong
 //! strings, struck modes, a pitched drum and filtered noise, each through its own filter and
 //! envelope. A voice is one note; the sequencer starts it with a delay in samples, so a note
 //! lands on its sample, not on the block it falls in.
@@ -35,6 +35,9 @@ impl Prepared {
     }
 }
 
+/// The most unison voices a note has (a supersaw's seven).
+const UNISON: usize = 7;
+
 #[derive(Clone, Debug)]
 enum Osc {
     Fm {
@@ -49,9 +52,9 @@ enum Osc {
         i2_coef: f32,
     },
     Table {
-        phases: [f32; 4],
-        ratios: [f32; 4],
-        pans: [(f32, f32); 4],
+        phases: [f32; UNISON],
+        ratios: [f32; UNISON],
+        pans: [(f32, f32); UNISON],
         n: usize,
         breath: Svf,
         pink: Pink,
@@ -102,11 +105,14 @@ pub struct Voice {
     t: u32,
     vib_phase: f32,
     lfo_phase: f32,
+    pwm_phase: f32,
+    trem_phase: f32,
     rng: Rng,
 }
 
 impl Voice {
     /// A note of `prep` at `hz`, `vel` (0 to 1.3), after `delay` samples, let go after `gate`.
+    /// `song_s` is when it starts in the song, for LFOs that follow the song.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         prep: &Prepared,
@@ -119,9 +125,18 @@ impl Voice {
         gate: Option<u32>,
         sr: f32,
         seed: u32,
+        song_s: f32,
     ) -> Voice {
         let i = &prep.inst;
         let mut rng = Rng::new(seed);
+        let lfo_at = |rate: f32, rng: &mut Rng| {
+            if i.sync {
+                let p = song_s * rate;
+                p - p.floor()
+            } else {
+                rng.f()
+            }
+        };
         let osc = match i.voice {
             VoiceKind::Fm => {
                 let c = crate::dsp::fall_coef(i.index_ms.max(1.0), sr);
@@ -141,10 +156,13 @@ impl Voice {
                 }
             }
             VoiceKind::Table => {
-                let n = usize::from(i.unison.clamp(1, 4));
-                let mut phases = [0.0; 4];
-                let mut ratios = [1.0; 4];
-                let mut pans = [(0.707, 0.707); 4];
+                let n = usize::from(i.unison.clamp(1, UNISON as u8));
+                let mut phases = [0.0; UNISON];
+                let mut ratios = [1.0; UNISON];
+                let mut pans = [(0.707, 0.707); UNISON];
+                // The original instruments (unison at most 4, no pulse, the old stereo spread)
+                // keep the detune and pan they were written with.
+                let legacy = n <= 4 && i.pw == 0.0 && (i.spread - 0.6).abs() < 1e-3;
                 for k in 0..n {
                     phases[k] = rng.f();
                     let spread = if n == 1 {
@@ -152,8 +170,16 @@ impl Voice {
                     } else {
                         k as f32 / (n - 1) as f32 * 2.0 - 1.0
                     };
-                    ratios[k] = 2f32.powf(spread * i.detune / 1200.0);
-                    pans[k] = pan_gains((pan + spread * 0.6).clamp(-1.0, 1.0));
+                    if legacy {
+                        ratios[k] = 2f32.powf(spread * i.detune / 1200.0);
+                        pans[k] = pan_gains((pan + spread * 0.6).clamp(-1.0, 1.0));
+                    } else {
+                        // A supersaw's voices crowd the middle: the outer ones detuned furthest.
+                        let det = spread * (0.55 + 0.45 * spread.abs());
+                        ratios[k] = 2f32.powf(det * i.detune / 1200.0);
+                        let side = if k % 2 == 0 { spread } else { -spread };
+                        pans[k] = pan_gains((pan + side * i.spread).clamp(-1.0, 1.0));
+                    }
                 }
                 let formants = i
                     .formants
@@ -230,7 +256,18 @@ impl Voice {
             send: i.send,
             t: 0,
             vib_phase: rng.f(),
-            lfo_phase: rng.f(),
+            lfo_phase: lfo_at(i.filter.map_or(0.0, |f| f.lfo[0]), &mut rng),
+            // Drawn only when the instrument uses them, so an older voice's noise stays put.
+            pwm_phase: if i.pwm[0] > 0.0 {
+                lfo_at(i.pwm[0], &mut rng)
+            } else {
+                0.0
+            },
+            trem_phase: if i.trem[0] > 0.0 {
+                lfo_at(i.trem[0], &mut rng)
+            } else {
+                0.0
+            },
             rng,
         }
     }
@@ -265,18 +302,13 @@ impl Voice {
         self.env.level * self.amp
     }
 
-    /// Adds the voice into the dry and send buses.
-    pub fn render(
-        &mut self,
-        prep: &Prepared,
-        sr: f32,
-        out: [&mut [f32]; 2],
-        send: [&mut [f32]; 2],
-    ) {
+    /// Adds the voice into the dry bus and the reverb, echo and chorus sends.
+    pub fn render(&mut self, prep: &Prepared, sr: f32, outs: [&mut [f32]; 8]) {
         let i = &prep.inst;
-        let [ol, or] = out;
-        let [sl, sr_] = send;
+        let [ol, or, sl, sr_, el, er, cl, cr] = outs;
         let n = ol.len();
+        let pwm_rate = i.pwm[0] / sr;
+        let trem_rate = i.trem[0] / sr;
         let vib_rate = i.vibrato[0] / sr;
         let vib_depth = i.vibrato[1];
         let vib_delay = (i.vibrato[2] * 0.001 * sr) as u32;
@@ -349,14 +381,31 @@ impl Voice {
                 } => {
                     let t = table_ix.unwrap_or(&[]);
                     let (mut l, mut r) = (0.0, 0.0);
+                    // A pulse: the table less itself a width later.
+                    let width = if i.pw > 0.0 {
+                        self.pwm_phase += pwm_rate;
+                        wrap(&mut self.pwm_phase);
+                        (i.pw + i.pwm[1] * sin_cycles(self.pwm_phase)).clamp(0.03, 0.97)
+                    } else {
+                        0.0
+                    };
                     for u in 0..*n {
                         phases[u] += dt * ratios[u];
                         wrap(&mut phases[u]);
-                        let s = if t.is_empty() {
+                        let mut s = if t.is_empty() {
                             sin_cycles(phases[u])
                         } else {
                             read_table(t, phases[u])
                         };
+                        if width > 0.0 {
+                            let q = phases[u] + width;
+                            s = 0.5
+                                * (s - if t.is_empty() {
+                                    sin_cycles(q)
+                                } else {
+                                    read_table(t, q)
+                                });
+                        }
                         l += s * pans[u].0;
                         r += s * pans[u].1;
                     }
@@ -446,7 +495,12 @@ impl Voice {
                     r = l;
                 }
             }
-            let g = e * self.amp;
+            let mut g = e * self.amp;
+            if i.trem[1] > 0.0 {
+                self.trem_phase += trem_rate;
+                wrap(&mut self.trem_phase);
+                g *= 1.0 - i.trem[1] * (0.5 + 0.5 * sin_cycles(self.trem_phase));
+            }
             // A table voice panned each of its unison voices already.
             let (vl, vr) = if matches!(self.osc, Osc::Table { .. }) {
                 (l * g, r * g)
@@ -457,6 +511,14 @@ impl Voice {
             or[k] += vr;
             sl[k] += vl * self.send;
             sr_[k] += vr * self.send;
+            if i.echo > 0.0 {
+                el[k] += vl * i.echo;
+                er[k] += vr * i.echo;
+            }
+            if i.chorus > 0.0 {
+                cl[k] += vl * i.chorus;
+                cr[k] += vr * i.chorus;
+            }
             self.t += 1;
         }
     }

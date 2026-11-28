@@ -1,0 +1,39 @@
+{
+  "name": "demo-2",
+  "mood": "Dungeon: D harmonic minor, a slow pad and a distant glass chord, one drum a long way apart",
+  "key": "D", "mode": "harmonic",
+  "step_ticks": 18, "bar": 8,
+  "gain": 0.8, "humanize_ms": 10,
+  "tracks": [
+    { "name": "line", "inst": "clarinet", "kind": "melody", "octave": 4, "vel": 0.5, "pan": 0.1, "gate": 0.95 },
+    { "name": "pad", "inst": "pad_dark", "kind": "chord", "octave": 3, "vel": 0.46, "voices": 3, "gate": 1.0 },
+    { "name": "glass", "inst": "glass", "alt": ["choir"], "kind": "chord", "octave": 5, "vel": 0.26, "voices": 2, "pan": -0.35, "gate": 1.0 },
+    { "name": "bass", "inst": "sub", "kind": "bass", "octave": 1, "vel": 0.38, "gate": 1.0 },
+    { "name": "drum", "inst": "drum_low", "kind": "drum", "vel": 0.42 },
+    { "name": "spark", "inst": "celesta", "kind": "drift", "octave": 5, "vel": 0.24, "pan": 0.4,
+      "drift": { "pool": "1 3 5 8 9", "gap": [6, 14], "len": [2, 5] } }
+  ],
+  "sections": {
+    "A": { "bars": 4, "chords": "1 1 6 5",
+      "play": {
+        "line": "5 . . . 3 . . . | 1 - - - - - . . | 6 . . . 5 . . . | 4 - - - 3 - . .",
+        "pad": "x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - -",
+        "glass": ". . . . x - - - | - - - - - - - - | . . . . . . . . | . . . . x - - -",
+        "bass": "1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | 1 - - - - - . .",
+        "drum": "X . . . . . x . | . . . . . . . . | X . . . . . x . | . . . x . . . .",
+        "spark": "x x x x x x x x | x x x x x x x x | x x x x x x x x | x x x x x x x x"
+      }
+    },
+    "B": { "bars": 4, "chords": "4 6 b2 5",
+      "play": {
+        "line": "4 . . . 6 . . . | 5 - - - 3 - - . | b2 - - - - - 1 - | 2 - - - - - . .",
+        "pad": "x - - - - - - - | - - - - - - - - | x - - - - - - - | x - - - - - - -",
+        "glass": ". . . . . . . . | . . . . x - - - | - - - - - - - - | . . . . x - - -",
+        "bass": "1 - - - - - - - | 1 - - - - - - - | 1 - - - - - - - | 1 - - - - - 5, -",
+        "drum": "X . . . . . . . | X . . . x . . . | X . . . . . x . | X . . x . . x .",
+        "spark": "x x x x x x x x | x x x x x x x x | x x x x x x x x | . . . . x x x x"
+      }
+    }
+  },
+  "forms": ["A A B A", "A B A B"]
+}

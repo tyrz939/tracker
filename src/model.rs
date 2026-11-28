@@ -1,4 +1,4 @@
-//! Instruments and songs, the same shapes Junqi reads from `data/audio`.
+//! Instruments and songs.
 //!
 //! A song is a key, a mode, and tracks whose patterns are degrees of that key. The sequencer
 //! turns those degrees into notes; the instruments say how each note is synthesised.
@@ -101,6 +101,10 @@ pub struct Instrument {
     pub gain: f32,
     /// Reverb send, 0 to 1.
     pub send: f32,
+    /// Send to the music's ping-pong echo, 0 to 1.
+    pub echo: f32,
+    /// Send to the stereo chorus, 0 to 1.
+    pub chorus: f32,
     pub filter: Option<InstFilter>,
     /// Rate Hz, depth semitones, delay ms.
     pub vibrato: [f32; 3],
@@ -117,9 +121,20 @@ pub struct Instrument {
     pub rolloff: f32,
     pub partials: u8,
     pub odd: bool,
-    /// Voices per note, spread `detune` cents.
+    /// Voices per note (at most 7: a supersaw), spread `detune` cents.
     pub unison: u8,
     pub detune: f32,
+    /// How far across the stereo field the unison voices spread, 0 to 1.
+    pub spread: f32,
+    /// A table voice as a pulse: the table less itself `pw` of a cycle later.
+    /// 0 is off, 0.5 a square.
+    pub pw: f32,
+    /// The pulse width's slow sweep: rate Hz, depth (a fraction of a cycle).
+    pub pwm: [f32; 2],
+    /// A slow swell in level: rate Hz, depth 0 to 1.
+    pub trem: [f32; 2],
+    /// The filter, pulse and swell follow the song's clock, so a sequence shares one sweep.
+    pub sync: bool,
     /// Breath noise under the tone, 0 to 1.
     pub breath: f32,
     /// Formant bands laid over the tone: [Hz, q, gain].
@@ -151,6 +166,8 @@ impl Default for Instrument {
             env: Env::default(),
             gain: 1.0,
             send: 0.25,
+            echo: 0.0,
+            chorus: 0.0,
             filter: None,
             vibrato: [0.0, 0.0, 0.0],
             ratio: 1.0,
@@ -165,6 +182,11 @@ impl Default for Instrument {
             odd: false,
             unison: 1,
             detune: 0.0,
+            spread: 0.6,
+            pw: 0.0,
+            pwm: [0.0, 0.0],
+            trem: [0.0, 0.0],
+            sync: false,
             breath: 0.0,
             formants: Vec::new(),
             bright: 0.5,
@@ -334,6 +356,12 @@ pub struct Song {
     pub name: String,
     /// What it is for, in a line.
     pub mood: String,
+    /// Where it was written to play, when it came from a game. The tracker plays it either way.
+    #[serde(default)]
+    pub scenes: Vec<String>,
+    /// Seconds of silence a director may leave after it. Playback ignores this.
+    #[serde(default = "gap_default")]
+    pub gap_s: [f32; 2],
     /// The tonic's name: C, C#, Db, ... B.
     pub key: String,
     pub mode: Mode,
@@ -356,6 +384,37 @@ pub struct Song {
     pub sections: BTreeMap<String, Section>,
     /// Orders of sections ("A A B A"); the seed picks one, and each loop may pick again.
     pub forms: Vec<String>,
+    /// The space it plays in. `space` is set when the song named one; otherwise the room is used.
+    #[serde(default)]
+    pub fx: SongFx,
+    /// The song asked for its own reverb and echo. Not written in the file.
+    #[serde(default, skip)]
+    pub space: bool,
+}
+
+/// A song's space: the music reverb's tail and the echo's time, tempo-synced.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct SongFx {
+    /// Seconds the reverb's tail takes to fall 60 dB.
+    pub reverb_s: f32,
+    /// Steps between echoes (1.5: a dotted step).
+    pub echo_steps: f32,
+    /// How much of each echo comes round again, 0 to 0.9.
+    pub echo_feedback: f32,
+    /// The echoes' top end, Hz.
+    pub echo_tone: f32,
+}
+
+impl Default for SongFx {
+    fn default() -> SongFx {
+        SongFx {
+            reverb_s: 6.0,
+            echo_steps: 3.0,
+            echo_feedback: 0.45,
+            echo_tone: 3200.0,
+        }
+    }
 }
 
 fn one() -> f32 {
@@ -364,6 +423,10 @@ fn one() -> f32 {
 
 fn looped_default() -> bool {
     true
+}
+
+fn gap_default() -> [f32; 2] {
+    [40.0, 120.0]
 }
 
 /// The instruments and songs the tracker plays.
@@ -417,6 +480,21 @@ pub fn check(lib: &Library) -> Vec<String> {
                 i.name
             ));
         }
+        if i.unison > 7 || !(0.0..=0.95).contains(&i.pw) {
+            errs.push(format!(
+                "instrument {}: unison is at most 7 and pw 0 to 0.95",
+                i.name
+            ));
+        }
+        if [i.send, i.echo, i.chorus]
+            .iter()
+            .any(|x| !(0.0..=1.0).contains(x))
+        {
+            errs.push(format!(
+                "instrument {}: send, echo and chorus are 0 to 1",
+                i.name
+            ));
+        }
         if i.voice == VoiceKind::Bell && i.modes.is_empty() {
             errs.push(format!("instrument {}: a bell needs modes", i.name));
         }
@@ -436,6 +514,23 @@ pub fn check(lib: &Library) -> Vec<String> {
         }
         if s.step_ticks == 0 || s.bar == 0 {
             errs.push(format!("{who}: step_ticks and bar must be over 0"));
+        }
+        if s.gap_s[0] < 0.0 || s.gap_s[0] > s.gap_s[1] {
+            errs.push(format!("{who}: gap_s is [least, most] seconds"));
+        }
+        if s.space {
+            let fx = s.fx;
+            let echo_s = fx.echo_steps * s.step_ticks as f32 / 60.0;
+            if !(0.2..=30.0).contains(&fx.reverb_s)
+                || !(0.0..=0.9).contains(&fx.echo_feedback)
+                || fx.echo_steps <= 0.0
+                || echo_s > crate::dsp::ECHO_MAX_S
+            {
+                errs.push(format!(
+                    "{who}: fx: reverb_s 0.2 to 30, echo_feedback 0 to 0.9, the echo at most {} s",
+                    crate::dsp::ECHO_MAX_S
+                ));
+            }
         }
         if s.forms.is_empty() {
             errs.push(format!("{who}: no forms"));

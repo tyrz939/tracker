@@ -1,0 +1,778 @@
+# The tracker's instruments (bootstrap-audio::music::model::Instrument). Most come from the
+# developer's RT tracker (../tracker/data/instruments.json); vibes, pulse, pad_glass, kick_soft,
+# shaker and sine_lead were added for the game's music, and the space set at the end for the
+# music pass (supersaw and PWM pads, FM bells, sequencer voices, noise swells). Voices: fm, table
+# (additive; `unison` up to 7, `pw`/`pwm` make it a pulse), pluck (Karplus-Strong), bell (struck
+# modes), drum (a falling sine and a click), noise. Sends: `send` the music's long reverb, `echo`
+# its tempo-synced ping-pong echo, `chorus` its stereo ensemble. A negative filter `env` opens
+# the filter over `env_ms` (a swell); `sync = true` runs the LFOs on the song's clock.
+
+[[instrument]]
+name = "felt_piano"
+voice = "fm"
+ratio = 1.0
+index = 1.9
+index_ms = 900
+index_sustain = 0.12
+mod2 = [14.0, 0.25, 45]
+env = { a = 3, d = 3400, s = 0.0, r = 600 }
+filter = { kind = "lp", cutoff = 5000, q = 0.6, key = 0.6, vel = 0.8, env = 0.6, env_ms = 500 }
+gain = 0.62
+send = 0.38
+
+[[instrument]]
+name = "celesta"
+voice = "fm"
+ratio = 3.5
+index = 0.95
+index_ms = 220
+index_sustain = 0.08
+mod2 = [7.0, 0.22, 35]
+env = { a = 2, d = 2200, s = 0.0, r = 900 }
+gain = 0.36
+send = 0.55
+
+[[instrument]]
+name = "music_box"
+voice = "fm"
+ratio = 5.02
+index = 0.7
+index_ms = 160
+index_sustain = 0.05
+vibrato = [0.6, 0.22, 0]
+env = { a = 2, d = 1500, s = 0.0, r = 700 }
+gain = 0.32
+send = 0.6
+
+[[instrument]]
+name = "harp"
+voice = "pluck"
+bright = 0.66
+sustain_s = 3.8
+pick = 0.13
+env = { a = 1.5, d = 100, s = 1.0, r = 2200 }
+filter = { kind = "lp", cutoff = 6500, q = 0.6, key = 0.4, vel = 0.6 }
+gain = 0.5
+send = 0.45
+
+[[instrument]]
+name = "guitar"
+voice = "pluck"
+bright = 0.48
+sustain_s = 2.6
+pick = 0.21
+env = { a = 1.5, d = 100, s = 1.0, r = 900 }
+filter = { kind = "lp", cutoff = 4600, q = 0.7, key = 0.3, vel = 0.7 }
+gain = 0.55
+send = 0.3
+
+[[instrument]]
+name = "harpsichord"
+voice = "pluck"
+bright = 0.92
+sustain_s = 1.7
+pick = 0.08
+env = { a = 1.5, d = 100, s = 1.0, r = 350 }
+filter = { kind = "lp", cutoff = 8500, q = 0.6, key = 0.3, vel = 0.3 }
+gain = 0.34
+send = 0.35
+
+[[instrument]]
+name = "pad_warm"
+voice = "table"
+rolloff = 1.6
+partials = 16
+unison = 3
+detune = 9
+env = { a = 1400, d = 900, s = 0.85, r = 2400 }
+filter = { kind = "lp", cutoff = 1500, q = 0.6, key = 0.3, vel = 0.3, lfo = [0.07, 0.35] }
+gain = 0.3
+send = 0.6
+
+[[instrument]]
+name = "pad_dark"
+voice = "table"
+rolloff = 1.3
+partials = 20
+unison = 3
+detune = 14
+env = { a = 2500, d = 1200, s = 0.9, r = 3500 }
+filter = { kind = "lp", cutoff = 760, q = 0.9, key = 0.2, vel = 0.2, lfo = [0.045, 0.6] }
+gain = 0.34
+send = 0.7
+
+[[instrument]]
+name = "strings"
+voice = "table"
+rolloff = 1.0
+partials = 32
+unison = 3
+detune = 7
+vibrato = [5.2, 0.1, 450]
+env = { a = 480, d = 600, s = 0.9, r = 1000 }
+filter = { kind = "lp", cutoff = 4500, q = 0.7, key = 0.5, vel = 0.6, env = 0.5, env_ms = 700 }
+gain = 0.27
+send = 0.5
+
+[[instrument]]
+name = "low_strings"
+voice = "table"
+rolloff = 1.0
+partials = 24
+unison = 3
+detune = 6
+vibrato = [4.8, 0.08, 500]
+env = { a = 320, d = 600, s = 0.9, r = 900 }
+filter = { kind = "lp", cutoff = 2200, q = 0.7, key = 0.4, vel = 0.7, env = 0.6, env_ms = 500 }
+gain = 0.34
+send = 0.4
+
+[[instrument]]
+name = "staccato_strings"
+voice = "table"
+rolloff = 1.0
+partials = 32
+unison = 2
+detune = 6
+env = { a = 12, d = 260, s = 0.25, r = 160 }
+filter = { kind = "lp", cutoff = 3800, q = 0.8, key = 0.5, vel = 1.0, env = 1.0, env_ms = 140 }
+gain = 0.36
+send = 0.3
+
+[[instrument]]
+name = "choir"
+voice = "table"
+rolloff = 0.9
+partials = 32
+unison = 3
+detune = 11
+formants = [[420, 5.0, 1.0], [820, 6.0, 0.6], [2700, 7.0, 0.4], [3300, 8.0, 0.22]]
+breath = 0.015
+vibrato = [4.7, 0.1, 500]
+env = { a = 1100, d = 800, s = 0.9, r = 2000 }
+gain = 1.25
+send = 0.75
+
+[[instrument]]
+name = "flute"
+voice = "table"
+harmonics = [1.0, 0.28, 0.1, 0.05, 0.02]
+breath = 0.075
+vibrato = [5.0, 0.16, 380]
+env = { a = 75, d = 300, s = 0.85, r = 200 }
+filter = { kind = "lp", cutoff = 6500, q = 0.6, key = 0.5, vel = 0.5 }
+gain = 0.36
+send = 0.45
+
+[[instrument]]
+name = "clarinet"
+voice = "table"
+harmonics = [1.0, 0.04, 0.55, 0.035, 0.3, 0.03, 0.15, 0.02, 0.07]
+breath = 0.025
+vibrato = [4.5, 0.06, 500]
+env = { a = 60, d = 300, s = 0.9, r = 220 }
+filter = { kind = "lp", cutoff = 4200, q = 0.6, key = 0.6, vel = 0.8 }
+gain = 0.34
+send = 0.4
+
+[[instrument]]
+name = "organ"
+voice = "table"
+harmonics = [1.0, 0.72, 0.3, 0.5, 0.0, 0.25, 0.0, 0.15]
+unison = 2
+detune = 4
+env = { a = 70, d = 200, s = 1.0, r = 380 }
+filter = { kind = "lp", cutoff = 4800, q = 0.6, key = 0.4, vel = 0.2 }
+gain = 0.24
+send = 0.8
+
+[[instrument]]
+name = "reed"
+voice = "table"
+rolloff = 0.95
+partials = 16
+unison = 2
+detune = 13
+env = { a = 45, d = 300, s = 0.85, r = 170 }
+filter = { kind = "lp", cutoff = 3600, q = 0.7, key = 0.5, vel = 0.7 }
+gain = 0.22
+send = 0.35
+
+[[instrument]]
+name = "bass_soft"
+voice = "fm"
+ratio = 1.0
+index = 0.9
+index_ms = 350
+index_sustain = 0.3
+env = { a = 6, d = 1600, s = 0.45, r = 300 }
+filter = { kind = "lp", cutoff = 700, q = 0.6, key = 0.3, vel = 0.6 }
+gain = 0.62
+send = 0.12
+
+[[instrument]]
+name = "bass_pluck"
+voice = "pluck"
+bright = 0.22
+sustain_s = 1.6
+pick = 0.27
+env = { a = 2, d = 100, s = 1.0, r = 220 }
+filter = { kind = "lp", cutoff = 900, q = 0.7, key = 0.3, vel = 0.6 }
+gain = 0.9
+send = 0.1
+
+[[instrument]]
+name = "glass"
+voice = "fm"
+ratio = 2.0
+index = 0.35
+index_ms = 1000
+index_sustain = 1.0
+vibrato = [3.4, 0.05, 0]
+env = { a = 900, d = 600, s = 0.8, r = 1800 }
+gain = 0.24
+send = 0.8
+
+[[instrument]]
+name = "bell_small"
+voice = "bell"
+modes = [[1.0, 1.0, 2.6], [2.0, 0.35, 1.5], [2.76, 0.32, 1.0], [5.4, 0.16, 0.5], [8.93, 0.08, 0.28]]
+beat = 0.5
+strike = 0.12
+env = { a = 1.5, d = 100, s = 1.0, r = 2600 }
+gain = 0.28
+send = 0.6
+
+[[instrument]]
+name = "tower_bell"
+voice = "bell"
+modes = [[0.5, 0.55, 9.0], [1.0, 0.5, 6.0], [1.19, 0.45, 5.0], [1.505, 0.22, 3.2], [2.0, 0.62, 3.8], [2.51, 0.2, 2.2], [2.66, 0.14, 1.9], [3.01, 0.17, 1.6], [4.16, 0.11, 1.1], [5.43, 0.07, 0.7], [6.8, 0.05, 0.45]]
+beat = 0.8
+strike = 0.25
+env = { a = 1.5, d = 100, s = 1.0, r = 6000 }
+gain = 0.34
+send = 0.7
+
+[[instrument]]
+name = "anvil"
+voice = "bell"
+hz = 233
+modes = [[1.0, 1.0, 1.1], [2.76, 0.55, 0.7], [5.4, 0.35, 0.4], [8.93, 0.22, 0.22], [13.34, 0.12, 0.12]]
+strike = 0.3
+env = { a = 1.5, d = 100, s = 1.0, r = 800 }
+filter = { kind = "lp", cutoff = 6000, q = 0.6, key = 0.2, vel = 0.5 }
+gain = 0.26
+send = 0.55
+
+[[instrument]]
+name = "drum_low"
+voice = "drum"
+hz = 52
+drop = 12
+drop_ms = 55
+click = 0.3
+env = { a = 1.5, d = 520, s = 0.0, r = 300 }
+filter = { kind = "lp", cutoff = 1400, q = 0.6, key = 0.0, vel = 0.8 }
+gain = 0.62
+send = 0.3
+
+[[instrument]]
+name = "drum_frame"
+voice = "drum"
+hz = 115
+drop = 7
+drop_ms = 25
+click = 0.4
+env = { a = 1.5, d = 380, s = 0.0, r = 200 }
+filter = { kind = "lp", cutoff = 3500, q = 0.6, key = 0.0, vel = 0.8 }
+gain = 0.5
+send = 0.25
+
+[[instrument]]
+name = "brush"
+voice = "noise"
+hz = 4000
+env = { a = 3, d = 130, s = 0.0, r = 60 }
+filter = { kind = "bp", cutoff = 6000, q = 0.8, key = 0.0, vel = 0.3 }
+gain = 0.28
+send = 0.2
+
+[[instrument]]
+name = "tick"
+voice = "fm"
+hz = 1800
+ratio = 1.41
+index = 2.4
+index_ms = 12
+index_sustain = 0.0
+env = { a = 1, d = 45, s = 0.0, r = 20 }
+gain = 0.22
+send = 0.3
+
+[[instrument]]
+name = "drone"
+voice = "table"
+harmonics = [1.0, 0.5, 0.33, 0.1, 0.05]
+unison = 3
+detune = 5
+env = { a = 3000, d = 1000, s = 1.0, r = 4000 }
+filter = { kind = "lp", cutoff = 480, q = 0.8, key = 0.2, vel = 0.2, lfo = [0.05, 0.45] }
+gain = 0.4
+send = 0.5
+
+[[instrument]]
+name = "sub"
+voice = "fm"
+ratio = 1.0
+index = 0.25
+index_ms = 200
+index_sustain = 0.1
+env = { a = 10, d = 700, s = 0.5, r = 350 }
+gain = 0.45
+send = 0.05
+
+[[instrument]]
+name = "vibes"
+voice = "bell"
+modes = [[1.0, 1.0, 3.2], [3.93, 0.35, 1.1], [9.54, 0.1, 0.35]]
+beat = 3.5
+strike = 0.04
+env = { a = 1.5, d = 100, s = 1.0, r = 1800 }
+gain = 0.3
+send = 0.55
+
+[[instrument]]
+name = "pulse"
+voice = "fm"
+ratio = 2.0
+index = 1.4
+index_ms = 90
+index_sustain = 0.2
+env = { a = 2, d = 220, s = 0.0, r = 120 }
+filter = { kind = "lp", cutoff = 3000, q = 0.9, key = 0.5, vel = 0.8, env = 1.2, env_ms = 120 }
+gain = 0.32
+send = 0.35
+
+[[instrument]]
+name = "pad_glass"
+voice = "table"
+harmonics = [1.0, 0.0, 0.32, 0.0, 0.18, 0.0, 0.1, 0.0, 0.05]
+unison = 3
+detune = 6
+env = { a = 2200, d = 1500, s = 0.85, r = 3500 }
+filter = { kind = "lp", cutoff = 2400, q = 0.8, key = 0.3, vel = 0.2, lfo = [0.06, 0.5] }
+gain = 0.26
+send = 0.75
+
+[[instrument]]
+name = "kick_soft"
+voice = "drum"
+hz = 46
+drop = 16
+drop_ms = 45
+click = 0.18
+env = { a = 1.5, d = 420, s = 0.0, r = 200 }
+filter = { kind = "lp", cutoff = 900, q = 0.6, key = 0.0, vel = 0.8 }
+gain = 0.6
+send = 0.15
+
+[[instrument]]
+name = "shaker"
+voice = "noise"
+hz = 6000
+env = { a = 6, d = 70, s = 0.0, r = 40 }
+filter = { kind = "hp", cutoff = 5000, q = 0.7, key = 0.0, vel = 0.3 }
+gain = 0.2
+send = 0.15
+
+[[instrument]]
+name = "sine_lead"
+voice = "table"
+harmonics = [1.0, 0.08, 0.03]
+vibrato = [4.6, 0.12, 400]
+env = { a = 90, d = 400, s = 0.8, r = 600 }
+gain = 0.3
+send = 0.55
+
+# --- The space set ----------------------------------------------------------------------------
+# Big, slow and wide: pads that swell open, bells and chimes that ring into the echo, sequencer
+# voices whose filters sweep together across a whole section, a sub and the breath of the void.
+
+# A supersaw: seven detuned saws, the filter opening as it swells in, through the ensemble.
+[[instrument]]
+name = "pad_super"
+voice = "table"
+rolloff = 1.0
+partials = 32
+unison = 7
+detune = 22
+spread = 0.9
+env = { a = 2600, d = 2500, s = 0.8, r = 5500 }
+filter = { kind = "lp", cutoff = 1150, q = 0.8, key = 0.35, vel = 0.5, env = -1.6, env_ms = 5000, lfo = [0.04, 0.45] }
+gain = 0.2
+send = 0.65
+chorus = 0.5
+
+# A string machine: a slowly sweeping pulse through the ensemble.
+[[instrument]]
+name = "pad_pwm"
+voice = "table"
+rolloff = 1.0
+partials = 32
+pw = 0.5
+pwm = [0.3, 0.3]
+unison = 2
+detune = 7
+spread = 0.7
+env = { a = 1500, d = 1500, s = 0.85, r = 4500 }
+filter = { kind = "lp", cutoff = 1700, q = 0.7, key = 0.4, vel = 0.4, lfo = [0.06, 0.35] }
+gain = 0.24
+send = 0.6
+chorus = 0.9
+
+# A slow brassy swell, the 80s film-score lead pad: dark at the attack, opening.
+[[instrument]]
+name = "cs_brass"
+voice = "table"
+rolloff = 1.05
+partials = 32
+unison = 3
+detune = 9
+spread = 0.5
+vibrato = [5.0, 0.07, 900]
+env = { a = 600, d = 1800, s = 0.8, r = 2600 }
+filter = { kind = "lp", cutoff = 2000, q = 1.0, key = 0.5, vel = 0.9, env = -1.6, env_ms = 2600 }
+gain = 0.2
+send = 0.65
+chorus = 0.5
+echo = 0.08
+
+# A singing lead: a filtered saw with a slow vibrato, into the echo.
+[[instrument]]
+name = "lead_cs"
+voice = "table"
+rolloff = 1.15
+partials = 24
+unison = 2
+detune = 5
+spread = 0.3
+vibrato = [5.2, 0.13, 500]
+env = { a = 140, d = 800, s = 0.8, r = 1400 }
+filter = { kind = "lp", cutoff = 1500, q = 0.9, key = 0.7, vel = 0.7, env = -0.8, env_ms = 900 }
+gain = 0.22
+send = 0.6
+chorus = 0.35
+echo = 0.3
+
+# A whistle across the dark: nearly a sine, a little breath, a slow vibrato.
+[[instrument]]
+name = "lead_sine"
+voice = "table"
+harmonics = [1.0, 0.12, 0.05, 0.02]
+breath = 0.012
+vibrato = [4.4, 0.14, 600]
+env = { a = 260, d = 700, s = 0.85, r = 1600 }
+gain = 0.26
+send = 0.7
+echo = 0.35
+
+# A glassy FM bell: a 3.5 ratio, the brightness dying slower than a piano's.
+[[instrument]]
+name = "fm_bell"
+voice = "fm"
+ratio = 3.5
+index = 2.0
+index_ms = 2400
+index_sustain = 0.05
+mod2 = [1.0, 0.5, 600]
+env = { a = 2, d = 5200, s = 0.0, r = 3500 }
+gain = 0.2
+send = 0.7
+echo = 0.35
+chorus = 0.3
+
+# A small high chime, inharmonic: a far signal.
+[[instrument]]
+name = "fm_chime"
+voice = "fm"
+ratio = 1.41
+index = 1.6
+index_ms = 500
+index_sustain = 0.1
+env = { a = 1.5, d = 2600, s = 0.0, r = 1800 }
+filter = { kind = "hp", cutoff = 400, q = 0.6, key = 0.0, vel = 0.0 }
+gain = 0.17
+send = 0.75
+echo = 0.55
+
+# Struck glass: high modes beating against each other.
+[[instrument]]
+name = "crystal"
+voice = "bell"
+modes = [[1.0, 1.0, 4.0], [2.32, 0.4, 2.6], [4.25, 0.25, 1.6], [6.63, 0.14, 1.0], [9.38, 0.08, 0.6]]
+beat = 1.2
+strike = 0.05
+env = { a = 1.5, d = 100, s = 1.0, r = 3000 }
+gain = 0.2
+send = 0.8
+echo = 0.4
+
+# A sub under everything: a sine with a breath of overtone, slow in and out.
+[[instrument]]
+name = "sub_drone"
+voice = "fm"
+ratio = 1.0
+index = 0.18
+index_ms = 4000
+index_sustain = 0.6
+env = { a = 700, d = 2000, s = 0.9, r = 3500 }
+filter = { kind = "lp", cutoff = 260, q = 0.6, key = 0.6, vel = 0.0 }
+gain = 0.22
+send = 0.05
+
+# The breath of the void: pink noise through a band that follows the note and wanders.
+[[instrument]]
+name = "air"
+voice = "noise"
+env = { a = 3500, d = 2000, s = 0.75, r = 5000 }
+filter = { kind = "bp", cutoff = 1300, q = 1.8, key = 1.0, vel = 0.3, lfo = [0.05, 1.0] }
+gain = 0.1
+send = 0.9
+chorus = 0.6
+
+# A pinged sine, a far sonar: almost all of it is the echo.
+[[instrument]]
+name = "ping"
+voice = "fm"
+ratio = 2.0
+index = 1.1
+index_ms = 80
+index_sustain = 0.0
+env = { a = 1.5, d = 1100, s = 0.0, r = 700 }
+gain = 0.24
+send = 0.55
+echo = 0.75
+
+# A bright plucked string for arpeggios that ring into the echo.
+[[instrument]]
+name = "pluck_glass"
+voice = "pluck"
+bright = 0.8
+sustain_s = 2.4
+pick = 0.11
+env = { a = 1.5, d = 100, s = 1.0, r = 1500 }
+filter = { kind = "lp", cutoff = 5000, q = 0.6, key = 0.4, vel = 0.6 }
+gain = 0.42
+send = 0.5
+echo = 0.45
+chorus = 0.3
+
+# The sequencer's saw: short, resonant, the filter snapped open by each note and swept slowly
+# by an LFO on the song's clock.
+[[instrument]]
+name = "arp_saw"
+voice = "table"
+rolloff = 1.0
+partials = 24
+unison = 2
+detune = 6
+spread = 0.4
+env = { a = 3, d = 260, s = 0.25, r = 220 }
+filter = { kind = "lp", cutoff = 700, q = 2.2, key = 0.5, vel = 1.0, env = 2.2, env_ms = 200, lfo = [0.04, 0.9] }
+sync = true
+gain = 0.26
+send = 0.35
+echo = 0.35
+chorus = 0.25
+
+# A chip pulse for sequences, a quarter wide, its width and filter swept on the song's clock.
+[[instrument]]
+name = "arp_pulse"
+voice = "table"
+rolloff = 1.0
+partials = 32
+pw = 0.25
+pwm = [0.15, 0.1]
+env = { a = 2, d = 180, s = 0.3, r = 160 }
+filter = { kind = "lp", cutoff = 1600, q = 1.2, key = 0.5, vel = 0.8, env = 1.2, env_ms = 120, lfo = [0.03, 0.7] }
+sync = true
+gain = 0.2
+send = 0.3
+echo = 0.4
+
+# A warm saw bass, the filter plucked: the machines' heartbeat.
+[[instrument]]
+name = "bass_analog"
+voice = "table"
+rolloff = 1.0
+partials = 24
+unison = 2
+detune = 4
+spread = 0.0
+env = { a = 4, d = 700, s = 0.6, r = 260 }
+filter = { kind = "lp", cutoff = 300, q = 1.1, key = 0.6, vel = 0.8, env = 1.6, env_ms = 220 }
+gain = 0.42
+send = 0.08
+
+# An electric piano: an FM tine through the ensemble.
+[[instrument]]
+name = "ep_tine"
+voice = "fm"
+ratio = 1.0
+index = 1.25
+index_ms = 1300
+index_sustain = 0.18
+mod2 = [14.0, 0.3, 30]
+env = { a = 2, d = 3800, s = 0.0, r = 900 }
+filter = { kind = "lp", cutoff = 4200, q = 0.6, key = 0.5, vel = 0.8 }
+gain = 0.42
+send = 0.4
+chorus = 0.7
+echo = 0.12
+
+# The choir in a vast room, chorused.
+[[instrument]]
+name = "choir_space"
+voice = "table"
+rolloff = 0.9
+partials = 32
+unison = 4
+detune = 13
+spread = 0.8
+formants = [[420, 5.0, 1.0], [820, 6.0, 0.6], [2700, 7.0, 0.4], [3300, 8.0, 0.22]]
+breath = 0.015
+vibrato = [4.7, 0.1, 500]
+env = { a = 2400, d = 1000, s = 0.9, r = 4000 }
+gain = 1.1
+send = 0.85
+chorus = 0.5
+
+# --- The hearth & craft set -------------------------------------------------------------------
+# Acoustic warmth meeting deep space: zero side-channel saw bleed on filtered tables so chorus
+# and the long space carry the stereo width cleanly.
+
+# A noble, warm brass horn: dark bronze attack blooming into golden brass brilliance on accents.
+[[instrument]]
+name = "french_horn"
+voice = "table"
+rolloff = 1.18
+partials = 22
+unison = 2
+detune = 5
+spread = 0.0
+breath = 0.01
+vibrato = [4.6, 0.07, 700]
+env = { a = 190, d = 650, s = 0.85, r = 1100 }
+filter = { kind = "lp", cutoff = 1520, q = 0.95, key = 0.55, vel = 1.25, env = -1.45, env_ms = 440 }
+gain = 0.34
+send = 0.68
+echo = 0.22
+chorus = 0.26
+
+# A deep, woody bowed cello: expressive rosin swell, singing in the low-mid register.
+[[instrument]]
+name = "cello_bow"
+voice = "table"
+rolloff = 1.05
+partials = 24
+unison = 3
+detune = 7
+spread = 0.0
+breath = 0.015
+vibrato = [4.9, 0.10, 400]
+env = { a = 240, d = 600, s = 0.88, r = 950 }
+filter = { kind = "lp", cutoff = 2050, q = 0.85, key = 0.5, vel = 0.95, env = -0.75, env_ms = 360 }
+gain = 0.32
+send = 0.52
+echo = 0.14
+chorus = 0.38
+
+# Deep dwarven male voices: dark chest-resonant "oh/oo" formants, zero raw side bleed, vast hall.
+[[instrument]]
+name = "dwarf_choir"
+voice = "table"
+rolloff = 0.95
+partials = 28
+unison = 4
+detune = 12
+spread = 0.0
+formants = [[300, 4.5, 1.0], [640, 5.5, 0.72], [2250, 7.0, 0.18]]
+breath = 0.02
+vibrato = [4.2, 0.08, 650]
+env = { a = 1250, d = 800, s = 0.9, r = 1800 }
+filter = { kind = "lp", cutoff = 1850, q = 0.65, key = 0.3, vel = 0.45 }
+gain = 1.12
+send = 0.78
+chorus = 0.64
+
+# A steel-strung folk cittern: bright metallic pluck that rings cleanly into a dotted echo.
+[[instrument]]
+name = "cittern"
+voice = "pluck"
+bright = 0.68
+sustain_s = 2.8
+pick = 0.15
+env = { a = 1.5, d = 100, s = 1.0, r = 1050 }
+filter = { kind = "lp", cutoff = 5600, q = 0.7, key = 0.45, vel = 0.85 }
+gain = 0.50
+send = 0.48
+echo = 0.36
+chorus = 0.22
+
+# A heavy leather-and-stone frame drum: deep chest thump with crisp skin attack.
+[[instrument]]
+name = "forge_drum"
+voice = "drum"
+hz = 60
+drop = 11
+drop_ms = 65
+click = 0.42
+env = { a = 1.8, d = 540, s = 0.0, r = 220 }
+filter = { kind = "lp", cutoff = 1380, q = 0.75, key = 0.0, vel = 1.2 }
+gain = 0.72
+send = 0.50
+echo = 0.14
+
+# Tuned bronze workshop strike: clear musical partials ringing into the echo.
+[[instrument]]
+name = "bronze_anvil"
+voice = "bell"
+hz = 293.66
+modes = [[1.0, 1.0, 1.5], [2.0, 0.46, 1.0], [2.76, 0.36, 0.7], [4.07, 0.22, 0.4], [6.2, 0.12, 0.2]]
+beat = 0.6
+strike = 0.28
+env = { a = 1.5, d = 100, s = 1.0, r = 1150 }
+filter = { kind = "lp", cutoff = 5800, q = 0.6, key = 0.35, vel = 0.75 }
+gain = 0.30
+send = 0.58
+echo = 0.42
+
+# A silky, wide cosmic pad: restrained spread so the stereo sides stay velvet-smooth through chorus.
+[[instrument]]
+name = "celestial_pad"
+voice = "table"
+rolloff = 1.22
+partials = 24
+unison = 5
+detune = 15
+spread = 0.10
+env = { a = 1900, d = 1800, s = 0.82, r = 2400 }
+filter = { kind = "lp", cutoff = 1350, q = 0.75, key = 0.35, vel = 0.55, env = -1.25, env_ms = 3400, lfo = [0.045, 0.4] }
+gain = 0.22
+send = 0.72
+chorus = 0.82
+
+# A breathing low folk drone: rosin warmth and a slow filter tide under everything.
+[[instrument]]
+name = "hurdy_drone"
+voice = "table"
+harmonics = [1.0, 0.55, 0.32, 0.18, 0.11, 0.06, 0.03]
+unison = 3
+detune = 7
+spread = 0.0
+breath = 0.012
+env = { a = 1900, d = 1000, s = 0.9, r = 2000 }
+filter = { kind = "lp", cutoff = 580, q = 0.85, key = 0.25, vel = 0.35, lfo = [0.06, 0.45] }
+gain = 0.32
+send = 0.46
+chorus = 0.42

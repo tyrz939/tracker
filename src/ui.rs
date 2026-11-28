@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use eframe::egui::{
     self, Align, Align2, Button, Color32, FontId, Frame, Margin, Rect, RichText, ScrollArea, Sense,
-    Shape, Slider, Stroke, Ui, pos2, vec2,
+    Slider, Stroke, Ui, pos2, vec2,
 };
 
 use crate::engine::{self, Engine};
@@ -27,10 +27,14 @@ const PLAY: Color32 = Color32::from_rgb(32, 54, 42);
 const BAR_A: Color32 = Color32::from_rgb(16, 19, 28);
 const BAR_B: Color32 = Color32::from_rgb(22, 26, 38);
 
-const GUTTER: f32 = 46.0;
-const COL: f32 = 78.0;
-const ROW_H: f32 = 18.0;
-const HEAD_H: f32 = 38.0;
+const GUTTER: f32 = 48.0;
+/// 11 letters of the pixel font, plus a pad so a name ends before the next column.
+const COL: f32 = 148.0;
+const ROW_H: f32 = 20.0;
+const HEAD_H: f32 = 24.0;
+/// The pixel font is drawn on a 5×7 grid. 16px is two points per dot.
+const FONT: f32 = 16.0;
+const RULE: Color32 = Color32::from_rgb(40, 52, 46);
 
 struct Live {
     engine: Engine,
@@ -53,7 +57,6 @@ pub struct App {
     live: Arc<Mutex<Live>>,
     _stream: Option<cpal::Stream>,
     songs: Vec<SongData>,
-    inst_names: Vec<String>,
     hz: Vec<f32>,
     selected: usize,
     follow: bool,
@@ -64,11 +67,11 @@ pub struct App {
 
 pub fn run() -> eframe::Result {
     let viewport = egui::ViewportBuilder::default()
-        .with_inner_size([1180.0, 760.0])
+        .with_inner_size([1520.0, 880.0])
         .with_min_inner_size([900.0, 580.0])
-        .with_title("Tracker");
+        .with_title("RT");
     eframe::run_native(
-        "tracker",
+        "RT",
         eframe::NativeOptions {
             viewport,
             ..Default::default()
@@ -81,7 +84,7 @@ impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> App {
         theme(&cc.egui_ctx);
         let lib = engine::library();
-        let (songs, inst_names, hz) = compile(&lib);
+        let (songs, hz) = compile(&lib);
         let (live, stream, audio_error) = match start_audio(&lib) {
             Ok((live, stream)) => (live, Some(stream), None),
             Err(e) => {
@@ -103,7 +106,6 @@ impl App {
             live,
             _stream: stream,
             songs,
-            inst_names,
             hz,
             selected: 0,
             follow: true,
@@ -132,11 +134,15 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        snap_pixel_grid(ui.ctx());
         ui.ctx().request_repaint_after(Duration::from_millis(33));
         let mut v = self.view();
         self.keys(ui.ctx(), &v);
 
-        let panel = Frame::NONE.fill(PANEL).inner_margin(Margin::same(8));
+        let panel = Frame::NONE
+            .fill(PANEL)
+            .stroke(Stroke::new(1.0, Color32::from_rgb(46, 56, 44)))
+            .inner_margin(Margin::same(8));
         egui::Panel::top("top")
             .frame(panel)
             .resizable(false)
@@ -147,9 +153,9 @@ impl eframe::App for App {
             .show(ui, |ui| self.transport(ui, &mut v));
         egui::Panel::left("songs")
             .frame(panel)
-            .default_size(220.0)
-            .min_size(180.0)
-            .max_size(320.0)
+            .default_size(288.0)
+            .min_size(260.0)
+            .max_size(420.0)
             .show(ui, |ui| self.song_list(ui, &v));
         egui::Panel::right("order")
             .frame(panel)
@@ -158,7 +164,12 @@ impl eframe::App for App {
             .max_size(300.0)
             .show(ui, |ui| self.order(ui, &v));
         egui::CentralPanel::default()
-            .frame(Frame::NONE.fill(BG).inner_margin(Margin::same(8)))
+            .frame(
+                Frame::NONE
+                    .fill(BG)
+                    .stroke(Stroke::new(1.0, Color32::from_rgb(46, 56, 44)))
+                    .inner_margin(Margin::same(8)),
+            )
             .show(ui, |ui| self.pattern(ui, &v));
     }
 }
@@ -201,6 +212,8 @@ impl App {
                 egui::Key::Num5,
                 egui::Key::Num6,
                 egui::Key::Num7,
+                egui::Key::Num8,
+                egui::Key::Num9,
             ]
             .into_iter()
             .enumerate()
@@ -245,18 +258,12 @@ impl App {
 
     fn top(&mut self, ui: &mut Ui, _v: &View) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("TRACKER").monospace().size(22.0).color(GREEN));
-            ui.label(
-                RichText::new("junqi songs")
-                    .monospace()
-                    .size(12.0)
-                    .color(DIM),
-            );
+            ui.label(RichText::new("RT").monospace().size(32.0).color(GREEN));
             if let Some(err) = &self.audio_error {
                 ui.label(
                     RichText::new(err)
                         .monospace()
-                        .size(12.0)
+                        .size(FONT)
                         .color(Color32::from_rgb(220, 130, 120)),
                 );
             }
@@ -271,42 +278,47 @@ impl App {
                         song.bar
                     ))
                     .monospace()
-                    .size(13.0)
+                    .size(FONT)
                     .color(CYAN),
                 );
-                ui.label(
-                    RichText::new(song.name.replace('_', " "))
-                        .monospace()
-                        .size(16.0)
-                        .color(GOLD),
-                );
+                ui.label(RichText::new(&song.name).monospace().size(FONT).color(GOLD));
             });
         });
     }
 
     fn song_list(&mut self, ui: &mut Ui, v: &View) {
-        ui.label(RichText::new("SONGS").monospace().size(11.0).color(DIM));
+        ui.label(RichText::new("SONGS").monospace().size(FONT).color(DIM));
         ui.add_space(4.0);
         let playing_song = v.snap.as_ref().filter(|_| v.playing).map(|s| s.song);
         let mut chosen = None;
         let mut played = None;
-        ScrollArea::vertical().id_salt("song-list").show(ui, |ui| {
-            for (i, song) in self.songs.iter().enumerate() {
-                let name = song.name.replace('_', " ");
-                let resp = row_button(
-                    ui,
-                    &format!("{i:02}   {name}"),
-                    self.selected == i,
-                    playing_song == Some(i),
-                    26.0,
-                );
-                if resp.double_clicked() {
-                    played = Some(i);
-                } else if resp.clicked() {
-                    chosen = Some(i);
-                }
-            }
+        let scroll_to_sel = ui.input(|inp| {
+            inp.key_pressed(egui::Key::ArrowUp) || inp.key_pressed(egui::Key::ArrowDown)
         });
+        let list_h = (ui.available_height() - 150.0).max(120.0);
+        ScrollArea::vertical()
+            .id_salt("song-list")
+            .max_height(list_h)
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                for (i, song) in self.songs.iter().enumerate() {
+                    let resp = row_button(
+                        ui,
+                        &format!("{i:02}   {}", song.name),
+                        self.selected == i,
+                        playing_song == Some(i),
+                        26.0,
+                    );
+                    if scroll_to_sel && self.selected == i {
+                        resp.scroll_to_me(None);
+                    }
+                    if resp.double_clicked() {
+                        played = Some(i);
+                    } else if resp.clicked() {
+                        chosen = Some(i);
+                    }
+                }
+            });
         if let Some(i) = played {
             self.selected = i;
             self.browse = None;
@@ -322,12 +334,12 @@ impl App {
         for line in [
             "space  play / stop",
             "enter  play",
-            "1 – 7  song",
+            "1 – 9  song",
             "↑ ↓  choose",
             "f  follow",
             "esc  stop",
         ] {
-            ui.label(RichText::new(line).monospace().size(11.0).color(FAINT));
+            ui.label(RichText::new(line).monospace().size(FONT).color(FAINT));
         }
     }
 
@@ -342,7 +354,7 @@ impl App {
             .unwrap_or(0)
             .min(song.forms.len().saturating_sub(1));
         let form = song.forms.get(form_ix).cloned().unwrap_or_default();
-        ui.label(RichText::new("ORDER").monospace().size(11.0).color(DIM));
+        ui.label(RichText::new("ORDER").monospace().size(FONT).color(DIM));
         ui.add_space(2.0);
         ui.label(
             RichText::new(format!(
@@ -353,7 +365,7 @@ impl App {
                     .unwrap_or_default()
             ))
             .monospace()
-            .size(12.0)
+            .size(FONT)
             .color(DIM),
         );
         ui.add_space(4.0);
@@ -367,7 +379,7 @@ impl App {
                 .unwrap_or("—");
             let here = snap.is_some_and(|s| s.form_pos == i);
             let looking = !self.follow && shown == sec;
-            let resp = row_button(ui, &format!("{i:02}   {name}"), looking || here, here, 22.0);
+            let resp = row_button(ui, &format!("{i:02}   {name}"), looking || here, here, 24.0);
             if resp.clicked() {
                 jump = Some(sec);
             }
@@ -379,7 +391,7 @@ impl App {
         ui.add_space(10.0);
         ui.separator();
         ui.add_space(6.0);
-        ui.label(RichText::new("PATTERN").monospace().size(11.0).color(DIM));
+        ui.label(RichText::new("PATTERN").monospace().size(FONT).color(DIM));
         ui.add_space(4.0);
         for (text, color) in [
             ("···   rest", FAINT),
@@ -388,14 +400,14 @@ impl App {
             ("Dm    chord", GREEN),
             ("~     drift", CYAN),
         ] {
-            ui.label(RichText::new(text).monospace().size(12.0).color(color));
+            ui.label(RichText::new(text).monospace().size(FONT).color(color));
         }
         ui.add_space(8.0);
         if let Some(s) = snap {
             ui.label(
                 RichText::new(format!("{} voices", s.voices))
                     .monospace()
-                    .size(12.0)
+                    .size(FONT)
                     .color(DIM),
             );
         }
@@ -417,17 +429,17 @@ impl App {
             .filter(|r| *r < rows);
 
         ui.horizontal(|ui| {
-            ui.label(RichText::new(&sec.name).monospace().size(18.0).color(GREEN));
+            ui.label(RichText::new(&sec.name).monospace().size(FONT).color(GREEN));
             ui.label(
                 RichText::new(format!("{} bars", sec.bars))
                     .monospace()
-                    .size(12.0)
+                    .size(FONT)
                     .color(DIM),
             );
             ui.label(
                 RichText::new(&sec.chords_text)
                     .monospace()
-                    .size(13.0)
+                    .size(FONT)
                     .color(CYAN),
             );
             if !self.follow {
@@ -440,7 +452,6 @@ impl App {
                 }
             }
         });
-        ui.label(RichText::new(&song.mood).size(12.0).color(DIM));
         ui.add_space(4.0);
 
         let avail_h = ui.available_height();
@@ -480,48 +491,35 @@ impl App {
             [rect.left_bottom(), rect.right_bottom()],
             Stroke::new(1.0, Color32::from_rgb(40, 56, 52)),
         );
+        column_rules(p, rect, song.tracks.len());
         p.text(
             pos2(rect.left() + 8.0, rect.center().y),
             Align2::LEFT_CENTER,
             "ROW",
-            FontId::monospace(11.0),
+            FontId::monospace(FONT),
             FAINT,
         );
         let sec = &song.sections[sec_i];
-        for (i, tr) in song.tracks.iter().enumerate() {
+        for i in 0..song.tracks.len() {
             let x = rect.left() + GUTTER + i as f32 * COL;
-            let inst_i = snap
-                .and_then(|s| s.inst.get(i).copied())
-                .unwrap_or(tr.insts[0]);
-            let name = self
-                .inst_names
-                .get(inst_i)
-                .map(String::as_str)
-                .unwrap_or("—");
             let alts = sec.tokens.get(i).map(Vec::len).unwrap_or(0);
             let alt = snap
                 .and_then(|s| s.choice.get(sec_i).and_then(|c| c.get(i)).copied())
                 .unwrap_or(0);
-            p.text(
-                pos2(x + 4.0, rect.top() + 12.0),
+            let col = Rect::from_min_size(pos2(x, rect.top()), vec2(COL, HEAD_H));
+            p.with_clip_rect(col).text(
+                pos2(x + 4.0, rect.center().y),
                 Align2::LEFT_CENTER,
-                tr.name.to_uppercase(),
-                FontId::monospace(12.0),
+                format!("{:02}", i + 1),
+                FontId::monospace(FONT),
                 INK,
             );
-            p.text(
-                pos2(x + 4.0, rect.top() + 26.0),
-                Align2::LEFT_CENTER,
-                name.replace('_', " "),
-                FontId::monospace(11.0),
-                CYAN,
-            );
             if alts > 1 {
-                p.text(
-                    pos2(x + COL - 6.0, rect.top() + 12.0),
+                p.with_clip_rect(col).text(
+                    pos2(x + COL - 4.0, rect.center().y),
                     Align2::RIGHT_CENTER,
                     format!("{}/{}", alt.min(alts - 1) + 1, alts),
-                    FontId::monospace(10.0),
+                    FontId::monospace(FONT),
                     DIM,
                 );
             }
@@ -560,6 +558,7 @@ impl App {
                 BAR_B
             };
             p.rect_filled(row_rect, 0.0, bg);
+            column_rules(p, row_rect, song.tracks.len());
             if row.is_multiple_of(bar) {
                 p.line_segment(
                     [
@@ -585,7 +584,7 @@ impl App {
                 pos2(row_rect.left() + 8.0, row_rect.center().y),
                 Align2::LEFT_CENTER,
                 label,
-                FontId::monospace(12.0),
+                FontId::monospace(FONT),
                 num_color,
             );
             for (ti, tr) in song.tracks.iter().enumerate() {
@@ -605,7 +604,7 @@ impl App {
                     pos2(x, row_rect.center().y),
                     Align2::LEFT_CENTER,
                     &cell.text,
-                    FontId::monospace(13.0),
+                    FontId::monospace(FONT),
                     color,
                 );
             }
@@ -651,7 +650,7 @@ impl App {
             ui.label(
                 RichText::new(format!("seed {seed}"))
                     .monospace()
-                    .size(12.0)
+                    .size(FONT)
                     .color(DIM),
             );
             ui.add_space(12.0);
@@ -720,7 +719,7 @@ fn row_button(ui: &mut Ui, text: &str, selected: bool, mark: bool, h: f32) -> eg
     };
     let p = ui.painter();
     if bg != Color32::TRANSPARENT {
-        p.rect_filled(rect, 2.0, bg);
+        p.rect_filled(rect, 0.0, bg);
     }
     if mark {
         p.rect_filled(
@@ -730,11 +729,11 @@ fn row_button(ui: &mut Ui, text: &str, selected: bool, mark: bool, h: f32) -> eg
         );
     }
     let color = if selected { GOLD } else { INK };
-    p.text(
+    p.with_clip_rect(rect).text(
         pos2(rect.left() + 10.0, rect.center().y),
         Align2::LEFT_CENTER,
         text,
-        FontId::monospace(13.0),
+        FontId::monospace(FONT),
         color,
     );
     resp
@@ -743,7 +742,7 @@ fn row_button(ui: &mut Ui, text: &str, selected: bool, mark: bool, h: f32) -> eg
 fn transport_button(ui: &mut Ui, label: &str, on: bool) -> egui::Response {
     let text = RichText::new(label)
         .monospace()
-        .size(13.0)
+        .size(FONT)
         .color(if on { BG } else { GOLD });
     let mut b = Button::new(text);
     if on {
@@ -752,55 +751,107 @@ fn transport_button(ui: &mut Ui, label: &str, on: bool) -> egui::Response {
     ui.add(b)
 }
 
+fn column_rules(p: &egui::Painter, rect: Rect, cols: usize) {
+    let stroke = Stroke::new(1.0, RULE);
+    for i in 0..=cols {
+        let x = (rect.left() + GUTTER + i as f32 * COL).round();
+        p.line_segment([pos2(x, rect.top()), pos2(x, rect.bottom())], stroke);
+    }
+}
+
+/// Draw at a whole-pixel scale so a 1px rule is one device pixel.
+/// Half scales (1.25, 1.5) smear the bitmap. The nearest integer keeps the size.
+fn snap_pixel_grid(ctx: &egui::Context) {
+    let Some(native) = ctx.native_pixels_per_point() else {
+        return;
+    };
+    let ppp = native.round().max(1.0);
+    if (ctx.pixels_per_point() - ppp).abs() > 0.01 {
+        ctx.set_pixels_per_point(ppp);
+    }
+}
+
 fn scope(ui: &mut Ui, samples: &[f32]) {
     let w = (ui.available_width() - 28.0).max(80.0);
     let (rect, _) = ui.allocate_exact_size(vec2(w, 64.0), Sense::hover());
     let p = ui.painter();
-    p.rect_filled(rect, 3.0, Color32::from_rgb(8, 14, 12));
+    p.rect_filled(rect, 0.0, Color32::from_rgb(8, 14, 12));
     p.rect_stroke(
         rect,
-        3.0,
-        Stroke::new(1.0, Color32::from_rgb(32, 64, 48)),
+        0.0,
+        Stroke::new(1.0, Color32::from_rgb(46, 72, 52)),
         egui::StrokeKind::Inside,
     );
-    let mid = rect.center().y;
+    let dot = 2.0;
+    let mid = (rect.center().y / dot).round() * dot;
     p.line_segment(
-        [pos2(rect.left() + 4.0, mid), pos2(rect.right() - 4.0, mid)],
+        [pos2(rect.left() + 2.0, mid), pos2(rect.right() - 2.0, mid)],
         Stroke::new(1.0, Color32::from_rgb(24, 48, 36)),
     );
     if samples.len() < 2 {
         return;
     }
-    let mut pts = Vec::with_capacity(samples.len());
-    for (i, s) in samples.iter().enumerate() {
-        let x = rect.left() + 4.0 + (i as f32 / (samples.len() - 1) as f32) * (rect.width() - 8.0);
-        let y = mid - s.clamp(-1.0, 1.0) * rect.height() * 0.42;
-        pts.push(pos2(x, y));
+    let cols = ((rect.width() - 4.0) / dot).floor().max(1.0) as usize;
+    let amp = rect.height() * 0.42;
+    for i in 0..cols {
+        let s = samples[i * (samples.len() - 1) / cols];
+        let x = rect.left() + 2.0 + i as f32 * dot;
+        let y = ((mid - s.clamp(-1.0, 1.0) * amp) / dot).round() * dot;
+        p.rect_filled(Rect::from_min_size(pos2(x, y), vec2(dot, dot)), 0.0, GREEN);
     }
-    p.add(Shape::line(
-        pts.clone(),
-        Stroke::new(3.0, Color32::from_rgba_unmultiplied(154, 214, 138, 50)),
-    ));
-    p.add(Shape::line(pts, Stroke::new(1.2, GREEN)));
 }
 
 fn meters(ui: &mut Ui, l: f32, r: f32) {
     let (rect, _) = ui.allocate_exact_size(vec2(18.0, 64.0), Sense::hover());
     let p = ui.painter();
-    let gap = 4.0;
+    let gap = 2.0;
     let bw = (rect.width() - gap) / 2.0;
+    let seg = 3.0;
+    let seg_gap = 1.0;
+    let n = ((rect.height() + seg_gap) / (seg + seg_gap))
+        .floor()
+        .max(1.0) as i32;
     for (i, level) in [l, r].into_iter().enumerate() {
         let x = rect.left() + i as f32 * (bw + gap);
-        let bar = Rect::from_min_size(pos2(x, rect.top()), vec2(bw, rect.height()));
-        p.rect_filled(bar, 2.0, Color32::from_rgb(12, 16, 14));
-        let h = level.sqrt().clamp(0.0, 1.0) * bar.height();
-        let fill = Rect::from_min_max(pos2(bar.left(), bar.bottom() - h), bar.right_bottom());
-        let color = if level > 0.85 { GOLD } else { GREEN };
-        p.rect_filled(fill, 2.0, color);
+        let lit = (level.sqrt().clamp(0.0, 1.0) * n as f32).round() as i32;
+        for s in 0..n {
+            let y = rect.bottom() - (s as f32 + 1.0) * (seg + seg_gap) + seg_gap;
+            let color = if s >= lit {
+                Color32::from_rgb(16, 22, 18)
+            } else if s >= n - 2 {
+                GOLD
+            } else {
+                GREEN
+            };
+            p.rect_filled(Rect::from_min_size(pos2(x, y), vec2(bw, seg)), 0.0, color);
+        }
     }
 }
 
 fn theme(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert(
+        "pixel".to_owned(),
+        std::sync::Arc::new(
+            egui::FontData::from_static(include_bytes!("../fonts/TrackerPixel.ttf")).tweak(
+                egui::FontTweak {
+                    // The squares already sit on the grid. Hinting nudges them off it.
+                    hinting: Some(false),
+                    subpixel_binning: Some(false),
+                    ..Default::default()
+                },
+            ),
+        ),
+    );
+    for family in [egui::FontFamily::Monospace, egui::FontFamily::Proportional] {
+        fonts
+            .families
+            .get_mut(&family)
+            .expect("egui font family")
+            .insert(0, "pixel".to_owned());
+    }
+    ctx.set_fonts(fonts);
+
     let mut v = egui::Visuals::dark();
     v.window_fill = PANEL;
     v.panel_fill = PANEL;
@@ -810,26 +861,58 @@ fn theme(ctx: &egui::Context) {
     v.override_text_color = Some(INK);
     v.selection.bg_fill = Color32::from_rgb(40, 72, 64);
     v.selection.stroke = Stroke::new(1.0, CYAN);
+    v.window_corner_radius = egui::CornerRadius::ZERO;
+    v.menu_corner_radius = egui::CornerRadius::ZERO;
+    v.window_shadow = egui::Shadow::NONE;
+    v.popup_shadow = egui::Shadow::NONE;
+    v.window_stroke = Stroke::new(1.0, Color32::from_rgb(46, 56, 44));
     v.widgets.noninteractive.bg_fill = PANEL;
     v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, DIM);
-    v.widgets.inactive.bg_fill = Color32::from_rgb(32, 40, 54);
-    v.widgets.inactive.weak_bg_fill = Color32::from_rgb(32, 40, 54);
+    v.widgets.inactive.bg_fill = Color32::from_rgb(28, 36, 32);
+    v.widgets.inactive.weak_bg_fill = Color32::from_rgb(28, 36, 32);
     v.widgets.inactive.fg_stroke = Stroke::new(1.0, GOLD);
-    v.widgets.hovered.bg_fill = Color32::from_rgb(42, 54, 68);
-    v.widgets.hovered.weak_bg_fill = Color32::from_rgb(42, 54, 68);
+    v.widgets.hovered.bg_fill = Color32::from_rgb(40, 52, 44);
+    v.widgets.hovered.weak_bg_fill = Color32::from_rgb(40, 52, 44);
     v.widgets.hovered.fg_stroke = Stroke::new(1.0, GOLD_HOT);
-    v.widgets.active.bg_fill = Color32::from_rgb(36, 64, 56);
-    v.widgets.active.weak_bg_fill = Color32::from_rgb(36, 64, 56);
+    v.widgets.active.bg_fill = Color32::from_rgb(36, 64, 48);
+    v.widgets.active.weak_bg_fill = Color32::from_rgb(36, 64, 48);
     v.widgets.active.fg_stroke = Stroke::new(1.0, GREEN);
-    v.widgets.open.bg_fill = Color32::from_rgb(32, 40, 54);
+    v.widgets.open.bg_fill = Color32::from_rgb(28, 36, 32);
+    let edge = Stroke::new(1.0, Color32::from_rgb(58, 72, 54));
+    for w in [
+        &mut v.widgets.noninteractive,
+        &mut v.widgets.inactive,
+        &mut v.widgets.hovered,
+        &mut v.widgets.active,
+        &mut v.widgets.open,
+    ] {
+        w.corner_radius = egui::CornerRadius::ZERO;
+        w.bg_stroke = edge;
+    }
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0, GOLD);
+    v.widgets.active.bg_stroke = Stroke::new(1.0, GREEN);
+    v.text_options.font_hinting = false;
+    v.text_options.subpixel_binning = false;
     ctx.set_visuals(v);
     ctx.style_mut_of(egui::Theme::Dark, |s| {
+        s.animation_time = 0.0;
         s.spacing.item_spacing = vec2(8.0, 4.0);
-        s.spacing.button_padding = vec2(12.0, 5.0);
+        s.spacing.button_padding = vec2(8.0, 3.0);
+        let px = FontId::monospace(FONT);
+        s.override_font_id = Some(px.clone());
+        for style in [
+            egui::TextStyle::Small,
+            egui::TextStyle::Body,
+            egui::TextStyle::Monospace,
+            egui::TextStyle::Button,
+            egui::TextStyle::Heading,
+        ] {
+            s.text_styles.insert(style, px.clone());
+        }
     });
 }
 
-fn compile(lib: &Library) -> (Vec<SongData>, Vec<String>, Vec<f32>) {
+fn compile(lib: &Library) -> (Vec<SongData>, Vec<f32>) {
     let by_name: std::collections::BTreeMap<&str, usize> = lib
         .instruments
         .iter()
@@ -841,9 +924,8 @@ fn compile(lib: &Library) -> (Vec<SongData>, Vec<String>, Vec<f32>) {
         .iter()
         .map(|s| SongData::new(s, &|n| by_name.get(n).copied().unwrap_or(0)))
         .collect();
-    let names = lib.instruments.iter().map(|i| i.name.clone()).collect();
     let hz = lib.instruments.iter().map(|i| i.hz).collect();
-    (songs, names, hz)
+    (songs, hz)
 }
 
 fn start_audio(lib: &Library) -> Result<(Arc<Mutex<Live>>, cpal::Stream), String> {

@@ -1,11 +1,10 @@
-//! The music (PRESENTATION.md §5): a sequencer that steps on the game's tick (a step is a whole
-//! number of ticks, a tick 1/60 s), reading songs from `data/audio/songs`. It is deterministic:
-//! the county's seed picks the form, the patterns and the instruments, and each loop draws its
-//! small changes (a note that may or may not sound, a drift's wanderings) from the seed and the
-//! loop's number, so the same county always plays the same evening.
+//! The sequencer. A step is a whole number of ticks, and a tick is 1/60 s. It is deterministic:
+//! the seed picks the form, the patterns and the instruments, and each loop draws its small
+//! changes (a note that may or may not sound, a drift's wanderings) from the seed and the loop
+//! number, so the same seed always plays the same way.
 
 use crate::dsp::Rng;
-use crate::model::{Mode, Song, TrackKind};
+use crate::model::{Mode, Song, SongFx, TrackKind};
 use crate::pattern::{self, Chord, Step};
 use crate::voice::{Prepared, Voice};
 
@@ -52,6 +51,9 @@ pub struct SongData {
     pub gain: f32,
     pub looped: bool,
     pub humanize_ms: f32,
+    /// Its own reverb and echo, when it asked for them.
+    pub space: bool,
+    pub fx: SongFx,
     pub tracks: Vec<TrackData>,
     pub sections: Vec<SecData>,
     pub forms: Vec<Vec<usize>>,
@@ -139,6 +141,8 @@ impl SongData {
             gain: s.gain,
             looped: s.looped,
             humanize_ms: s.humanize_ms,
+            space: s.space,
+            fx: s.fx,
             tracks,
             sections,
             forms,
@@ -185,18 +189,18 @@ pub struct Player {
     pub ended: bool,
     rng: Rng,
     born: u64,
-    /// Filled when asked (tests and `jane audio`): every note played.
+    /// Filled when asked: every note played.
     pub log: Option<Vec<NoteOn>>,
-    buf: [Vec<f32>; 4],
+    buf: [Vec<f32>; 8],
 }
 
 impl Player {
     pub fn new(song: usize, data: &SongData, seed: u32, now: u64, sr: f32) -> Player {
-        let mut county = Rng::new(seed ^ crate::model::hash_name(&data.name));
+        let mut pick = Rng::new(seed ^ crate::model::hash_name(&data.name));
         let inst = data
             .tracks
             .iter()
-            .map(|t| t.insts[county.range(0, t.insts.len() as u32 - 1) as usize])
+            .map(|t| t.insts[pick.range(0, t.insts.len() as u32 - 1) as usize])
             .collect();
         let tick = (sr / 60.0).round() as u64;
         let mut p = Player {
@@ -220,10 +224,10 @@ impl Player {
             voices: Vec::with_capacity(64),
             drift_wait: vec![0; data.tracks.len()],
             ended: false,
-            rng: county,
+            rng: pick,
             born: 0,
             log: None,
-            buf: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
+            buf: std::array::from_fn(|_| Vec::new()),
         };
         p.pick(data);
         p
@@ -272,15 +276,15 @@ impl Player {
         self.target
     }
 
-    /// Renders `n` samples from sample `now` into the dry and send buffers.
+    /// Renders `n` samples from sample `now` into the dry bus and the reverb, echo and chorus
+    /// sends (each a stereo pair).
     pub fn render(
         &mut self,
         data: &SongData,
         insts: &[Prepared],
         now: u64,
         sr: f32,
-        out: [&mut [f32]; 2],
-        send: [&mut [f32]; 2],
+        out: [&mut [f32]; 8],
     ) {
         let n = out[0].len();
         while !self.ended && self.next_at < now + n as u64 {
@@ -292,13 +296,12 @@ impl Player {
             b.clear();
             b.resize(n, 0.0);
         }
-        let [bl, br, bsl, bsr] = &mut self.buf;
+        let [bl, br, bsl, bsr, bel, ber, bcl, bcr] = &mut self.buf;
         for v in &mut self.voices {
-            v.render(&insts[v.inst], sr, [bl, br], [bsl, bsr]);
+            v.render(&insts[v.inst], sr, [bl, br, bsl, bsr, bel, ber, bcl, bcr]);
         }
         self.voices.retain(|v| !v.done());
-        let [ol, or] = out;
-        let [sl, sr_] = send;
+        let [ol, or, sl, sr_, el, er, cl, cr] = out;
         let g0 = data.gain;
         for k in 0..n {
             if self.gain < self.target {
@@ -311,6 +314,10 @@ impl Player {
             or[k] += br[k] * g;
             sl[k] += bsl[k] * g;
             sr_[k] += bsr[k] * g;
+            el[k] += bel[k] * g;
+            er[k] += ber[k] * g;
+            cl[k] += bcl[k] * g;
+            cr[k] += bcr[k] * g;
         }
     }
 
@@ -488,6 +495,7 @@ impl Player {
         self.born += 1;
         let hz = crate::dsp::midi_hz(midi as f32);
         let seed = self.rng.next_u32();
+        let song_s = (self.next_at - self.started + u64::from(delay)) as f32 / sr;
         self.voices.push(Voice::new(
             &insts[inst],
             inst,
@@ -499,6 +507,7 @@ impl Player {
             Some(gate),
             sr,
             seed,
+            song_s,
         ));
     }
 

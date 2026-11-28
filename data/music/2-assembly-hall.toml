@@ -1,0 +1,141 @@
+# The assembly building: the hangar at night, machines at their cycle under a high roof. A dorian
+# at a working pace (a bar is 2.4 s): a chip-pulse sequence whose filter sweeps on the song's
+# clock, a plucked analog bass, an electric piano answering off the beat, a clock tick and an
+# anvil now and then; a string-machine pad and a singing lead over the dorian IV (D major) in
+# the C section, then a breakdown to pad and chimes before the machines start again.
+name = "assembly-hall"
+mood = "Assembly building: A dorian, a pulse sequence sweeping, analog bass, electric piano, a tick and a clank"
+scenes = ["editor"]
+gap_s = [90.0, 200.0]
+key = "A"
+mode = "dorian"
+step_ticks = 9
+bar = 16
+gain = 1.46
+humanize_ms = 3.0
+forms = ["A B C D B C", "A B B C D B"]
+
+[fx]
+reverb_s = 4.5
+echo_steps = 3.0
+echo_feedback = 0.4
+echo_tone = 3000.0
+
+[[tracks]]
+name = "seq"
+inst = "arp_pulse"
+alt = ["arp_saw"]
+kind = "arp"
+octave = 3
+vel = 0.42
+pan = 0.2
+gate = 0.6
+
+[[tracks]]
+name = "bass"
+inst = "bass_analog"
+kind = "bass"
+octave = 2
+vel = 0.55
+gate = 0.8
+
+[[tracks]]
+name = "keys"
+inst = "ep_tine"
+kind = "chord"
+octave = 4
+vel = 0.34
+pan = -0.2
+voices = 4
+gate = 0.9
+
+[[tracks]]
+name = "pad"
+inst = "pad_pwm"
+kind = "chord"
+octave = 4
+vel = 0.42
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "lead"
+inst = "lead_cs"
+kind = "melody"
+octave = 5
+vel = 0.4
+pan = 0.1
+gate = 0.95
+
+[[tracks]]
+name = "tick"
+inst = "tick"
+kind = "drum"
+vel = 0.5
+pan = 0.35
+gate = 0.5
+
+[[tracks]]
+name = "clank"
+inst = "anvil"
+kind = "drum"
+vel = 0.4
+pan = -0.45
+gate = 0.5
+
+[[tracks]]
+name = "chime"
+inst = "fm_chime"
+kind = "drift"
+octave = 6
+vel = 0.32
+pan = 0.4
+drift = { pool = "1 5 8 9", gap = [8, 24], len = [2, 4] }
+
+# The machines start: the sequence and the bass.
+[sections.A]
+bars = 8
+chords = "1 1 4 4 1 1 7 7"
+[sections.A.play]
+seq = [
+  "1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5",
+  "1 1 8 1 5 1 8 1 1 1 8 1 10 1 8 5 | 1 1 8 1 5 1 8 1 1 1 8 1 10 1 8 5 | 1 1 8 1 5 1 8 1 1 1 8 1 10 1 8 5 | 1 1 8 1 5 1 8 1 1 1 8 1 10 1 8 5 | 1 1 8 1 5 1 8 1 1 1 8 1 10 1 8 5 | 1 1 8 1 5 1 8 1 1 1 8 1 10 1 8 5 | 1 1 8 1 5 1 8 1 1 1 8 1 10 1 8 5 | 1 1 8 1 5 1 8 1 1 1 8 1 10 1 8 5",
+]
+bass = "1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 ."
+chime = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . ."
+
+# The piano answers off the beat; the clock ticks.
+[sections.B]
+bars = 8
+chords = "1 1 4 4 1 1 7 7"
+[sections.B.play]
+seq = "1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5 | 1 1 8 1 5 1 8 5 1 1 8 1 5 1 7 5"
+bass = "1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 . | 1 - . 1 . . 8 . 1 - . . 5, . 1 ."
+keys = [
+  ". . . . x - . . . . . . x - . . | . . . . x - . . . . . . x - . . | . . . . x - . . . . . . x - . . | . . . . x - . . . . . . x - . . | . . . . x - . . . . . . x - . . | . . . . x - . . . . . . x - . . | . . . . x - . . . . . . x - . . | . . . . x - . . . . . . x - . .",
+  ". . x - . . . . . . x - . . . . | . . x - . . . . . . x - . . . . | . . x - . . . . . . x - . . . . | . . x - . . . . . . x - . . . . | . . x - . . . . . . x - . . . . | . . x - . . . . . . x - . . . . | . . x - . . . . . . x - . . . . | . . x - . . . . . . x - . . . .",
+]
+tick = "x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o ."
+clank = ". . . . . . . . . . . X~ . . . . | . . . . . . . . . . . X~ . . . . | . . . . . . . . . . . X~ . . . . | . . . . . . . . . . . X~ . . . . | . . . . . . . . . . . . . . X~ . | . . . . . . . . . . . . . . X~ . | . . . . . . . . . . . . . . X~ . | . . . . . . . . . . . . . . X~ ."
+
+# The roof opens: the pad, a lead over D major.
+[sections.C]
+bars = 8
+chords = "3 3 7 7 4 4 4 1"
+[sections.C.play]
+seq = "1 . 8 . 5 . 8 . 1 . 8 . 5 . 7 . | 1 . 8 . 5 . 8 . 1 . 8 . 5 . 7 . | 1 . 8 . 5 . 8 . 1 . 8 . 5 . 7 . | 1 . 8 . 5 . 8 . 1 . 8 . 5 . 7 . | 1 . 8 . 5 . 8 . 1 . 8 . 5 . 7 . | 1 . 8 . 5 . 8 . 1 . 8 . 5 . 7 . | 1 . 8 . 5 . 8 . 1 . 8 . 5 . 7 . | 1 . 8 . 5 . 8 . 1 . 8 . 5 . 7 ."
+bass = "1 - - - . . 1 . 1 - - - . . 5 . | 1 - - - . . 1 . 1 - - - . . 5 . | 1 - - - . . 1 . 1 - - - . . 5 . | 1 - - - . . 1 . 1 - - - . . 5 . | 1 - - - . . 1 . 1 - - - . . 5 . | 1 - - - . . 1 . 1 - - - . . 5 . | 1 - - - . . 1 . 1 - - - . . 5 . | 1 - - - . . 1 . 1 - - - . . 5 ."
+pad = "x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+lead = "5 - - - - - - - 3 - - - 5 - - - | 7 - - - - - - - - - - - . . . . | 7 - - - - - - - 5 - - - 4 - - - | 2 - - - - - - - - - - - . . . . | 6 - - - - - - - 9 - - - 8 - - - | 6 - - - - - - - 5 - - - 4 - - - | 5 - - - - - - - - - - - - - - - | - - - - - - - - - - - - . . . ."
+tick = "x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . . | x . . . x . . . x . . . x . . ."
+chime = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."
+
+# Breakdown: the machines rest; pad and chimes.
+[sections.D]
+bars = 4
+chords = "4 4 1s2 1s2"
+[sections.D.play]
+pad = "x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+bass = "1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+chime = "x . . . x . . . x . . . . . . . | x . . . x . . . x . . . . . . . | x . . . x . . . x . . . . . . . | x . . . x . . . x . . . . . . ."
+clank = ". . . . . . . . . . . . . . . . | . . . . . . . . X . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."

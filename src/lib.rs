@@ -1,7 +1,8 @@
-//! The Junqi music engine and the tracker window.
+//! RT, a small tracker.
 //!
-//! Songs are degree patterns in a key. A seeded sequencer turns them into notes, and the same
-//! synth Junqi uses (FM, harmonic tables, plucked strings, bells, drums) plays them in one room.
+//! Songs are degree patterns in a key. A seeded sequencer turns them into notes, and a
+//! synth (FM, harmonic tables, plucked strings, bells, drums) plays them in one room,
+//! or, for the Bootstrap songs, in their own longer space with an echo and a chorus.
 
 pub mod dsp;
 pub mod engine;

@@ -1,13 +1,13 @@
-# Tracker
+# RT
 
-A small player for songs from the Junqi project. The music is made the same way: patterns of scale degrees over a chord progression, a seeded sequencer, and the same synthesizer (FM, harmonic tables, plucked strings, bells, drums) in one shared room with a dark reverb.
+A small tracker. Patterns of scale degrees over a chord progression, a seeded sequencer, and a synthesizer (FM, harmonic tables, plucked strings, bells, drums) in one room with a dark reverb.
 
-Seven songs are included: `title`, `lowfields_day`, `lowfields_night`, `home`, `forest`, `school`, and `combat`. The instrument definitions are Junqi's.
+jane-1 through jane-7 are the first set. demo-1 through demo-4 are a brighter set: an overworld, a dungeon, a battle, and an ending. hearthlight through night-side are the Project Bootstrap set. They play in a longer space, with a tempo-synced echo and a chorus. Hearthlight loops. The others play through once.
 
 ```
 cargo run
 ```
 
-Space plays and stops. Enter plays the selected song. The number keys jump to a song. `f` toggles follow. A new take draws the song's alternate patterns and instruments from the next seed, which is how Junqi varies a tune from county to county.
+Space plays and stops. Enter plays the selected song. The number keys jump to a song. `f` toggles follow. A new take draws alternate patterns and instruments from the next seed.
 
-The grid is a tracker column. `D-5` is a note, `---` holds it, `···` is a rest, a chord name is a voiced chord, and `~` is a drift slot whose pitch is chosen when it plays.
+The grid is a tracker column. `D-5` is a note, `---` holds it, `···` is a rest, a chord symbol is a voiced chord, and `~` is a drift slot whose pitch is chosen when it plays.

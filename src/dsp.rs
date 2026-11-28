@@ -1,6 +1,7 @@
-//! The building blocks (PRESENTATION.md §5): a sine by polynomial, band-limited edges, noise,
-//! envelopes, a state-variable filter, a plucked string, a bell's modes, the shared reverb and
-//! the limiter. Floats throughout: audio is presentation and never feeds the sim.
+//! The building blocks: a sine by polynomial, band-limited edges, noise,
+//! envelopes, a state-variable filter, a plucked string, a bell's modes, the shared reverb,
+//! the music's longer space, its echo and chorus, and the limiter. Floats throughout: audio
+//! is presentation and never feeds the sim.
 
 use std::f32::consts::{PI, TAU};
 
@@ -248,10 +249,14 @@ pub struct OnePole {
     pub y: f32,
 }
 
+pub fn one_pole_coef(hz: f32, sr: f32) -> f32 {
+    1.0 - (-TAU * hz / sr).exp()
+}
+
 impl OnePole {
     pub fn new(hz: f32, sr: f32) -> OnePole {
         OnePole {
-            a: 1.0 - (-TAU * hz / sr).exp(),
+            a: one_pole_coef(hz, sr),
             y: 0.0,
         }
     }
@@ -518,6 +523,18 @@ impl Delay {
         self.buf[self.idx]
     }
 
+    /// The sample `back` writes ago (1 the newest, up to the line's length), between samples.
+    #[inline]
+    fn read_back(&self, back: f32) -> f32 {
+        let len = self.buf.len();
+        let b = back.clamp(1.0, (len - 1) as f32);
+        let i = b as usize;
+        let f = b - i as f32;
+        let a = self.buf[(self.idx + len - i) % len];
+        let c = self.buf[(self.idx + len - i - 1) % len];
+        a + (c - a) * f
+    }
+
     #[inline]
     fn write(&mut self, x: f32) {
         self.buf[self.idx] = x;
@@ -552,10 +569,10 @@ impl AllPass {
     }
 }
 
-/// The shared reverb: a small room with a long, dark tail. Eight delay lines under a Householder
-/// feedback matrix (a feedback delay network), each damped by a one-pole so the tail darkens
-/// as it dies, fed through a pre-delay and two diffusers. One for the whole mix: every sound sits
-/// in the same air.
+/// The shared reverb: eight delay lines under a Householder feedback matrix, each damped so the
+/// tail darkens as it dies, fed through a pre-delay and two diffusers. [`Reverb::new`] is the
+/// tracker's room. [`Reverb::space`] is the longer, brighter tail the Bootstrap songs play in,
+/// with four lines slowly swaying so a long tail blooms.
 #[derive(Clone, Debug)]
 pub struct Reverb {
     pre: Delay,
@@ -565,33 +582,75 @@ pub struct Reverb {
     damp: Vec<OnePole>,
     hp: [DcBlock; 2],
     tone: [OnePole; 2],
+    t60: f32,
+    sr: f32,
+    /// Samples the swaying lines move by (0: none), and the sway's phase and step.
+    mod_depth: f32,
+    mod_phase: f32,
+    mod_step: f32,
+    out: f32,
 }
 
 impl Reverb {
     /// `t60` seconds of tail; `size` scales the lines (1 a parlour, 1.6 a church).
     pub fn new(sr: f32, t60: f32, size: f32) -> Reverb {
+        Reverb::build(sr, t60, size, [6500.0, 9500.0, 18.0], 0.0)
+    }
+
+    /// The music's space: a vast, bright, slowly blooming tail of `t60` seconds.
+    pub fn space(sr: f32, t60: f32) -> Reverb {
+        let mut r = Reverb::build(sr, t60, 2.7, [8500.0, 12_500.0, 45.0], 0.0012 * sr);
+        r.out = 0.42;
+        r
+    }
+
+    /// `tone`: the lines' damping and the output's top end in Hz, and the pre-delay in ms.
+    fn build(sr: f32, t60: f32, size: f32, tone: [f32; 3], mod_depth: f32) -> Reverb {
         // Mutually prime lengths in milliseconds.
         const MS: [f32; 8] = [31.1, 37.3, 41.9, 47.3, 53.1, 59.9, 67.3, 73.1];
+        let extra = if mod_depth > 0.0 {
+            mod_depth.ceil() as usize + 2
+        } else {
+            0
+        };
         let lines: Vec<Delay> = MS
             .iter()
-            .map(|m| Delay::new((m * size * 0.001 * sr) as usize))
+            .map(|m| Delay::new((m * size * 0.001 * sr) as usize + extra))
             .collect();
-        let gains = lines
-            .iter()
-            .map(|d| 0.001f32.powf(d.buf.len() as f32 / (t60 * sr)))
-            .collect();
-        let damp = (0..8).map(|_| OnePole::new(6500.0, sr)).collect();
-        Reverb {
-            pre: Delay::new((0.018 * sr) as usize),
+        let damp = (0..8).map(|_| OnePole::new(tone[0], sr)).collect();
+        // The diffusers grow with the room, but the hall's stay as they were.
+        let ds = if size > 2.0 { size.sqrt() } else { 1.0 };
+        let mut r = Reverb {
+            pre: Delay::new((tone[2] * 0.001 * sr) as usize),
             diff: [
-                AllPass::new((0.0071 * sr) as usize, 0.62),
-                AllPass::new((0.0113 * sr) as usize, 0.58),
+                AllPass::new((0.0071 * sr * ds) as usize, 0.62),
+                AllPass::new((0.0113 * sr * ds) as usize, 0.58),
             ],
+            gains: vec![0.0; 8],
             lines,
-            gains,
             damp,
             hp: [DcBlock::new(sr), DcBlock::new(sr)],
-            tone: [OnePole::new(9500.0, sr), OnePole::new(9500.0, sr)],
+            tone: [OnePole::new(tone[1], sr), OnePole::new(tone[1], sr)],
+            t60: 0.0,
+            sr,
+            mod_depth,
+            mod_phase: 0.0,
+            mod_step: 0.13 / sr,
+            out: 0.6,
+        };
+        r.set_t60(t60);
+        r
+    }
+
+    /// Changes the tail's length; the lines keep what they hold.
+    pub fn set_t60(&mut self, t60: f32) {
+        let t60 = t60.clamp(0.2, 30.0);
+        if (t60 - self.t60).abs() < 1e-3 {
+            return;
+        }
+        self.t60 = t60;
+        for (g, d) in self.gains.iter_mut().zip(&self.lines) {
+            *g = 0.001f32.powf(d.buf.len() as f32 / (t60 * self.sr));
         }
     }
 
@@ -604,9 +663,32 @@ impl Reverb {
         let x = self.diff[1].run(x);
         let mut outs = [0.0f32; 8];
         let mut sum = 0.0;
-        for (i, o) in outs.iter_mut().enumerate() {
-            *o = self.damp[i].lp(self.lines[i].read()) * self.gains[i];
-            sum += *o;
+        if self.mod_depth > 0.0 {
+            self.mod_phase += self.mod_step;
+            if self.mod_phase >= 1.0 {
+                self.mod_phase -= 1.0;
+            }
+            let s = sin_cycles(self.mod_phase);
+            let c = sin_cycles(self.mod_phase + 0.25);
+            let sway = [s, c, -s, -c];
+            for (i, o) in outs.iter_mut().enumerate() {
+                let d = &self.lines[i];
+                // The odd lines sway; the even ones hold the room's shape.
+                let raw = if i % 2 == 1 {
+                    d.read_back(
+                        d.buf.len() as f32 - 1.0 - self.mod_depth * (0.5 + 0.5 * sway[i / 2]),
+                    )
+                } else {
+                    d.read()
+                };
+                *o = self.damp[i].lp(raw) * self.gains[i];
+                sum += *o;
+            }
+        } else {
+            for (i, o) in outs.iter_mut().enumerate() {
+                *o = self.damp[i].lp(self.lines[i].read()) * self.gains[i];
+                sum += *o;
+            }
         }
         let k = sum * (2.0 / 8.0);
         for (i, o) in outs.iter().enumerate() {
@@ -616,9 +698,142 @@ impl Reverb {
         let wl = outs[0] - outs[2] + outs[4] - outs[6] + 0.5 * (outs[1] - outs[5]);
         let wr = outs[1] - outs[3] + outs[5] - outs[7] + 0.5 * (outs[2] - outs[6]);
         (
-            self.tone[0].lp(self.hp[0].run(wl)) * 0.6,
-            self.tone[1].lp(self.hp[1].run(wr)) * 0.6,
+            self.tone[0].lp(self.hp[0].run(wl)) * self.out,
+            self.tone[1].lp(self.hp[1].run(wr)) * self.out,
         )
+    }
+}
+
+/// A stereo ensemble: one line read at three taps a third of a cycle apart, the right side
+/// reading the sweep inverted. Returns only the wet signal.
+#[derive(Clone, Debug)]
+pub struct Chorus {
+    buf: Vec<f32>,
+    idx: usize,
+    phase: f32,
+    step: f32,
+    fast: f32,
+    fast_step: f32,
+    base: f32,
+    depth: f32,
+    shimmer: f32,
+}
+
+impl Chorus {
+    pub fn new(sr: f32) -> Chorus {
+        Chorus {
+            buf: vec![0.0; (0.04 * sr) as usize + 4],
+            idx: 0,
+            phase: 0.0,
+            step: 0.42 / sr,
+            fast: 0.0,
+            fast_step: 5.7 / sr,
+            base: 0.013 * sr,
+            depth: 0.0045 * sr,
+            shimmer: 0.0003 * sr,
+        }
+    }
+
+    #[inline]
+    fn tap(&self, back: f32) -> f32 {
+        let len = self.buf.len();
+        let b = back.clamp(1.0, (len - 2) as f32);
+        let i = b as usize;
+        let f = b - i as f32;
+        let a = self.buf[(self.idx + len - i) % len];
+        let c = self.buf[(self.idx + len - i - 1) % len];
+        a + (c - a) * f
+    }
+
+    #[inline]
+    pub fn run(&mut self, l: f32, r: f32) -> (f32, f32) {
+        self.buf[self.idx] = 0.5 * (l + r);
+        self.phase += self.step;
+        if self.phase >= 1.0 {
+            self.phase -= 1.0;
+        }
+        self.fast += self.fast_step;
+        if self.fast >= 1.0 {
+            self.fast -= 1.0;
+        }
+        let quiver = self.shimmer * sin_cycles(self.fast);
+        let (mut wl, mut wr) = (0.0, 0.0);
+        for k in 0..3 {
+            let s = sin_cycles(self.phase + k as f32 / 3.0);
+            wl += self.tap(self.base + self.depth * s + quiver);
+            wr += self.tap(self.base - self.depth * s - quiver);
+        }
+        self.idx = (self.idx + 1) % self.buf.len();
+        (wl * 0.4, wr * 0.4)
+    }
+}
+
+/// The longest echo, seconds.
+pub const ECHO_MAX_S: f32 = 2.5;
+
+/// A tempo-synced ping-pong echo. What goes in is heard on the left, then the right, each
+/// repeat darker. A new time is glided to. Returns only the wet signal.
+#[derive(Clone, Debug)]
+pub struct Echo {
+    l: Vec<f32>,
+    r: Vec<f32>,
+    idx: usize,
+    time: f32,
+    target: f32,
+    feedback: f32,
+    lp: [OnePole; 2],
+    hp: [OnePole; 2],
+    sr: f32,
+}
+
+impl Echo {
+    pub fn new(sr: f32) -> Echo {
+        let n = (ECHO_MAX_S * sr) as usize + 4;
+        Echo {
+            l: vec![0.0; n],
+            r: vec![0.0; n],
+            idx: 0,
+            time: 0.375 * sr,
+            target: 0.375 * sr,
+            feedback: 0.4,
+            lp: [OnePole::new(3000.0, sr); 2],
+            hp: [OnePole::new(160.0, sr); 2],
+            sr,
+        }
+    }
+
+    /// The repeat time in seconds, the feedback (0 to 0.9) and the repeats' top end in Hz.
+    pub fn set(&mut self, secs: f32, feedback: f32, tone_hz: f32) {
+        self.target = (secs * self.sr).clamp(16.0, (self.l.len() - 3) as f32);
+        self.feedback = feedback.clamp(0.0, 0.9);
+        let a = one_pole_coef(tone_hz, self.sr);
+        self.lp[0].a = a;
+        self.lp[1].a = a;
+    }
+
+    #[inline]
+    fn read(buf: &[f32], idx: usize, back: f32) -> f32 {
+        let len = buf.len();
+        let i = back as usize;
+        let f = back - i as f32;
+        let a = buf[(idx + len - i) % len];
+        let b = buf[(idx + len - i - 1) % len];
+        a + (b - a) * f
+    }
+
+    #[inline]
+    pub fn run(&mut self, l: f32, r: f32) -> (f32, f32) {
+        self.time += (self.target - self.time) * 0.0002;
+        let yl = Echo::read(&self.l, self.idx, self.time);
+        let yr = Echo::read(&self.r, self.idx, self.time);
+        let fl = self.lp[0].lp(yr);
+        let fl = fl - self.hp[0].lp(fl);
+        let fr = self.lp[1].lp(yl);
+        let fr = fr - self.hp[1].lp(fr);
+        self.l[self.idx] = 0.5 * (l + r) + self.feedback * fl;
+        self.r[self.idx] = self.feedback * fr;
+        self.idx = (self.idx + 1) % self.l.len();
+        (yl, yr)
     }
 }
 
@@ -752,5 +967,69 @@ mod tests {
             }
         }
         assert!(e_late < 1e-3, "{e_late}");
+    }
+
+    #[test]
+    fn the_space_is_long_and_its_length_can_change() {
+        let sr = 48_000.0;
+        let late = |t60: f32| {
+            let mut r = Reverb::space(sr, 2.0);
+            r.set_t60(t60);
+            let mut e = 0.0f32;
+            for i in 0..(48_000 * 4) {
+                let x = if i == 0 { 1.0 } else { 0.0 };
+                let (a, b) = r.run(x, x);
+                if i > 48_000 * 3 {
+                    e += a * a + b * b;
+                }
+            }
+            e
+        };
+        let (short, long) = (late(1.0), late(9.0));
+        assert!(short < 1e-8, "{short}");
+        assert!(long > 1e3 * short.max(1e-12), "{long} against {short}");
+    }
+
+    #[test]
+    fn the_echo_answers_left_then_right() {
+        let sr = 48_000.0;
+        let mut e = Echo::new(sr);
+        e.set(0.25, 0.5, 4000.0);
+        for _ in 0..48_000 {
+            e.run(0.0, 0.0);
+        }
+        let mut first = [None, None];
+        for i in 0..48_000usize {
+            let x = if i == 0 { 1.0 } else { 0.0 };
+            let (l, r) = e.run(x, x);
+            for (f, v) in first.iter_mut().zip([l, r]) {
+                if f.is_none() && v.abs() > 0.05 {
+                    *f = Some(i);
+                }
+            }
+        }
+        let (l, r) = (first[0].unwrap(), first[1].unwrap());
+        assert!(
+            (l as f32 - 12_000.0).abs() < 50.0,
+            "the first repeat a quarter second on: {l}"
+        );
+        assert!((r as f32 - 24_000.0).abs() < 100.0, "then the right: {r}");
+    }
+
+    #[test]
+    fn the_chorus_widens_a_mono_voice() {
+        let sr = 48_000.0;
+        let mut c = Chorus::new(sr);
+        let (mut side, mut mid) = (0.0f32, 0.0f32);
+        for i in 0..96_000 {
+            let x = sin_cycles(i as f32 * 330.0 / sr);
+            let (l, r) = c.run(x, x);
+            if i > 4800 {
+                side += (l - r) * (l - r);
+                mid += (l + r) * (l + r);
+            }
+        }
+        assert!(side > 0.05 * mid, "side {side} mid {mid}");
+        assert!(mid.is_finite() && mid > 0.0);
     }
 }
