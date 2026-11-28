@@ -1,0 +1,140 @@
+# Dwarf 2. The hearth in the mountain hall, late. G major in three, 2.4 seconds a bar.
+# A wire pluck rocks a broken chord, low voices hum under it, embers pop. A reed organ sings a
+# lullaby that opens with the Kindle motif; the middle lifts to F (the old mixolydian seventh,
+# the mountain outside); the tune returns with struck metal doubling it, and the last word is
+# the motif on a glass bell, finished: sol, do re sol, mi.
+name = "dwarf-02-mountain-hearth"
+mood = "Dwarf: the hearth in the mountain hall. A reed-organ lullaby in three over a rocking pluck, a low hum and embers"
+scenes = ["base", "menu"]
+gap_s = [60.0, 180.0]
+key = "G"
+mode = "major"
+step_ticks = 12
+bar = 12
+gain = 1.5
+humanize_ms = 9.0
+forms = ["I A B A2 C"]
+
+[fx]
+reverb_s = 5.0
+echo_steps = 4.0
+echo_feedback = 0.3
+echo_tone = 2600.0
+
+[[tracks]]
+name = "harp"
+inst = "dx_pluck"
+kind = "arp"
+octave = 3
+vel = 0.56
+pan = -0.3
+gate = 1.0
+
+[[tracks]]
+name = "hum"
+inst = "va_choir_low"
+kind = "chord"
+octave = 3
+vel = 0.3
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "sub"
+inst = "dx_sub"
+kind = "bass"
+octave = 2
+vel = 0.4
+gate = 1.0
+
+[[tracks]]
+name = "tune"
+inst = "va_reed"
+kind = "melody"
+octave = 4
+vel = 0.58
+pan = 0.1
+gate = 0.96
+
+[[tracks]]
+name = "chime"
+inst = "dx_hammer"
+kind = "melody"
+octave = 4
+vel = 0.54
+pan = 0.32
+gate = 1.0
+
+[[tracks]]
+name = "bell"
+inst = "dx_glass"
+kind = "melody"
+octave = 5
+vel = 0.62
+pan = -0.3
+gate = 1.0
+
+[[tracks]]
+name = "ember"
+inst = "ember"
+kind = "drift"
+octave = 5
+vel = 0.5
+pan = 0.5
+drift = { pool = "1 5 8", gap = [3, 15], len = [1, 1] }
+
+# I. The fire.
+[sections.I]
+bars = 2
+chords = "1 1"
+[sections.I.play]
+harp = "1 . 5 . 8 . 10 . 8 . 5 . | %"
+hum = "o - - - - - - - - - - - | - - - - - - - - - - - -"
+ember = "{ x . . x . . x . . x . . }*2"
+
+# A. The lullaby.
+[sections.A]
+bars = 8
+chords = "1 4 1 5 6 4 1/5 1"
+[sections.A.play]
+harp = "{ 1 . 5 . 8 . 10 . 8 . 5 . }*8"
+hum = "{ o - - - - - - - - - - - }*8"
+sub = "{ 1 - - - - - - - - - - - }*8"
+tune = "5, - - - 1 - 2 - 5 - - - | 6 - - - - - 5 - 4 - - - | 3 - - - 2 - 3 - 5 - - - | 2 - - - - - - - . . . . | 5, - - - 1 - 2 - 5 - - - | 6 - - - - - 5 - 4 - - - | 3 - - - 2 - 1 - 2 - - - | 1 - - - - - - - . . . ."
+ember = "{ x . . x . . x . . x . . }*8"
+
+# B. The mountain: up to F and back down through C, twice, the second time reaching higher.
+[sections.B]
+bars = 8
+chords = "b7 4 1 1 b7 4 5s4 5"
+[sections.B.play]
+harp = "{ 1 . 5 . 8 . 10 . 12 . 10 . }*8"
+hum = "{ x - - - - - - - - - - - }*8"
+sub = "{ 1 - - - - - - - - - - - }*8"
+tune = "9 - - - 8 - b7 - 8 - - - | 8 - - - 6 - - - 5 - - - | 5 - - - 3 - 5 - 8 - - - | 8 - - - - - - - . . . . | 9 - - - 8 - b7 - 8 - - - | 11 - - - 8 - - - 6 - - - | 5 - - - 8 - - - 6 - 5 - | 7 - - - - - - - . . . ."
+chime = "{ . . . . . . . . . . . . }*4 | 9 - - - 8 - b7 - 8 - - - | 11 - - - 8 - - - 6 - - - | 5 - - - 8 - - - 6 - 5 - | 7 - - - - - - - . . . ."
+ember = "{ x . . x . . x . . x . . }*8"
+
+# A2. The lullaby again, struck metal on top of the reed.
+[sections.A2]
+bars = 8
+chords = "1 4 1 5 6 4 1/5 1"
+[sections.A2.play]
+harp = "{ 1 . 5 . 8 . 10 . 8 . 5 . }*8"
+hum = "{ x - - - - - - - - - - - }*8"
+sub = "{ 1 - - - - - - - - - - - }*8"
+tune = "5, - - - 1 - 2 - 5 - - - | 6 - - - - - 5 - 4 - - - | 3 - - - 2 - 3 - 5 - - - | 2 - - - - - - - . . . . | 5, - - - 1 - 2 - 5 - - - | 6 - - - - - 5 - 4 - - - | 3 - - - 2 - 1 - 2 - - - | 1 - - - - - - - . . . ."
+chime = "5, - - - 1 - 2 - 5 - - - | 6 - - - - - 5 - 4 - - - | 3 - - - 2 - 3 - 5 - - - | 2 - - - - - - - . . . . | 5, - - - 1 - 2 - 5 - - - | 6 - - - - - 5 - 4 - - - | 3 - - - 2 - 1 - 2 - - - | 1 - - - - - - - . . . ."
+ember = "{ x . . x . . x . . x . . }*8"
+
+# C. Amen, twice, and the motif finished on the bell.
+[sections.C]
+bars = 5
+chords = "4 1 4 1 1"
+[sections.C.play]
+harp = "{ 1 . 5 . 8 . 10 . 8 . 5 . }*4 | 1 - - - - - - - - - - -"
+hum = "{ o - - - - - - - - - - - }*4 | o - - - - - - - - - - -"
+sub = "{ 1 - - - - - - - - - - - }*5"
+tune = "8 - - - 6 - - - 4 - - - | 3 - - - - - - - . . . . | 4 - - - 3 - 2 - 1 - - - | 1 - - - - - - - - - - - | . . . . . . . . . . . ."
+bell = "{ . . . . . . . . . . . . }*3 | 5, - - - 1 - 2 - 5 - - - | - - - - 3 - - - - - - -"
+ember = "{ x . . x . . x . . x . . }*5"

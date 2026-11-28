@@ -1,0 +1,161 @@
+# Dwarf 1. A work song for raising a base. D dorian at 100 a minute.
+# Boots on stone on one and three, an anvil on two and four (high, then low). Low voices sing
+# the call, two bars; brass answers, two bars. A wire pluck keeps the drone turning. In the
+# middle the hall hums chords and the brass takes a long tune over them; then everybody: the
+# call doubled by brass, the answer by hammers, and the second answer is the Kindle motif.
+name = "dwarf-01-forge-work-song"
+mood = "Dwarf: a work song for base building. Boots and anvil, a low choir's call, brass and hammers answering"
+scenes = ["base", "editor"]
+gap_s = [60.0, 180.0]
+key = "D"
+mode = "dorian"
+step_ticks = 9
+bar = 16
+gain = 1.5
+humanize_ms = 5.0
+forms = ["I A B A2 E"]
+
+[fx]
+reverb_s = 3.8
+echo_steps = 3.0
+echo_feedback = 0.32
+echo_tone = 3000.0
+
+[[tracks]]
+name = "stomp"
+inst = "kit_stomp"
+kind = "drum"
+vel = 0.55
+gate = 0.6
+
+[[tracks]]
+name = "anvil"
+inst = "dx_anvil"
+kind = "drum"
+octave = 5
+vel = 0.85
+pan = 0.36
+gate = 0.6
+
+[[tracks]]
+name = "shake"
+inst = "kit_hat"
+kind = "drum"
+vel = 0.36
+pan = -0.3
+gate = 0.5
+
+[[tracks]]
+name = "choir"
+inst = "va_choir_call"
+kind = "melody"
+octave = 3
+vel = 0.72
+pan = -0.05
+gate = 0.92
+
+[[tracks]]
+name = "hum"
+inst = "va_choir_low"
+kind = "chord"
+octave = 3
+vel = 0.3
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "brass"
+inst = "dx_brass"
+kind = "melody"
+octave = 4
+vel = 0.72
+pan = -0.22
+gate = 0.9
+
+[[tracks]]
+name = "hammer"
+inst = "dx_hammer"
+kind = "melody"
+octave = 5
+vel = 0.68
+pan = 0.28
+gate = 0.9
+
+[[tracks]]
+name = "pluck"
+inst = "dx_pluck"
+kind = "arp"
+octave = 3
+vel = 0.55
+pan = -0.38
+gate = 0.9
+
+[[tracks]]
+name = "bass"
+inst = "dx_bass"
+kind = "bass"
+octave = 2
+vel = 0.56
+gate = 0.85
+
+# I. The floor: boots, the anvil, and the pluck finding the drone.
+[sections.I]
+bars = 2
+chords = "1 1"
+[sections.I.play]
+stomp = "X . . . . . . . X . . . . . x . | %"
+anvil = ". . . . 1 . . . . . . . 5, . . . | . . . . 1 . . . . . . . 5, . 5, ."
+pluck = ". . . . . . . . . . . . . . . . | 1 . 5 . 8 . 5 . 7 . 5 . 8 . 5 ."
+
+# A. Call and answer, twice: the first answer ends open on the fifth, the second comes home.
+[sections.A]
+bars = 8
+chords = "1 7/1 3 4/5 1 7/1 3 7/1"
+[sections.A.play]
+stomp = "{ X . . . . . . . X . . . . . x . }*8"
+anvil = "{ . . . . 1 . . . . . . . 5, . . . | . . . . 1 . . . . . . . 5, . 5, . }*4"
+pluck = "{ 1 . 5 . 8 . 5 . 7 . 5 . 8 . 5 . }*8"
+bass = "{ 1 - - - . . 1 - 5, - - - . . 5, - }*8"
+choir = "1 - 1 - 3 - 4 - 5 - - - 4 - 3 - | 4 - 3 - 1 - 7, - 1 - - - . . . . | { . . . . . . . . . . . . . . . . }*2 | 1 - 1 - 3 - 4 - 5 - - - 7 - 5 - | 4 - 3 - 1 - 7, - 1 - - - . . . . | { . . . . . . . . . . . . . . . . }*2"
+brass = "{ . . . . . . . . . . . . . . . . }*2 | 5 - 5 - 6 - 5 - 3 - - - 5 - - - | 4 - 3 - 4 - 6 - 5 - - - . . . . | { . . . . . . . . . . . . . . . . }*2 | 5 - 5 - 6 - 5 - 3 - - - 5 - - - | 4 - 3 - 2 - 7, - 1 - - - . . . ."
+
+# B. The hall hums; the brass takes a long tune over G, D minor, C and A minor.
+[sections.B]
+bars = 8
+chords = "4 4 1 1 7 7 5 5"
+[sections.B.play]
+stomp = "{ X . . . . . . . x . . . . . . . }*7 | X . . . . . . . X . . . X . X ."
+anvil = "{ . . . . . . . . . . . . 5, . . . }*8"
+shake = "{ . . x . . . x . . . x . . . x . }*8"
+hum = "{ x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - }*4"
+pluck = "{ 1 . 5 . 8 . 5 . 10 . 8 . 5 . 8 . }*8"
+bass = "{ 1 - - - - - - - 5, - - - - - 1 - }*8"
+brass = "6 - - - - - 5 - 4 - - - 6 - - - | 8 - - - - - - - 6 - - - - - . . | 5 - - - - - 4 - 3 - - - 5 - - - | 4 - - - - - - - 1 - - - - - . . | 4 - - - - - 2 - 7, - - - 2 - - - | 4 - - - - - - - 5 - - - - - . . | 5 - - - - - 7 - 9 - - - 8 - - - | 9 - - - - - - - - - - - . . . ."
+hammer = "{ . . . . . . . . . . . . . . . . }*3 | . . . . . . . . . . . . 8 . 5 . | { . . . . . . . . . . . . . . . . }*3 | . . . . . . . . 9 . 7 . 5 . 2 ."
+
+# A2. Everybody. The second answer is the motif, on hammers, over F.
+[sections.A2]
+bars = 8
+chords = "1 7/1 3 4/5 1 7/1 3 7/1"
+[sections.A2.play]
+stomp = "{ X . . . . . x . X . . . . . x . }*7 | X . . . . . x . X . . . X . X ."
+anvil = "{ . . . . 1 . . . . . 1 . 5, . . . | . . . . 1 . . . . . . . 5, . 5, . }*4"
+shake = "{ . . x . . . x . . . x . . . x . }*8"
+hum = "{ o - - - - - - - o - - - - - - - }*8"
+pluck = "{ 1 . 5 . 8 . 5 . 7 . 5 . 8 . 5 . }*8"
+bass = "{ 1 - - - . . 1 - 5, - - - . . 5, - }*8"
+choir = "1 - 1 - 3 - 4 - 5 - - - 4 - 3 - | 4 - 3 - 1 - 7, - 1 - - - . . . . | { . . . . . . . . . . . . . . . . }*2 | 1 - 1 - 3 - 4 - 5 - - - 7 - 5 - | 4 - 3 - 1 - 7, - 1 - - - . . . . | { . . . . . . . . . . . . . . . . }*2"
+brass = "1 - 1 - 3 - 4 - 5 - - - 4 - 3 - | 4 - 3 - 1 - 7, - 1 - - - . . . . | 5 - 5 - 6 - 5 - 3 - - - 5 - - - | 4 - 3 - 4 - 6 - 5 - - - . . . . | 1 - 1 - 3 - 4 - 5 - - - 7 - 5 - | 4 - 3 - 1 - 7, - 1 - - - . . . . | 3 - - - - - - - - - - - 5 - - - | 4 - 3 - 2 - 7, - 1 - - - . . . ."
+hammer = "{ . . . . . . . . . . . . . . . . }*2 | 5 - 5 - 6 - 5 - 3 - - - 5 - - - | 4 - 3 - 4 - 6 - 5 - - - . . . . | { . . . . . . . . . . . . . . . . }*2 | 5, - 1 - 2 - 5 - - - 3 - - - . . | 4 - 3 - 2 - 7, - 1 - - - . . . ."
+
+# E. Down tools.
+[sections.E]
+bars = 2
+chords = "1 1"
+[sections.E.play]
+stomp = "X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+anvil = "1! . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+choir = "1 - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."
+brass = "5 - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."
+hum = "x - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."
+bass = "1 - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."

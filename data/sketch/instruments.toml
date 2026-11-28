@@ -154,7 +154,7 @@ echo = 0.32
 [[instrument]]
 name = "va_sync_lead"
 voice = "va"
-va = { wave = "sync", sync = 7.0, sync_env = 12.0, sync_ms = 420, sync_lfo = [0.23, 2.5], sync_vel = 6.0 }
+va = { wave = "sync", sync = 7.0, sync_env = 10.0, sync_ms = 380, sync_lfo = [0.23, 2.5], sync_vel = 6.0 }
 vibrato = [5.4, 0.11, 260]
 env = { a = 4, d = 500, s = 0.85, r = 160 }
 filter = { kind = "lp", cutoff = 5600, q = 0.7, key = 0.45, vel = 0.5 }
@@ -280,6 +280,21 @@ gain = 0.6
 send = 0.72
 chorus = 0.45
 
+# The same voices singing words: a quick attack, for a tune and not a hum.
+[[instrument]]
+name = "va_choir_call"
+voice = "va"
+va = { wave = "saw" }
+unison = 5
+detune = 15
+spread = 0.4
+formants = [[310, 4.5, 1.0], [700, 5.5, 0.75], [2400, 7.0, 0.2]]
+vibrato = [4.6, 0.07, 350]
+env = { a = 55, d = 600, s = 0.85, r = 300 }
+gain = 0.66
+send = 0.55
+chorus = 0.35
+
 # --- Chips ------------------------------------------------------------------------------------
 # No filter at all: only the oscillator, as a sound chip gives it. Effects do the rest.
 
@@ -382,7 +397,7 @@ voice = "va"
 hz = 196
 va = { wave = "tri", noise = 1.6 }
 env = { a = 1.5, d = 150, s = 0.0, r = 70 }
-filter = { kind = "hp", cutoff = 170, q = 0.6, key = 0.0, vel = 0.0 }
+filter = { kind = "lp", cutoff = 7200, q = 0.7, key = 0.0, vel = 0.3 }
 gain = 0.3
 send = 0.2
 
@@ -391,8 +406,8 @@ name = "kit_hat"
 voice = "noise"
 hz = 8000
 env = { a = 1.5, d = 42, s = 0.0, r = 30 }
-filter = { kind = "hp", cutoff = 7200, q = 0.7, key = 0.0, vel = 0.2 }
-gain = 0.3
+filter = { kind = "bp", cutoff = 9000, q = 1.1, key = 0.0, vel = 0.2 }
+gain = 0.5
 send = 0.08
 
 [[instrument]]
@@ -400,8 +415,8 @@ name = "kit_hat_open"
 voice = "noise"
 hz = 8000
 env = { a = 1.5, d = 260, s = 0.0, r = 90 }
-filter = { kind = "hp", cutoff = 6500, q = 0.7, key = 0.0, vel = 0.2 }
-gain = 0.26
+filter = { kind = "bp", cutoff = 8000, q = 0.9, key = 0.0, vel = 0.2 }
+gain = 0.4
 send = 0.14
 
 # A cymbal's wash, for the top of a section.
@@ -410,8 +425,8 @@ name = "kit_crash"
 voice = "noise"
 hz = 6000
 env = { a = 2, d = 1600, s = 0.0, r = 800 }
-filter = { kind = "hp", cutoff = 4200, q = 0.6, key = 0.0, vel = 0.2 }
-gain = 0.3
+filter = { kind = "bp", cutoff = 6200, q = 0.6, key = 0.0, vel = 0.2 }
+gain = 0.42
 send = 0.4
 
 # An ember popping in the hearth.

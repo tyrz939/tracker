@@ -1,0 +1,143 @@
+# Space 1. The first sunrise seen from orbit. D major at two seconds a bar.
+# A glass bell finds the Kindle motif (sol, do re sol - mi) alone in the dark; a supersaw swells
+# under it; a saw lead climbs with the terminator; and where the sun clears the limb the harmony
+# steps up through Bb and C to D, a sync lead on top. It ends on the open second, not the third:
+# the day is only starting.
+name = "space-01-orbit-sunrise"
+mood = "Space: the first sunrise from orbit. A glass bell finds the Kindle motif in the dark, a supersaw swells open, a sync lead crests the limb"
+scenes = ["orbit"]
+gap_s = [60.0, 150.0]
+key = "D"
+mode = "major"
+step_ticks = 15
+bar = 8
+gain = 1.25
+humanize_ms = 8.0
+forms = ["I A B C O"]
+
+[fx]
+reverb_s = 9.0
+echo_steps = 3.0
+echo_feedback = 0.5
+echo_tone = 2800.0
+
+[[tracks]]
+name = "pad"
+inst = "va_super_pad"
+kind = "chord"
+octave = 4
+vel = 0.42
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "sub"
+inst = "dx_sub"
+kind = "bass"
+octave = 2
+vel = 0.4
+gate = 1.0
+
+[[tracks]]
+name = "bell"
+inst = "dx_glass"
+kind = "melody"
+octave = 5
+vel = 0.56
+pan = -0.25
+gate = 1.0
+
+[[tracks]]
+name = "ep"
+inst = "dx_epiano"
+kind = "arp"
+octave = 4
+vel = 0.3
+pan = 0.32
+gate = 1.0
+
+[[tracks]]
+name = "lead"
+inst = "va_saw_lead"
+kind = "melody"
+octave = 4
+vel = 0.7
+pan = 0.12
+gate = 0.98
+
+[[tracks]]
+name = "sun"
+inst = "va_sync_lead"
+kind = "melody"
+octave = 4
+vel = 0.74
+pan = -0.08
+gate = 0.98
+
+[[tracks]]
+name = "glow"
+inst = "va_sync_sweep"
+kind = "melody"
+octave = 3
+vel = 0.7
+gate = 1.0
+
+[[tracks]]
+name = "boom"
+inst = "kit_tom"
+kind = "drum"
+octave = 2
+vel = 0.6
+gate = 0.8
+
+# I. The night side: one suspended chord and the first three notes of the motif.
+[sections.I]
+bars = 4
+chords = "1s2 1s2 1s2 1s2"
+[sections.I.play]
+pad = "o - - - - - - - | - - - - - - - - | o - - - - - - - | - - - - - - - -"
+bell = ". . . . . . . . | . . . . 5, - - - | 1 - 2 - - - - - | . . . . . . . ."
+sub = ". . . . . . . . | . . . . . . . . | 1 - - - - - - - | - - - - - - - -"
+
+# A. The theme, on the bell alone: the motif over D, and again over G.
+[sections.A]
+bars = 8
+chords = "1s2 1 6 6 4 4 5s4 5"
+[sections.A.play]
+pad = "o - - - - - - - | o - - - - - - - | x - - - - - - - | - - - - - - - - | x - - - - - - - | - - - - - - - - | o - - - - - - - | x - - - - - - -"
+sub = "{ 1 - - - - - - - | - - - - - - - - }*4"
+bell = "5, - 1 - 2 - 5 - | - - 3 - - - - - | 5 - 6 - 5 - 3 - | 2 - - - 1 - - - | 5, - 1 - 2 - 5 - | - - 6 - - - 5 - | 4 - 3 - 2 - 1 - | 2 - - - - - . ."
+
+# B. The terminator: the harmony climbs 4 5 6, an electric piano turns over under a rising lead,
+# and a slow sync sweep begins to glow.
+[sections.B]
+bars = 8
+chords = "4 5 6 6 4 5 1 1"
+[sections.B.play]
+pad = "x - - - - - - - | x - - - - - - - | x - - - - - - - | - - - - - - - - | x - - - - - - - | x - - - - - - - | X - - - - - - - | - - - - - - - -"
+sub = "1 - - - - - - - | 1 - - - - - - - | 1 - - - - - - - | - - - - - - 5 - | 1 - - - - - - - | 1 - - - - - - - | 1 - - - - - - - | - - - - - - - -"
+ep = "1 5 8 9 10 9 8 5 | % | % | 1 5 8 10 12 10 8 5 | 1 5 8 9 10 9 8 5 | % | 1 5 8 9 10 12 15 12 | 15 - - - . . . ."
+lead = "6 - - - 8:p3 - - - | 9 - - - 7:p3 - - - | 8 - 9 - 10 - - - | 12:v35 - - - 10:p3 - - - | 13 - - - 12 - 10 - | 12 - - - 9:p3 - - - | 5 - 8 - 9 - 12 - | - - 10:v35 - - - - -"
+bell = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . 5? - 8? - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . ."
+glow = "{ . . . . . . . . }*6 | 5, - - - - - - - | - - - - - - - -"
+
+# C. Sunrise. Bb, C, D: the sync lead takes the top, the bell rings the motif inside it.
+[sections.C]
+bars = 8
+chords = "b6 b7 1 1 b6 b7 1s4 1"
+[sections.C.play]
+pad = "X - - - - - - - | X - - - - - - - | X - - - - - - - | - - - - - - - - | X - - - - - - - | X - - - - - - - | x - - - - - - - | x - - - - - - -"
+sub = "1 - - - - - - - | 1 - - - - - - - | 1 - - - - - 5 - | 1 - - - - - - - | 1 - - - - - - - | 1 - - - - - - - | 1 - - - - - - - | 1 - - - - - - -"
+ep = "{ 1 5 8 10 12 10 8 5 }*8"
+sun = "8 - - - b10 - - - | 9 - - - 11 - - - | 12:v35 - - - - - 10 9 | 10:v35 - - - - - - - | b10 - - - 8 - b10 - | 11 - - - 9 - 11 - | 12:v35 - - - 11 - - - | 10:v46 - - - - - - -"
+bell = "{ . . . . . . . . }*2 | 5, - 1 - 2 - 5 - | - - 3 - - - - - | { . . . . . . . . }*2 | 5, - 1 - 2 - 5 - | - - 3 - - - - -"
+boom = "1! . . . . . . . | . . . . . . . . | 1 . . . . . . . | . . . . . . 1? 1? | 1! . . . . . . . | . . . . . . . . | 1 . . . . . . . | . . . . . . . ."
+
+# O. Daylight. The motif once more, and it stops on the second: unfinished, on purpose.
+[sections.O]
+bars = 6
+chords = "1s2 1s2 4 4 1s2 1s2"
+[sections.O.play]
+pad = "o - - - - - - - | - - - - - - - - | o - - - - - - - | - - - - - - - - | o - - - - - - - | - - - - - - - -"
+sub = "{ 1 - - - - - - - | - - - - - - - - }*3"
+bell = ". . . . . . . . | 5, - 1 - 2 - 5 - | - - - - - - - - | . . . . 6 - 5 - | 2? - - - - - - - | . . . . . . . ."

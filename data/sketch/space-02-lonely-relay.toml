@@ -1,0 +1,127 @@
+# Space 2. A relay satellite, alone, keeping its link. B minor, slow.
+# A thin pulse blinks the same three notes all the way through (the carrier: it never stops and
+# never changes). An electric piano speaks in short phrases with long gaps; a sine answers,
+# gliding from note to note. The piano tries the Kindle motif and leaves it hanging on the
+# second the first time. The second time it lands on the third: somebody answered.
+name = "space-02-lonely-relay"
+mood = "Space: a lonely relay. A pulse blinks its carrier, an electric piano speaks into the gaps, a gliding sine answers"
+scenes = ["orbit", "map"]
+gap_s = [60.0, 180.0]
+key = "B"
+mode = "minor"
+step_ticks = 10
+bar = 16
+gain = 1.0
+humanize_ms = 6.0
+forms = ["I A B A2 O"]
+
+[fx]
+reverb_s = 10.0
+echo_steps = 3.0
+echo_feedback = 0.58
+echo_tone = 2400.0
+
+[[tracks]]
+name = "ping"
+inst = "chip_thin"
+kind = "melody"
+octave = 4
+vel = 0.7
+pan = 0.38
+gate = 0.7
+
+[[tracks]]
+name = "pad"
+inst = "va_juno_pad"
+kind = "chord"
+octave = 3
+vel = 0.3
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "sub"
+inst = "dx_sub"
+kind = "bass"
+octave = 1
+vel = 0.5
+gate = 1.0
+
+[[tracks]]
+name = "ep"
+inst = "dx_epiano"
+kind = "melody"
+octave = 4
+vel = 0.62
+pan = -0.2
+gate = 1.0
+
+[[tracks]]
+name = "signal"
+inst = "dx_signal"
+kind = "melody"
+octave = 4
+vel = 0.62
+pan = 0.15
+gate = 1.0
+
+[[tracks]]
+name = "stars"
+inst = "dx_glass"
+kind = "drift"
+octave = 5
+vel = 0.34
+pan = -0.42
+drift = { pool = "1 5 8 9 12", gap = [14, 30], len = [2, 4] }
+
+# I. The carrier.
+[sections.I]
+bars = 2
+chords = "1 1"
+[sections.I.play]
+ping = "8 . . 8 . . . . 5 . . . . . . . | %"
+pad = "o - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+
+# A. The piano's message: two notes, a gap, two notes. The motif at the end hangs on the second.
+[sections.A]
+bars = 8
+chords = "1 1 6 6 4 4 1 1"
+[sections.A.play]
+ping = "{ 8 . . 8 . . . . 5 . . . . . . . }*8"
+pad = "{ x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - }*4"
+sub = "{ 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - }*4"
+ep = ". . . . . . . . 5 - - - 3 - - - | 2 - - - - - 1 - - - - - . . . . | . . . . . . . . 3 - - - 5 - - - | 6 - - - - - 5 - - - - - . . . . | . . . . . . . . 5 - - - 4 - - - | 3 - - - - - 2 - - - - - . . . . | 5, - - - 1 - - - 2 - - - 5 - - - | - - - - - - - - 2 - - - - - . ."
+stars = "{ x . . . . . . . x . . . . . . . }*8"
+
+# B. The answer from far off: a sine that slides between its notes. The carrier thins.
+[sections.B]
+bars = 8
+chords = "6 6 7 7 4 4 5 5"
+[sections.B.play]
+ping = "{ 8 . . 8 . . . . . . . . . . . . | 8 . . . . . . . 5 . . . . . . . }*4"
+pad = "{ x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - }*4"
+sub = "{ 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - }*4"
+signal = "3 - - - - - - - - - - - 5:p25 - - - | 6:p25 - - - - - - - - - - - . . . . | 7:p25 - - - - - - - - - - - 4:p25 - - - | 2:p25 - - - - - - - - - - - . . . . | 4:p25 - - - - - - - 5:p20 - - - 6:p20 - - - | 7:p20 - - - - - - - 8:p25 - - - - - - - | 9:p25 - - - - - - - 7:p25 - - - - - - - | 5:p25:v35 - - - - - - - - - - - . . . ."
+ep = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . 5? - 3? - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . 2? - 1? -"
+stars = "{ x . . . . . . . x . . . . . . . }*8"
+
+# A2. The message again, the sine answering in the gaps. This time the motif lands.
+[sections.A2]
+bars = 8
+chords = "1 1 6 6 4 4 1 1"
+[sections.A2.play]
+ping = "{ 8 . . 8 . . . . 5 . . . . . . . }*8"
+pad = "{ x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - }*4"
+sub = "{ 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - }*4"
+ep = ". . . . . . . . 5 - - - 3 - - - | 2 - - - - - 1 - - - - - . . . . | . . . . . . . . 3 - - - 5 - - - | 6 - - - - - 5 - - - - - . . . . | . . . . . . . . 5 - - - 4 - - - | 3 - - - - - 2 - - - - - . . . . | 5, - - - 1 - - - 2 - - - 5 - - - | - - - - - - - - 3 - - - - - - -"
+signal = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . 5:s3 - - - | 3:p25 - - - - - - - . . . . . . . . | . . . . . . . . . . . . 7:s3 - - - | 6:p25 - - - - - - - . . . . . . . . | . . . . . . . . . . . . 4:s3 - - - | 5:p25 - - - - - - - - - - - - - - - | - - - - - - - - 8:p30:v35 - - - - - - -"
+stars = "{ x . . . . . . . x . . . . . . . }*8"
+
+# O. The carrier, and then not even that.
+[sections.O]
+bars = 2
+chords = "1 1"
+[sections.O.play]
+ping = "8 . . 8 . . . . 5 . . . . . . . | 8? . . 8? . . . . . . . . . . . ."
+pad = "o - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+sub = "1 - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."

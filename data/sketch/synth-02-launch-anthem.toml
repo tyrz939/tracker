@@ -1,0 +1,217 @@
+# Synth 2. Launch. A major at 129 a minute.
+# The count: a beep on every beat, then every half beat, a sync sweep rising, the snare
+# winding. Ignition is the theme on a sync lead: the Kindle motif as an anthem (E A B E, C#),
+# over a galloping Juno bass, FM brass stabs and a supersaw. Staging drops to half time with
+# an electric piano and a bell; the second engine lights on a climb through G; the theme comes
+# back with brass in harmony; and the tag steps F, G, A (the flat sixth, the flat seventh,
+# home): orbit.
+name = "synth-02-launch-anthem"
+mood = "Synth: a launch anthem. A countdown, a sync lead carrying the Kindle motif over a galloping bass and brass stabs, staging, and F G A into orbit"
+scenes = ["ascent"]
+gap_s = [60.0, 150.0]
+key = "A"
+mode = "major"
+step_ticks = 7
+bar = 16
+gain = 1.42
+humanize_ms = 2.0
+forms = ["I A B A2 T"]
+
+[fx]
+reverb_s = 3.2
+echo_steps = 3.0
+echo_feedback = 0.38
+echo_tone = 3400.0
+
+[[tracks]]
+name = "lead"
+inst = "va_sync_lead"
+kind = "melody"
+octave = 4
+vel = 0.78
+pan = 0.04
+gate = 0.95
+
+[[tracks]]
+name = "harm"
+inst = "dx_brass"
+kind = "melody"
+octave = 4
+vel = 0.44
+pan = -0.3
+gate = 0.92
+
+[[tracks]]
+name = "brass"
+inst = "dx_brass"
+kind = "chord"
+octave = 4
+vel = 0.48
+pan = 0.26
+voices = 3
+gate = 0.6
+
+[[tracks]]
+name = "pad"
+inst = "va_super_pad"
+kind = "chord"
+octave = 4
+vel = 0.4
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "bass"
+inst = "va_juno_bass"
+kind = "bass"
+octave = 1
+vel = 0.7
+gate = 0.7
+
+[[tracks]]
+name = "tick"
+inst = "chip_thin"
+kind = "melody"
+octave = 5
+vel = 0.6
+pan = 0.4
+gate = 0.7
+
+[[tracks]]
+name = "glow"
+inst = "va_sync_sweep"
+kind = "melody"
+octave = 3
+vel = 0.75
+gate = 1.0
+
+[[tracks]]
+name = "ep"
+inst = "dx_epiano"
+kind = "arp"
+octave = 4
+vel = 0.36
+pan = 0.3
+gate = 1.0
+
+[[tracks]]
+name = "bell"
+inst = "dx_glass"
+kind = "melody"
+octave = 5
+vel = 0.5
+pan = -0.25
+gate = 1.0
+
+[[tracks]]
+name = "kick"
+inst = "kit_kick"
+kind = "drum"
+vel = 0.6
+gate = 0.6
+
+[[tracks]]
+name = "snare"
+inst = "kit_snare"
+kind = "drum"
+vel = 0.48
+pan = -0.08
+gate = 0.6
+
+[[tracks]]
+name = "hat"
+inst = "kit_hat"
+kind = "drum"
+vel = 0.4
+pan = 0.22
+gate = 0.5
+
+[[tracks]]
+name = "tom"
+inst = "kit_tom"
+kind = "drum"
+octave = 2
+vel = 0.6
+pan = 0.15
+gate = 0.7
+
+[[tracks]]
+name = "crash"
+inst = "kit_crash"
+kind = "drum"
+vel = 0.5
+pan = -0.2
+gate = 1.0
+
+# I. The count.
+[sections.I]
+bars = 4
+chords = "1s4 1s4 1s4 5s4"
+[sections.I.play]
+tick = "{ 5 . . . 5 . . . 5 . . . 5 . . . }*2 | { 5 . 5 . 5 . 5 . 5 . 5 . 5 . 5 . }*2"
+pad = "o - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - -"
+glow = ". . . . . . . . . . . . . . . . | 1 - - - - - - - - - - - - - - - | { - - - - - - - - - - - - - - - - }*2"
+bass = "{ . . . . . . . . . . . . . . . . }*2 | { 1 . 1 1 1 . 1 1 1 . 1 1 1 . 1 1 }*2"
+kick = "{ . . . . . . . . . . . . . . . . }*2 | X . . . . . . . X . . . . . . . | X . . . X . . . X . X . X . X ."
+snare = "{ . . . . . . . . . . . . . . . . }*3 | . . . . . . . . x . x . x:r2 x:r2 x:r4 x:r4"
+
+# A. Ignition: the theme.
+[sections.A]
+bars = 8
+chords = "1 5 6 4 1 5 4 5"
+[sections.A.play]
+lead = "5, - 1 - 2 - 5 - - - - - 3 - - - | 2 - - - - - 7, - 2 - - - 5 - - - | 6 - - - 5 - 3 - - - 1 - 3 - - - | 4 - - - - - 3 - 2 - - - 1 - 2 - | 5, - 1 - 2 - 5 - - - - - 8 - - - | 7 - - - - - 5 - 7 - - - 9 - - - | 8 - - - 6 - 4 - - - 6 - 8 - - - | 9:v46 - - - - - - - 7 - 5 - 7 - 9 -"
+bass = "{ 1 . 1 1 1 . 1 1 1 . 1 1 1 . 8 1 }*8"
+brass = "{ X . . . . . x . . . x . . . . . }*8"
+pad = "{ x - - - - - - - - - - - - - - - }*8"
+kick = "{ X . . . x . . . X . . . x . . . }*8"
+snare = "{ . . . . X . . . . . . . X . . . }*7 | . . . . X . . . . . . . X . x x"
+hat = "{ . . x . . . x . . . x . . . x x }*8"
+crash = "X . . . . . . . . . . . . . . . | { . . . . . . . . . . . . . . . . }*7"
+
+# B. Staging: half time, a bell over an electric piano; then the second engine, climbing.
+[sections.B]
+bars = 8
+chords = "6 4 1 5 6 4 b7 5"
+[sections.B.play]
+bell = "8 - - - - - 6 - - - 5 - - - - - | 4 - - - - - 6 - - - 8 - - - - - | 5 - - - - - 3 - - - 1 - - - - - | 2 - - - - - 5 - - - 7 - - - - - | { . . . . . . . . . . . . . . . . }*4"
+ep = "{ 1 . 5 . 8 . 10 . 12 . 10 . 8 . 5 . }*8"
+pad = "{ x - - - - - - - - - - - - - - - }*8"
+bass = "{ 1 - - - - - - - 1 - - - - - 8 - }*4 | { 1 . 1 1 1 . 1 1 1 . 1 1 1 . 8 1 }*4"
+kick = "{ X . . . . . . . . . x . . . . . }*4 | { X . . . x . . . X . . . x . . . }*4"
+snare = "{ . . . . . . . . X . . . . . . . }*4 | { . . . . X . . . . . . . X . . . }*3 | . . . . X . . . x . x . x:r2 . x:r2 x:r2"
+hat = "{ x . . . x . . . x . . . x . . . }*4 | { . . x . . . x . . . x . . . x x }*4"
+brass = "{ . . . . . . . . . . . . . . . . }*4 | { X . . . . . x . . . x . . . . . }*4"
+lead = "{ . . . . . . . . . . . . . . . . }*4 | 1 - - - 3 - - - 6 - - - 5 - - - | 4 - - - 6 - - - 8 - - - 6 - - - | b7 - - - 9 - - - 11 - - - 9 - - - | 5 - - 7 - - 9 - - 12 - - 9 - 12 -"
+tom = "{ . . . . . . . . . . . . . . . . }*7 | . . . . . . . . 5 . 5 . 3 . 1 ."
+
+# A2. The theme again, brass in harmony under the lead.
+[sections.A2]
+bars = 6
+chords = "1 5 6 4 1 5"
+[sections.A2.play]
+lead = "5, - 1 - 2 - 5 - - - - - 3 - - - | 2 - - - - - 7, - 2 - - - 5 - - - | 6 - - - 5 - 3 - - - 1 - 3 - - - | 4 - - - - - 3 - 2 - - - 1 - 2 - | 5, - 1 - 2 - 5 - - - - - 8 - - - | 7 - - - - - 5 - 7 - - - 9 - - -"
+harm = "3, - 5, - 5, - 3 - - - - - 1 - - - | 7, - - - - - 5, - 7, - - - 2 - - - | 3 - - - 3 - 1 - - - 6, - 1 - - - | 1 - - - - - 1 - 6, - - - 6, - 6, - | 3, - 5, - 5, - 3 - - - - - 5 - - - | 5 - - - - - 2 - 5 - - - 7 - - -"
+bass = "{ 1 . 1 1 1 . 1 1 1 . 1 1 1 . 8 1 }*6"
+brass = "{ X . . . . . x . . . x . . . . . }*6"
+pad = "{ x - - - - - - - - - - - - - - - }*6"
+kick = "{ X . . . x . . . X . . . x . . . }*6"
+snare = "{ . . . . X . . . . . . . X . . . }*5 | . . . . X . . . . . x . X . x x"
+hat = "{ x . x . x . x . x . x . x . x x }*6"
+crash = "X . . . . . . . . . . . . . . . | { . . . . . . . . . . . . . . . . }*5"
+
+# T. The tag: F, G, A. Engine cut-off, and the motif on the bell in the quiet.
+[sections.T]
+bars = 4
+chords = "b6 b7 1 1"
+[sections.T.play]
+lead = "8 - - - b6 - 8 - b10 - - - 8 - - - | 9 - - - b7 - 9 - 11 - - - 9 - - - | 12:v46 - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."
+harm = "b6 - - - b3 - b6 - 8 - - - b6 - - - | b7 - - - 4 - b7 - 9 - - - b7 - - - | 10 - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."
+brass = "X . . . . . x . . . x . . . . . | % | X - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."
+pad = "X - - - - - - - - - - - - - - - | X - - - - - - - - - - - - - - - | X - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+bass = "{ 1 . 1 1 1 . 1 1 1 . 1 1 1 . 8 1 }*2 | 1 - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."
+kick = "{ X . . . x . . . X . . . x . . . }*2 | X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+snare = ". . . . X . . . . . . . X . . . | . . . . X . . . . . x . X x:r2 x:r2 x:r2 | { . . . . . . . . . . . . . . . . }*2"
+hat = "{ x . x . x . x . x . x . x . x x }*2 | { . . . . . . . . . . . . . . . . }*2"
+crash = "X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+bell = "{ . . . . . . . . . . . . . . . . }*2 | . . . . 5, - 1 - 2 - 5 - - - 3 - | - - - - - - - - . . . . . . . ."

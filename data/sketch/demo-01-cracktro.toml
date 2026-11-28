@@ -1,0 +1,162 @@
+# Demo 1. A cracktro, or the tune a keygen plays. A minor at 129 a minute.
+# Chords are one channel each, played as a tracker's 0xy arpeggio (`1:k24`: root, third, fifth,
+# a tick apiece). A pulse lead with a slow width sweep runs a sequence down A minor, F, C and G
+# and answers itself an octave up; a bridge of long notes with vibrato; a break where the lead
+# plays the Kindle motif slowly over held arpeggios while the snare winds up; and the theme
+# again with a second pulse harmonising under it.
+name = "demo-01-cracktro"
+mood = "Demo: a cracktro. Arpeggio chords, a pulse lead running sequences, octave bass, a break and a harmonised return"
+scenes = ["menu", "editor"]
+gap_s = [40.0, 120.0]
+key = "A"
+mode = "minor"
+step_ticks = 7
+bar = 16
+gain = 1.35
+humanize_ms = 0.0
+forms = ["I A B K A2 E"]
+
+[fx]
+reverb_s = 2.2
+echo_steps = 3.0
+echo_feedback = 0.36
+echo_tone = 3600.0
+
+[[tracks]]
+name = "lead"
+inst = "va_pwm_lead"
+kind = "melody"
+octave = 4
+vel = 0.64
+pan = 0.06
+gate = 0.92
+
+[[tracks]]
+name = "harm"
+inst = "chip_pulse"
+kind = "melody"
+octave = 4
+vel = 0.52
+pan = -0.34
+gate = 0.92
+
+[[tracks]]
+name = "arp"
+inst = "chip_arp"
+kind = "arp"
+octave = 3
+vel = 0.8
+pan = 0.32
+gate = 0.95
+
+[[tracks]]
+name = "bass"
+inst = "dx_bass"
+kind = "bass"
+octave = 1
+vel = 0.62
+gate = 0.75
+
+[[tracks]]
+name = "kick"
+inst = "kit_kick"
+kind = "drum"
+vel = 0.66
+gate = 0.6
+
+[[tracks]]
+name = "snare"
+inst = "kit_snare"
+kind = "drum"
+vel = 0.52
+pan = -0.08
+gate = 0.6
+
+[[tracks]]
+name = "hat"
+inst = "kit_hat"
+kind = "drum"
+vel = 0.42
+pan = 0.2
+gate = 0.5
+
+[[tracks]]
+name = "crash"
+inst = "kit_crash"
+kind = "drum"
+vel = 0.5
+pan = -0.2
+gate = 1.0
+
+# I. The chords alone, then bass and drums.
+[sections.I]
+bars = 4
+chords = "1 6 3 7"
+[sections.I.play]
+arp = "{ 1:k24 - . 1:k24 - . 1:k24 - . 1:k24 - . 1:k24 . 1:k24 . }*4"
+bass = "{ . . . . . . . . . . . . . . . . }*2 | { 1 . 8 1 . 1 8 . 1 . 8 1 . 1 8 8 }*2"
+kick = "{ . . . . . . . . . . . . . . . . }*2 | X . . . x . . . X . . . x . . . | X . . . x . . . X . . . x . x ."
+hat = "{ . . x . . . x . . . x . . . x . }*4"
+snare = "{ . . . . . . . . . . . . . . . . }*3 | . . . . . . . . x . . x . x x:r2 x:r2"
+
+# A. The theme: a sequence down four chords, then the answer an octave up.
+[sections.A]
+bars = 8
+chords = "1 6 3 7 1 6 4 5M"
+[sections.A.play]
+arp = "{ 1:k24 - . 1:k24 - . 1:k24 - . 1:k24 - . 1:k24 . 1:k24 . }*8"
+bass = "{ 1 . 8 1 . 1 8 . 1 . 8 1 . 1 8 8 }*8"
+kick = "{ X . . . x . . . X . . . x . . . }*8"
+snare = "{ . . . . X . . . . . . . X . . . }*7 | . . . . X . . . . . . . X . x x"
+hat = "{ . . x . . . x x . . x . . . x . }*8"
+crash = "X . . . . . . . . . . . . . . . | { . . . . . . . . . . . . . . . . }*7"
+lead = "5 - - 8 - - 10 - - 9 - 8 - 7 8 - | 6 - - 8 - - 10 - - 11 - 10 - 8 6 - | 5 - - 7 - - 10 - - 9 - 7 - 5 7 - | 4 - - 7 - - 9 - - 11 - 9 - 7 9 - | 12 - - - 10 - 8 - 12 - - - 10 - 8 - | 13 - - - 10 - 8 - 13 - 12 - 10 - 8 - | 11 - - - 13 - 11 - 8 - 11 - 13 - 15 - | 12 - - - - - #14 - - - 12 - 9 - #7 -"
+
+# B. The bridge: long notes that shake, climbing F, G, A minor, and a turn on E.
+[sections.B]
+bars = 8
+chords = "6 7 1 1 6 7 5M 5M"
+[sections.B.play]
+arp = "{ 1:k24 - . 1:k24 - . 1:k24 - . 1:k24 - . 1:k24 . 1:k24 . }*8"
+bass = "{ 1 . 1 8 . 1 . 8 1 . 1 8 . 1 8 . }*8"
+kick = "{ X . . . x . . . X . . . x . . . }*8"
+snare = "{ . . . . X . . . . . . . X . . . }*7 | . . . . X . . . . . x . X . x:r2 x:r2"
+hat = "{ x . x . x . x x x . x . x . x x }*8"
+lead = "8:v46 - - - - - - - 10 - - - 8 - - - | 9:v46 - - - - - - - 11 - - - 9 - - - | 10:v46 - - - - - - - 12 - - - 10 - - - | 8 - - 7 - - 5 - - 7 - - 8 - - - | 13:v46 - - - - - - - 12 - - - 10 - - - | 11:v46 - - - - - - - 12 - - - 14 - - - | 12 - - 9 - - #7 - - 9 - - 12 - - - | 12:v48 - - - - - - - - - - - 12 #14 13 12"
+
+# K. The break: the motif, slowly, and the snare winding up.
+[sections.K]
+bars = 4
+chords = "1 1 6 7"
+[sections.K.play]
+arp = "1:K24 - - - - - - - - - - - - - - - | % | % | %"
+bass = "1 - - - - - - - - - - - - - - - | % | % | 1 - - - - - - - 1 . 1 . 1 1 1 1"
+kick = "{ . . . . . . . . . . . . . . . . }*2 | X . . . . . . . X . . . . . . . | X . . . X . . . X . X . X X X X"
+snare = "{ . . . . . . . . . . . . . . . . }*3 | . . . . . . . . x:r2 . x:r2 . x:r2 x:r2 x:r4 x:r4"
+lead = "5, - - - 1 - - - 2 - - - 5 - - - | - - - - - - - - 3:v35 - - - - - - - | 4 - - - 3 - - - 1 - - - 6, - - - | 7, - - - 2 - - - 4 - - - 7 - - -"
+
+# A2. The theme with its harmony.
+[sections.A2]
+bars = 8
+chords = "1 6 3 7 1 6 4 5M"
+[sections.A2.play]
+arp = "{ 1:k24 - . 1:k24 - . 1:k24 - . 1:k24 - . 1:k24 . 1:k24 . }*8"
+bass = "{ 1 . 8 1 . 1 8 . 1 . 8 1 . 1 8 8 }*8"
+kick = "{ X . . . x . . . X . . . x . . . }*8"
+snare = "{ . . . . X . . . . . . . X . . . }*7 | . . . . X . . . . . x . X . x x"
+hat = "{ x . x . x . x x x . x . x . x x }*8"
+crash = "X . . . . . . . . . . . . . . . | { . . . . . . . . . . . . . . . . }*7"
+lead = "5 - - 8 - - 10 - - 9 - 8 - 7 8 - | 6 - - 8 - - 10 - - 11 - 10 - 8 6 - | 5 - - 7 - - 10 - - 9 - 7 - 5 7 - | 4 - - 7 - - 9 - - 11 - 9 - 7 9 - | 12 - - - 10 - 8 - 12 - - - 10 - 8 - | 13 - - - 10 - 8 - 13 - 12 - 10 - 8 - | 11 - - - 13 - 11 - 8 - 11 - 13 - 15 - | 12 - - - - - #14 - - - 12 - 9 - #7 -"
+harm = "3 - - 5 - - 8 - - 7 - 5 - 5 5 - | 3 - - 6 - - 8 - - 8 - 8 - 6 3 - | 3 - - 5 - - 7 - - 7 - 5 - 3 5 - | 2 - - 4 - - 7 - - 9 - 7 - 4 7 - | 10 - - - 8 - 5 - 10 - - - 8 - 5 - | 10 - - - 8 - 6 - 10 - 10 - 8 - 6 - | 8 - - - 11 - 8 - 6 - 8 - 11 - 13 - | #7 - - - - - 12 - - - 9 - #7 - 5 -"
+
+# E. The last chord.
+[sections.E]
+bars = 1
+chords = "1"
+[sections.E.play]
+arp = "1:K24:f14 - - - - - - - - - - - - - - -"
+bass = "1 - - - - - - - . . . . . . . ."
+kick = "X . . . . . . . . . . . . . . ."
+crash = "X . . . . . . . . . . . . . . ."
+lead = "8:v46 - - - - - - - - - - - . . . ."
+harm = "5 - - - - - - - - - - - . . . ."

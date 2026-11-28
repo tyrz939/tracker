@@ -1,0 +1,155 @@
+# Demo 3. "Part two": the groove a 90s demo drops into after the opening effects. E dorian at
+# 112 a minute, in seventh chords throughout (Em7, A7, Gmaj7, F#m7, Bm7).
+# A fingered FM bass plays around the kick, an electric piano comps off the beat, a two-saw
+# lead slides into its long notes. The middle section halves the drums and hands the tune to a
+# glass bell, which plays the Kindle motif over G major seven (where its last note is the
+# root); the lead swells back in over the turnaround.
+name = "demo-03-part-two"
+mood = "Demo: a 90s part-two groove. Seventh chords, an FM bass around the kick, electric-piano comping, a gliding saw lead, a bell in the middle"
+scenes = ["editor", "base"]
+gap_s = [40.0, 120.0]
+key = "E"
+mode = "dorian"
+step_ticks = 8
+bar = 16
+gain = 1.5
+humanize_ms = 3.0
+forms = ["I A B A2 O"]
+
+[fx]
+reverb_s = 2.8
+echo_steps = 3.0
+echo_feedback = 0.38
+echo_tone = 3200.0
+
+[[tracks]]
+name = "bass"
+inst = "dx_bass"
+kind = "bass"
+octave = 2
+vel = 0.6
+gate = 0.8
+
+[[tracks]]
+name = "ep"
+inst = "dx_epiano"
+kind = "chord"
+octave = 4
+vel = 0.3
+pan = -0.26
+voices = 4
+gate = 0.9
+
+[[tracks]]
+name = "pad"
+inst = "va_juno_pad"
+kind = "chord"
+octave = 4
+vel = 0.26
+pan = 0.2
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "lead"
+inst = "va_saw_lead"
+kind = "melody"
+octave = 4
+vel = 0.74
+pan = 0.05
+gate = 0.96
+
+[[tracks]]
+name = "bell"
+inst = "dx_glass"
+kind = "melody"
+octave = 5
+vel = 0.66
+pan = 0.3
+gate = 1.0
+
+[[tracks]]
+name = "kick"
+inst = "kit_kick"
+kind = "drum"
+vel = 0.7
+gate = 0.6
+
+[[tracks]]
+name = "snare"
+inst = "kit_snare"
+kind = "drum"
+vel = 0.5
+pan = -0.08
+gate = 0.6
+
+[[tracks]]
+name = "hat"
+inst = "kit_hat"
+kind = "drum"
+vel = 0.4
+pan = 0.24
+gate = 0.5
+
+# I. The groove.
+[sections.I]
+bars = 4
+chords = "17 47 17 47"
+[sections.I.play]
+bass = "{ 1 . . 1 . . 8 . . 7 8 . 1 . 5 7 | 1 . . 1 . . 8 . . 10 8 . 7 . 5 . }*2"
+ep = "{ x . . . . . x . . x . . . . . . | . . x . . . x . . x . . . . x . }*2"
+kick = "{ X . . . . . x . . . X . . . . . | X . . . . . x . . . X . . x . . }*2"
+snare = "{ . . . . X . . o . . . . X . . o | . . . . X . . o . o . . X . o . }*2"
+hat = "{ x . x x x . x x x . x x x . x x }*4"
+
+# A. The lead's tune: a pickup into a held note, twice, then down through G and F sharp minor.
+[sections.A]
+bars = 8
+chords = "17 47 17 47 37 27 57 57"
+[sections.A.play]
+bass = "{ 1 . . 1 . . 8 . . 7 8 . 1 . 5 7 | 1 . . 1 . . 8 . . 10 8 . 7 . 5 . }*4"
+ep = "{ x . . . . . x . . x . . . . . . | . . x . . . x . . x . . . . x . }*4"
+pad = "{ o - - - - - - - - - - - - - - - }*8"
+kick = "{ X . . . . . x . . . X . . . . . | X . . . . . x . . . X . . x . . }*4"
+snare = "{ . . . . X . . o . . . . X . . o | . . . . X . . o . o . . X . o . }*4"
+hat = "{ x . x x x . x x x . x x x . x x }*8"
+lead = ". . . . 5 - 7 8:p - - - - 10 - 9 - | 8:p - - - - - 6 - 7 - 8 - . . . . | . . . . 5 - 7 8:p - - - - 10 - 12 - | 11:p - - - - - 10 - 9 - 8 - 6 - . . | 7 - - - 9 - 10:p - - - 14 - - - 12 - | 11:p - - - 9 - 8 - - - 6 - 8 - 9 - | 9:p - - - - - 7 - 5 - - - 7 - 9 - | 12:p10:v46 - - - - - - - - - - - . . . ."
+
+# B. Half time. The bell has the tune, and the tune is the motif.
+[sections.B]
+bars = 8
+chords = "37 77 27 57 37 77 47 5M7"
+[sections.B.play]
+bass = "{ 1 - - - . . 8 . . . 1 . 5 . 7 . }*8"
+ep = "{ x - - - - - - - . . x . . . . . }*8"
+pad = "{ x - - - - - - - - - - - - - - - }*8"
+kick = "{ X . . . . . . . . . X . . . . . }*8"
+snare = "{ . . . . . . . . X . . . . . . . }*7 | . . . . . . . . X . . o X . X X"
+hat = "{ x . . . x . . . x . . . x . x . }*8"
+bell = "5, - - 1 - - 2 - - 5 - - - - 3 - | 2 - - - - - - - . . . . . . . . | 5, - - 1 - - 2 - - 4 - - - - 2 - | 2 - - - 7, - - - 5, - - - . . . . | 5, - - 1 - - 2 - - 5 - - - - 7 - | 7 - - - - - 6 - 4 - - - . . . . | 3 - - 2 - - 1 - - 2 - - 3 - 4 - | 5, - - - #7, - - - 2 - - - 5 - - -"
+lead = "{ . . . . . . . . . . . . . . . . }*6 | 8:s8 - - - - - - - 11:p20 - - - - - - - | 12:p20:v46 - - - - - - - - - - - . . . ."
+
+# A2. The tune again, the bell filling its gaps.
+[sections.A2]
+bars = 8
+chords = "17 47 17 47 37 27 57 57"
+[sections.A2.play]
+bass = "{ 1 . . 1 . . 8 . . 7 8 . 1 . 5 7 | 1 . . 1 . . 8 . . 10 8 . 7 . 5 . }*4"
+ep = "{ x . . . . . x . . x . . . . . . | . . x . . . x . . x . . . . x . }*4"
+pad = "{ x - - - - - - - - - - - - - - - }*8"
+kick = "{ X . . . . . x . . . X . . . . . | X . . . . . x . . . X . . x . . }*4"
+snare = "{ . . . . X . . o . . . . X . . o | . . . . X . . o . o . . X . o . }*3 | . . . . X . . o . . . . X . . o | . . . . X . . o . o . . X . X X"
+hat = "{ x . x x x . x x x . x x x . x x }*8"
+lead = ". . . . 5 - 7 8:p - - - - 10 - 9 - | 8:p - - - - - 6 - 7 - 8 - . . . . | . . . . 5 - 7 8:p - - - - 10 - 12 - | 11:p - - - - - 10 - 9 - 8 - 6 - . . | 7 - - - 9 - 10:p - - - 14 - - - 12 - | 11:p - - - 9 - 8 - - - 6 - 8 - 9 - | 9:p - - - - - 7 - 5 - - - 7 - 9 - | 12:p10:v46 - - - - - - - - - - - . . . ."
+bell = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . 3 - 1 - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . 5 - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . 5 - 8 -"
+
+# O. E minor seven, held, and the motif to close.
+[sections.O]
+bars = 2
+chords = "17 17"
+[sections.O.play]
+bass = "1 - - - - - - - - - - - - - - - | - - - - - - - - . . . . . . . ."
+ep = "x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+pad = "x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+kick = "X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+bell = "5, - - 1 - - 2 - - 5 - - - - 3 - | - - - - - - - - . . . . . . . ."

@@ -46,7 +46,18 @@ const MUSIC_SONGS: &[&str] = &[
 
 // The sketchbook: the `dx` and `va` voices and the pieces written for them.
 const SKETCH_INST: &str = include_str!("../data/sketch/instruments.toml");
-const SKETCH_SONGS: &[&str] = &[];
+const SKETCH_SONGS: &[&str] = &[
+    include_str!("../data/sketch/space-01-orbit-sunrise.toml"),
+    include_str!("../data/sketch/space-02-lonely-relay.toml"),
+    include_str!("../data/sketch/space-03-reentry.toml"),
+    include_str!("../data/sketch/dwarf-01-forge-work-song.toml"),
+    include_str!("../data/sketch/dwarf-02-mountain-hearth.toml"),
+    include_str!("../data/sketch/demo-01-cracktro.toml"),
+    include_str!("../data/sketch/demo-02-chip-arpeggio.toml"),
+    include_str!("../data/sketch/demo-03-part-two.toml"),
+    include_str!("../data/sketch/synth-01-night-shift-ballad.toml"),
+    include_str!("../data/sketch/synth-02-launch-anthem.toml"),
+];
 
 #[derive(serde::Deserialize)]
 struct InstrumentFile {
@@ -353,7 +364,9 @@ mod tests {
         let lib = library();
         let errs = check(&lib);
         assert!(errs.is_empty(), "{errs:?}");
-        assert_eq!(lib.songs.len(), 22);
+        assert_eq!(lib.songs.len(), 32);
+        assert!(lib.songs.iter().any(|s| s.name == "space-01-orbit-sunrise"));
+        assert!(lib.songs.iter().any(|s| s.name == "synth-02-launch-anthem"));
         assert!(lib.songs.iter().any(|s| s.name == "jane-1"));
         assert!(lib.songs.iter().any(|s| s.name == "hearthlight"));
         assert!(lib.songs.iter().any(|s| s.name == "night-side"));

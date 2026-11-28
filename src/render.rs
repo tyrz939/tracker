@@ -114,6 +114,23 @@ pub fn lufs(x: &[f32]) -> f64 {
     loud(mean(&kept))
 }
 
+/// The loudness of each of `n` equal stretches of interleaved stereo, ungated: the shape of a
+/// piece, quiet to loud and back.
+pub fn arc(x: &[f32], n: usize) -> Vec<f64> {
+    let frames = x.len() / 2;
+    (0..n)
+        .map(|k| {
+            let (a, b) = (frames * k / n, frames * (k + 1) / n);
+            let ms = x[2 * a..2 * b]
+                .iter()
+                .map(|v| f64::from(*v).powi(2))
+                .sum::<f64>()
+                / (b - a).max(1) as f64;
+            10.0 * ms.max(1e-12).log10()
+        })
+        .collect()
+}
+
 /// An in-place radix-2 FFT (the length a power of two).
 pub fn fft(re: &mut [f64], im: &mut [f64]) {
     let n = re.len();
@@ -174,7 +191,7 @@ pub fn stats(x: &[f32]) -> Stats {
     let mut peak = 0.0f64;
     let mut dc = [0.0f64; 2];
     let (mut mid, mut side) = (0.0f64, 0.0f64);
-    for f in x.chunks_exact(2) {
+    for f in x.as_chunks::<2>().0 {
         let (l, r) = (f64::from(f[0]), f64::from(f[1]));
         peak = peak.max(l.abs()).max(r.abs());
         dc[0] += l;
@@ -184,9 +201,14 @@ pub fn stats(x: &[f32]) -> Stats {
     }
     // The top of the spectrum, over the whole file in windows of 8192.
     let (mut top, mut all) = (0.0f64, 0.0f64);
-    let mono: Vec<f32> = x.chunks_exact(2).map(|f| 0.5 * (f[0] + f[1])).collect();
+    let mono: Vec<f32> = x
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|f| 0.5 * (f[0] + f[1]))
+        .collect();
     let cut = 16_000 * 8192 / RATE as usize;
-    for w in mono.chunks_exact(8192) {
+    for w in mono.as_chunks::<8192>().0 {
         let p = spectrum(w);
         top += p[cut..].iter().sum::<f64>();
         all += p.iter().sum::<f64>();
@@ -469,6 +491,8 @@ pub fn main(mut args: Vec<String>) -> Result<(), String> {
                 held * 100.0,
                 gain,
             );
+            let shape: Vec<String> = arc(&written, 12).iter().map(|d| format!("{d:.0}")).collect();
+            println!("    twelfths, dB RMS: {}", shape.join(" "));
             Ok(())
         }
         Some("alias") => {
@@ -490,6 +514,46 @@ pub fn main(mut args: Vec<String>) -> Result<(), String> {
                     .map(|m| format!("{:8.1}", fold_db(i, *m)))
                     .collect();
                 println!("{:<20} {}", i.name, row.join(" "));
+            }
+            Ok(())
+        }
+        Some("stems") => {
+            // Each track alone, as the whole song has it: a mixer's meters on paper.
+            if !errs.is_empty() {
+                return Err(errs.join("
+"));
+            }
+            let seed = value(&mut args, "--seed")?.unwrap_or(1.0) as u32;
+            let [_, name] = &args[..] else {
+                return Err("stems SONG [--seed N] [--live]".into());
+            };
+            let song = lib
+                .songs
+                .iter()
+                .position(|s| &s.name == name)
+                .ok_or_else(|| format!("no song {name} (try `list`)"))?;
+            let all = stats(&play_once(&lib, song, seed));
+            println!(
+                "{:<12} {:7.1} LUFS  peak {:6.1} dBFS  {:5.1} s",
+                "(all)", all.lufs, all.peak_db, all.seconds
+            );
+            for t in 0..lib.songs[song].tracks.len() {
+                let mut solo = lib.clone();
+                for (k, track) in solo.songs[song].tracks.iter_mut().enumerate() {
+                    if k != t {
+                        track.vel = 0.0;
+                    }
+                }
+                let s = stats(&play_once(&solo, song, seed));
+                println!(
+                    "{:<12} {:7.1} LUFS  peak {:6.1} dBFS  side {:6.1} dB  over16k {:6.1} dB  ({})",
+                    lib.songs[song].tracks[t].name,
+                    s.lufs,
+                    s.peak_db,
+                    s.side_db,
+                    s.top_db,
+                    lib.songs[song].tracks[t].inst
+                );
             }
             Ok(())
         }
@@ -531,7 +595,7 @@ pub fn main(mut args: Vec<String>) -> Result<(), String> {
             }
             Ok(())
         }
-        _ => Err("list | check | render SONG OUT.wav | alias [INSTRUMENT ...] | levels [INSTRUMENT ...]   (--live: the sketchbook from the source tree)".into()),
+        _ => Err("list | check | render SONG OUT.wav | stems SONG | alias [INSTRUMENT ...] | levels [INSTRUMENT ...]   (--live: the sketchbook from the source tree)".into()),
     }
 }
 
@@ -554,6 +618,31 @@ mod tests {
         assert!(s.dc[0].abs() < 1e-3);
         assert!(s.top_db < -80.0, "{}", s.top_db);
         assert!(s.side_db < -100.0);
+    }
+
+    #[test]
+    fn a_sketch_plays_through_bounded_and_ends() {
+        let lib = engine::library();
+        let song = lib
+            .songs
+            .iter()
+            .position(|s| s.name == "demo-02-chip-arpeggio")
+            .expect("the sketchbook is built in");
+        let mut x = play_once(&lib, song, 1);
+        assert!(x.iter().all(|v| v.is_finite()));
+        let s = stats(&x);
+        // Twenty-eight bars at 2.13 s and a short tail.
+        assert!((55.0..75.0).contains(&s.seconds), "{}", s.seconds);
+        assert!(
+            s.peak_db <= db(f64::from(engine::CEILING)) + 0.01,
+            "{}",
+            s.peak_db
+        );
+        assert!(s.dc[0].abs() < 1e-3 && s.dc[1].abs() < 1e-3);
+        let gain = level(&mut x, -15.0, -1.5);
+        let s = stats(&x);
+        assert!(s.peak_db <= -1.49, "{} after {gain}", s.peak_db);
+        assert!(s.lufs <= -14.9 && s.lufs > -24.0, "{}", s.lufs);
     }
 
     #[test]

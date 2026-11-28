@@ -407,13 +407,13 @@ impl Voice {
             }
             if let Some(fx) = &self.fx {
                 // The effect column bends the pitch: a glide in, an arpeggio's steps, a vibrato.
-                if self.t % 8 == 0 {
+                if self.t.is_multiple_of(8) {
                     let mut semis = 0.0;
                     if self.t < fx.glide_len {
                         semis += fx.glide * (1.0 - self.t as f32 / fx.glide_len as f32);
                     }
-                    if fx.arp_len > 0 {
-                        semis += fx.arp[((self.t / fx.arp_len) % 3) as usize];
+                    if let Some(note) = self.t.checked_div(fx.arp_len) {
+                        semis += fx.arp[(note % 3) as usize];
                     }
                     if fx.vib_depth > 0.0 {
                         self.fx_vib += fx.vib_rate * 8.0 * inv_sr;
@@ -583,7 +583,7 @@ impl Voice {
                         0.5
                     };
                     if va.wave == Wave::Sync {
-                        if self.t % 16 == 0 {
+                        if self.t.is_multiple_of(16) {
                             *lfo += va.sync_lfo[0] * 16.0 * inv_sr;
                             wrap(lfo);
                             let semis = *rest + *sweep + va.sync_lfo[1] * sin_cycles(*lfo);

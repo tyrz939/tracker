@@ -505,10 +505,10 @@ pub fn check(lib: &Library) -> Vec<String> {
                 i.name
             ));
         }
-        if i.voice == VoiceKind::Dx {
-            if let Err(e) = crate::dx::check(&i.ops) {
-                errs.push(format!("instrument {}: {e}", i.name));
-            }
+        if i.voice == VoiceKind::Dx
+            && let Err(e) = crate::dx::check(&i.ops)
+        {
+            errs.push(format!("instrument {}: {e}", i.name));
         }
         if i.voice == VoiceKind::Bell && i.modes.is_empty() {
             errs.push(format!("instrument {}: a bell needs modes", i.name));
