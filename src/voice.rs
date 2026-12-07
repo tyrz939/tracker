@@ -119,6 +119,12 @@ enum Osc {
 pub struct Voice {
     /// Which instrument (its index in the engine's list).
     pub inst: usize,
+    /// Which track spawned this voice (for per-channel VU metering).
+    pub track: u16,
+    /// Optional MIDI note tag (used by live keyboard audition for note-off).
+    pub midi: i32,
+    /// Whether this voice has already been stolen and is fading out.
+    stolen: bool,
     /// When it started, so a newer note can steal the oldest.
     pub born: u64,
     /// Samples to wait before it starts.
@@ -294,6 +300,9 @@ impl Voice {
             .map_or(0.0, |f| crate::dsp::fall_coef(f.env_ms, sr));
         Voice {
             inst,
+            track: 0,
+            midi: 0,
+            stolen: false,
             born,
             delay,
             gate,
@@ -335,6 +344,22 @@ impl Voice {
         self
     }
 
+    /// Tags the voice with its track index for per-channel metering.
+    pub fn with_track(mut self, track: u16) -> Voice {
+        self.track = track;
+        self
+    }
+
+    /// Tags the voice with its MIDI pitch (for live note-off lookup).
+    pub fn with_midi(mut self, midi: i32) -> Voice {
+        self.midi = midi;
+        self
+    }
+
+    pub fn is_stolen(&self) -> bool {
+        self.stolen
+    }
+
     /// Lets the note go now.
     pub fn release(&mut self) {
         if self.delay > 0 {
@@ -356,6 +381,7 @@ impl Voice {
 
     /// Fades out in a few milliseconds (a voice taken for a newer note).
     pub fn steal(&mut self, sr: f32) {
+        self.stolen = true;
         self.gate = None;
         self.env.release_in(8.0, sr);
     }
@@ -369,10 +395,12 @@ impl Voice {
     }
 
     /// Adds the voice into the dry bus and the reverb, echo and chorus sends.
-    pub fn render(&mut self, prep: &Prepared, sr: f32, outs: [&mut [f32]; 8]) {
+    /// Returns the peak stereo amplitude contributed during this block.
+    pub fn render(&mut self, prep: &Prepared, sr: f32, outs: [&mut [f32]; 8]) -> f32 {
         let i = &prep.inst;
         let [ol, or, sl, sr_, el, er, cl, cr] = outs;
         let n = ol.len();
+        let mut peak = 0.0f32;
         let pwm_rate = i.pwm[0] / sr;
         let trem_rate = i.trem[0] / sr;
         let vib_rate = i.vibrato[0] / sr;
@@ -607,7 +635,7 @@ impl Voice {
                 }
             };
             if let Some((f, kind)) = &mut self.filter {
-                if self.t % 16 == 0 {
+                if self.t.is_multiple_of(16) {
                     let fi = i.filter.unwrap_or_default();
                     let mut c = self.cutoff * 2f32.powf(fi.env * self.fenv);
                     if lfo[1] > 0.0 {
@@ -647,6 +675,7 @@ impl Voice {
             } else {
                 (l * g * self.gl, r * g * self.gr)
             };
+            peak = peak.max(vl.abs()).max(vr.abs());
             ol[k] += vl;
             or[k] += vr;
             sl[k] += vl * self.send;
@@ -661,6 +690,7 @@ impl Voice {
             }
             self.t += 1;
         }
+        peak
     }
 }
 

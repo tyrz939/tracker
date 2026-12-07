@@ -8,6 +8,40 @@ use crate::model::{Mode, Song, SongFx, TrackKind};
 use crate::pattern::{self, Chord, Fx, Step};
 use crate::voice::{Prepared, Voice, VoiceFx};
 
+/// How playback handles the end of a section or song.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LoopMode {
+    /// Follow the song file's `looped` flag.
+    #[default]
+    SongDefault,
+    /// Always loop the full song.
+    LoopSong,
+    /// Loop the current section indefinitely (ideal for composing/mixing).
+    LoopSection,
+    /// Play through once and ring out.
+    PlayOnce,
+}
+
+impl LoopMode {
+    pub fn label(self) -> &'static str {
+        match self {
+            LoopMode::SongDefault => "AUTO",
+            LoopMode::LoopSong => "SONG",
+            LoopMode::LoopSection => "SECT",
+            LoopMode::PlayOnce => "ONCE",
+        }
+    }
+
+    pub fn next(self) -> LoopMode {
+        match self {
+            LoopMode::SongDefault => LoopMode::LoopSong,
+            LoopMode::LoopSong => LoopMode::LoopSection,
+            LoopMode::LoopSection => LoopMode::PlayOnce,
+            LoopMode::PlayOnce => LoopMode::SongDefault,
+        }
+    }
+}
+
 /// A track ready to play.
 #[derive(Clone, Debug)]
 pub struct TrackData {
@@ -168,6 +202,19 @@ impl SongData {
             forms,
         }
     }
+
+    /// Estimated musical BPM (assuming 4 steps per beat for 12/16-step bars, 2 for 8-step bars,
+    /// 3 for 6/9/12-step waltz bars, etc.).
+    pub fn bpm(&self) -> f32 {
+        let spb = match self.bar {
+            16 | 32 => 4.0,
+            12 => 3.0,
+            8 => 2.0,
+            6 => 2.0,
+            _ => 4.0,
+        };
+        3600.0 / (self.step_ticks.max(1) as f32 * spb)
+    }
 }
 
 /// A note the sequencer played: what the tests check the key against.
@@ -198,9 +245,15 @@ pub struct Player {
     choice: Vec<Vec<usize>>,
     /// Per track: which instrument.
     inst: Vec<usize>,
+    base_step_len: u64,
     step_len: u64,
+    tempo_scale: f32,
+    transpose: i32,
+    loop_mode: LoopMode,
+    pub paused: bool,
     next_at: u64,
     started: u64,
+    elapsed_samples: u64,
     pub gain: f32,
     target: f32,
     fade_step: f32,
@@ -208,6 +261,11 @@ pub struct Player {
     /// Per track: the last note it played, for a portamento to glide from.
     last_midi: Vec<Option<i32>>,
     drift_wait: Vec<u32>,
+    /// Live mixer controls per track.
+    pub muted: Vec<bool>,
+    pub solo: Vec<bool>,
+    pub track_peaks: Vec<f32>,
+    pub track_flash: Vec<f32>,
     pub ended: bool,
     rng: Rng,
     born: u64,
@@ -222,9 +280,17 @@ impl Player {
         let inst = data
             .tracks
             .iter()
-            .map(|t| t.insts[pick.range(0, t.insts.len() as u32 - 1) as usize])
+            .map(|t| {
+                if t.insts.is_empty() {
+                    0
+                } else {
+                    t.insts[pick.range(0, t.insts.len() as u32 - 1) as usize]
+                }
+            })
             .collect();
         let tick = (sr / 60.0).round() as u64;
+        let base_step_len = (tick * u64::from(data.step_ticks.max(1))).max(64);
+        let ntr = data.tracks.len();
         let mut p = Player {
             song,
             seed,
@@ -237,15 +303,25 @@ impl Player {
             show_step: 0,
             choice: Vec::new(),
             inst,
-            step_len: tick * u64::from(data.step_ticks),
+            base_step_len,
+            step_len: base_step_len,
+            tempo_scale: 1.0,
+            transpose: 0,
+            loop_mode: LoopMode::SongDefault,
+            paused: false,
             next_at: now,
             started: now,
+            elapsed_samples: 0,
             gain: 1.0,
             target: 1.0,
             fade_step: 0.0,
             voices: Vec::with_capacity(64),
-            last_midi: vec![None; data.tracks.len()],
-            drift_wait: vec![0; data.tracks.len()],
+            last_midi: vec![None; ntr],
+            drift_wait: vec![0; ntr],
+            muted: vec![false; ntr],
+            solo: vec![false; ntr],
+            track_peaks: vec![0.0; ntr],
+            track_flash: vec![0.0; ntr],
             ended: false,
             rng: pick,
             born: 0,
@@ -261,7 +337,11 @@ impl Player {
         let mut r = Rng::new(
             self.seed ^ crate::model::hash_name(&data.name) ^ self.loop_n.wrapping_mul(0x2545_f491),
         );
-        self.form = r.range(0, data.forms.len() as u32 - 1) as usize;
+        self.form = if data.forms.is_empty() {
+            0
+        } else {
+            r.range(0, data.forms.len() as u32 - 1) as usize
+        };
         self.choice = data
             .sections
             .iter()
@@ -279,6 +359,151 @@ impl Player {
             })
             .collect();
         self.rng = r;
+    }
+
+    pub fn set_tempo_scale(&mut self, scale: f32) {
+        self.tempo_scale = scale.clamp(0.5, 2.0);
+        self.step_len = ((self.base_step_len as f32 / self.tempo_scale).round() as u64).max(64);
+    }
+
+    pub fn set_transpose(&mut self, semis: i32) {
+        self.transpose = semis.clamp(-12, 12);
+    }
+
+    pub fn set_loop_mode(&mut self, mode: LoopMode) {
+        self.loop_mode = mode;
+    }
+
+    pub fn set_paused(&mut self, paused: bool, now: u64, sr: f32) {
+        if self.paused == paused {
+            return;
+        }
+        self.paused = paused;
+        if paused {
+            for v in &mut self.voices {
+                v.steal(sr);
+            }
+        } else {
+            self.next_at = now;
+        }
+    }
+
+    pub fn seek(&mut self, data: &SongData, form_pos: usize, step: u32, now: u64, sr: f32) {
+        let Some(form) = data.forms.get(self.form) else {
+            return;
+        };
+        if form.is_empty() {
+            return;
+        }
+        let fpos = form_pos.min(form.len() - 1);
+        let sec_ix = form[fpos];
+        let max_steps = data
+            .sections
+            .get(sec_ix)
+            .map(|s| (s.bars * data.bar.max(1)).max(1))
+            .unwrap_or(1);
+        let st = step.min(max_steps - 1);
+        for v in &mut self.voices {
+            v.steal(sr);
+        }
+        self.form_pos = fpos;
+        self.step_in_sec = st;
+        self.show_form = self.form;
+        self.show_pos = fpos;
+        self.show_step = st;
+        self.next_at = now;
+        self.ended = false;
+        self.paused = false;
+        self.last_midi.fill(None);
+    }
+
+    /// Re-synchronizes state after live editing of `SongData` (bars, tracks, tempo, instruments).
+    pub fn sync_song(&mut self, data: &SongData, sr: f32) {
+        let tick = (sr / 60.0).round() as u64;
+        self.base_step_len = (tick * u64::from(data.step_ticks.max(1))).max(64);
+        self.step_len = ((self.base_step_len as f32 / self.tempo_scale).round() as u64).max(64);
+        let ntr = data.tracks.len();
+        self.inst.resize(ntr, 0);
+        for (ti, t) in data.tracks.iter().enumerate() {
+            if !t.insts.is_empty() && !t.insts.contains(&self.inst[ti]) {
+                self.inst[ti] = t.insts[0];
+            }
+        }
+        self.last_midi.resize(ntr, None);
+        self.drift_wait.resize(ntr, 0);
+        self.muted.resize(ntr, false);
+        self.solo.resize(ntr, false);
+        self.track_peaks.resize(ntr, 0.0);
+        self.track_flash.resize(ntr, 0.0);
+        if data.forms.is_empty() {
+            self.form = 0;
+            self.form_pos = 0;
+        } else {
+            self.form = self.form.min(data.forms.len() - 1);
+            let flen = data.forms[self.form].len();
+            if flen > 0 {
+                self.form_pos = self.form_pos.min(flen - 1);
+            } else {
+                self.form_pos = 0;
+            }
+        }
+        self.choice.resize(data.sections.len(), Vec::new());
+        for (si, s) in data.sections.iter().enumerate() {
+            self.choice[si].resize(ntr, 0);
+            for (ti, alts) in s.pats.iter().enumerate() {
+                if !alts.is_empty() {
+                    self.choice[si][ti] = self.choice[si][ti].min(alts.len() - 1);
+                } else {
+                    self.choice[si][ti] = 0;
+                }
+            }
+        }
+        if let Some(&sec_ix) = data
+            .forms
+            .get(self.form)
+            .and_then(|f| f.get(self.form_pos))
+            && let Some(sec) = data.sections.get(sec_ix)
+        {
+            let max_s = (sec.bars * data.bar.max(1)).max(1);
+            if self.step_in_sec >= max_s {
+                self.step_in_sec = 0;
+            }
+            if self.show_step >= max_s {
+                self.show_step = 0;
+            }
+        }
+    }
+
+    pub fn set_track_mute(&mut self, track: usize, muted: bool, sr: f32) {
+        if let Some(m) = self.muted.get_mut(track) {
+            *m = muted;
+            if muted {
+                for v in &mut self.voices {
+                    if v.track as usize == track {
+                        v.steal(sr);
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn set_track_solo(&mut self, track: usize, solo: bool) {
+        if let Some(s) = self.solo.get_mut(track) {
+            *s = solo;
+        }
+    }
+
+    pub fn clear_mute_solo(&mut self) {
+        self.muted.fill(false);
+        self.solo.fill(false);
+    }
+
+    pub fn track_audible(&self, track: usize) -> bool {
+        if self.muted.get(track).copied().unwrap_or(false) {
+            return false;
+        }
+        let any_solo = self.solo.iter().any(|&s| s);
+        !any_solo || self.solo.get(track).copied().unwrap_or(false)
     }
 
     /// Fades toward `target` over `ms`.
@@ -310,22 +535,45 @@ impl Player {
         out: [&mut [f32]; 8],
     ) {
         let n = out[0].len();
-        while !self.ended && self.next_at < now + n as u64 {
-            let off = self.next_at.saturating_sub(now) as u32;
-            self.step(data, insts, off, sr);
-            self.next_at += self.step_len;
+        let dt_s = n as f32 / sr.max(1.0);
+        // Smooth time-constant decay for per-track meters (~140ms fall) & trigger flashes (~180ms).
+        let peak_decay = (-dt_s / 0.14).exp();
+        let flash_decay = (-dt_s / 0.18).exp();
+        for p in &mut self.track_peaks {
+            *p *= peak_decay;
+        }
+        for f in &mut self.track_flash {
+            *f *= flash_decay;
+        }
+
+        if !self.paused {
+            while !self.ended && self.next_at < now + n as u64 {
+                let off = self.next_at.saturating_sub(now) as u32;
+                self.step(data, insts, off, sr);
+                self.next_at += self.step_len;
+            }
+            if !self.ended {
+                self.elapsed_samples += n as u64;
+            }
         }
         for b in &mut self.buf {
             b.clear();
             b.resize(n, 0.0);
         }
         let [bl, br, bsl, bsr, bel, ber, bcl, bcr] = &mut self.buf;
+        let g0 = data.gain;
         for v in &mut self.voices {
-            v.render(&insts[v.inst], sr, [bl, br, bsl, bsr, bel, ber, bcl, bcr]);
+            if v.inst >= insts.len() {
+                continue;
+            }
+            let pk = v.render(&insts[v.inst], sr, [bl, br, bsl, bsr, bel, ber, bcl, bcr]);
+            let ti = v.track as usize;
+            if let Some(tp) = self.track_peaks.get_mut(ti) {
+                *tp = tp.max(pk * g0 * self.gain);
+            }
         }
         self.voices.retain(|v| !v.done());
         let [ol, or, sl, sr_, el, er, cl, cr] = out;
-        let g0 = data.gain;
         for k in 0..n {
             if self.gain < self.target {
                 self.gain = (self.gain + self.fade_step).min(self.target);
@@ -345,28 +593,60 @@ impl Player {
     }
 
     fn step(&mut self, data: &SongData, insts: &[Prepared], off: u32, sr: f32) {
+        let Some(form) = data.forms.get(self.form) else {
+            self.ended = true;
+            return;
+        };
+        if form.is_empty() {
+            self.ended = true;
+            return;
+        }
+        self.form_pos = self.form_pos.min(form.len() - 1);
         self.show_form = self.form;
         self.show_pos = self.form_pos;
         self.show_step = self.step_in_sec;
-        let sec_ix = data.forms[self.form][self.form_pos];
-        let sec = &data.sections[sec_ix];
+        let sec_ix = form[self.form_pos];
+        let Some(sec) = data.sections.get(sec_ix) else {
+            self.ended = true;
+            return;
+        };
         let s = self.step_in_sec;
-        let bar = data.bar;
-        let chord = sec.chords[((s / bar) * 2 + (s % bar) * 2 / bar) as usize];
+        let bar = data.bar.max(1);
+        let chord_ix = ((s / bar) * 2 + (s % bar) * 2 / bar) as usize;
+        let Some(&chord) = sec.chords.get(chord_ix).or_else(|| sec.chords.first()) else {
+            self.advance(data, sec.bars, bar);
+            return;
+        };
         let hum = (data.humanize_ms * 0.001 * sr) as u32;
         for (ti, track) in data.tracks.iter().enumerate() {
+            if ti >= self.drift_wait.len() {
+                continue;
+            }
             self.drift_wait[ti] = self.drift_wait[ti].saturating_sub(1);
-            let alts = &sec.pats[ti];
+            if !self.track_audible(ti) {
+                continue;
+            }
+            let Some(alts) = sec.pats.get(ti) else {
+                continue;
+            };
             if alts.is_empty() {
                 continue;
             }
-            let alt = self.choice[sec_ix][ti].min(alts.len() - 1);
+            let alt = self
+                .choice
+                .get(sec_ix)
+                .and_then(|c| c.get(ti))
+                .copied()
+                .unwrap_or(0)
+                .min(alts.len() - 1);
             let pat = &alts[alt];
             let Some(&tok) = pat.get(s as usize) else {
                 continue;
             };
-            let fx = sec.fx[ti]
-                .get(alt)
+            let fx = sec
+                .fx
+                .get(ti)
+                .and_then(|a| a.get(alt))
                 .and_then(|f| f.get(s as usize))
                 .copied()
                 .filter(Fx::any);
@@ -375,7 +655,12 @@ impl Player {
                 .iter()
                 .take_while(|t| matches!(t, Step::Hold))
                 .count() as u32;
-            let base = 12 * (track.octave + 1) + data.tonic;
+            let xpose = if track.kind == TrackKind::Drum {
+                0
+            } else {
+                self.transpose
+            };
+            let base = 12 * (track.octave + 1) + data.tonic + xpose;
             let (notes, vel, chromatic): (Vec<i32>, f32, bool) = match (tok, track.kind) {
                 (Step::Rest | Step::Hold, _) => continue,
                 (Step::Note { maybe: true, .. } | Step::Hit { maybe: true, .. }, _)
@@ -428,6 +713,9 @@ impl Player {
                     let gate = ((l as f32 - 1.0 + track.gate) * self.step_len as f32) as u32;
                     let v = track.vel * vel * (0.75 + 0.25 * self.rng.f());
                     let h = self.rng.range(0, hum * 3);
+                    if let Some(fl) = self.track_flash.get_mut(ti) {
+                        *fl = 1.0;
+                    }
                     self.play(
                         insts,
                         ti as u16,
@@ -444,25 +732,21 @@ impl Player {
                     continue;
                 }
                 (Step::Hit { vel, .. }, _) => {
-                    // A drum is tuned like a timpano: to the song's tonic, the one nearest the
-                    // instrument's own pitch, so the low end never argues with the key.
-                    let hz = insts[self.inst[ti]].inst.hz;
-                    let own = (69.0 + 12.0 * (hz / 440.0).log2()).round() as i32;
-                    let up = (data.tonic - own).rem_euclid(12);
-                    let midi = if up <= 6 { own + up } else { own + up - 12 };
+                    let inst_idx = self.inst[ti].min(insts.len().saturating_sub(1));
+                    let hz = insts[inst_idx].inst.hz;
+                    let midi = crate::view::drum_midi(hz, data.tonic);
                     (vec![midi], vel, false)
                 }
             };
             let gate = ((holds as f32 + track.gate) * self.step_len as f32) as u32;
-            let strum = if insts[self.inst[ti]].inst.voice == crate::model::VoiceKind::Pluck
+            let inst_idx = self.inst[ti].min(insts.len().saturating_sub(1));
+            let strum = if insts[inst_idx].inst.voice == crate::model::VoiceKind::Pluck
                 && notes.len() > 1
             {
                 (0.016 * sr) as u32
             } else {
                 0
             };
-            // The effect column: an arpeggio's offsets by the key or the chord, a glide from
-            // the track's last note, and how often the note is struck.
             let vfx = fx.map(|f| {
                 let step = self.step_len as f32;
                 let mut v = VoiceFx::default();
@@ -484,12 +768,13 @@ impl Player {
                         }
                     };
                     v.arp = [0.0, up(f.arp[0]), up(f.arp[1])];
-                    v.arp_len = (self.step_len / u64::from(data.step_ticks)) as u32 * f.arp_ticks;
+                    v.arp_len =
+                        (self.step_len / u64::from(data.step_ticks.max(1))) as u32 * f.arp_ticks;
                 }
                 if f.porta > 0.0
-                    && let (Some(last), Some(&now)) = (self.last_midi[ti], notes.first())
+                    && let (Some(last), Some(&now_m)) = (self.last_midi[ti], notes.first())
                 {
-                    v.glide = (last - now) as f32;
+                    v.glide = (last - now_m) as f32;
                     v.glide_len = (f.porta * step) as u32;
                 }
                 if f.scoop != 0.0 {
@@ -508,18 +793,20 @@ impl Player {
             if let Some(&m) = notes.first() {
                 self.last_midi[ti] = Some(m);
             }
+            if let Some(fl) = self.track_flash.get_mut(ti) {
+                *fl = 1.0;
+            }
             for (j, &midi) in notes.iter().enumerate() {
                 let h = if hum > 0 { self.rng.range(0, hum) } else { 0 };
                 let v = track.vel * vel * (1.0 + 0.12 * (self.rng.f() - 0.5));
                 if strikes > 1 {
-                    // Struck several times a step, for as long as it is held.
-                    let every = self.step_len as u32 / strikes;
+                    let every = (self.step_len as u32 / strikes).max(1);
                     let each = (every as f32 * track.gate) as u32;
                     for k in 0..strikes * (holds + 1) {
                         self.play(
                             insts,
                             ti as u16,
-                            self.inst[ti],
+                            inst_idx,
                             midi,
                             v,
                             track.pan,
@@ -535,7 +822,7 @@ impl Player {
                 self.play(
                     insts,
                     ti as u16,
-                    self.inst[ti],
+                    inst_idx,
                     midi,
                     v,
                     track.pan,
@@ -547,13 +834,27 @@ impl Player {
                 );
             }
         }
+        self.advance(data, sec.bars, bar);
+    }
+
+    fn advance(&mut self, data: &SongData, bars: u32, bar: u32) {
         self.step_in_sec += 1;
-        if self.step_in_sec == sec.bars * bar {
+        if self.step_in_sec >= bars.max(1) * bar {
             self.step_in_sec = 0;
+            if self.loop_mode == LoopMode::LoopSection {
+                self.loop_n += 1;
+                return;
+            }
             self.form_pos += 1;
-            if self.form_pos == data.forms[self.form].len() {
+            if self.form_pos >= data.forms[self.form].len() {
                 self.form_pos = 0;
-                if data.looped {
+                let should_loop = match self.loop_mode {
+                    LoopMode::SongDefault => data.looped,
+                    LoopMode::LoopSong => true,
+                    LoopMode::PlayOnce => false,
+                    LoopMode::LoopSection => true,
+                };
+                if should_loop {
                     self.loop_n += 1;
                     self.pick(data);
                 } else {
@@ -586,9 +887,18 @@ impl Player {
                 at: self.next_at - self.started + u64::from(delay),
             });
         }
-        // Past 48 voices the oldest gives way (a fast fade, never a cut).
-        if self.voices.iter().filter(|v| v.level() > 0.0).count() >= 48
-            && let Some(old) = self.voices.iter_mut().min_by_key(|v| v.born)
+        // Past 48 active voices, steal the oldest non-stolen voice (a fast fade, never a cut).
+        if self
+            .voices
+            .iter()
+            .filter(|v| !v.is_stolen() && v.level() > 0.0)
+            .count()
+            >= 48
+            && let Some(old) = self
+                .voices
+                .iter_mut()
+                .filter(|v| !v.is_stolen())
+                .min_by_key(|v| v.born)
         {
             old.steal(sr);
         }
@@ -608,15 +918,17 @@ impl Player {
             sr,
             seed,
             song_s,
-        );
+        )
+        .with_track(track)
+        .with_midi(midi);
         self.voices.push(match fx {
             Some(fx) => voice.with_fx(fx),
             None => voice,
         });
     }
 
-    /// Where the playhead is, for the pattern grid.
-    pub fn snapshot(&self, data: &SongData) -> Snap {
+    /// Where the playhead is, for the pattern grid and mixer.
+    pub fn snapshot(&self, data: &SongData, sr: f32) -> Snap {
         let section = data
             .forms
             .get(self.show_form)
@@ -633,11 +945,20 @@ impl Player {
             choice: self.choice.clone(),
             inst: self.inst.clone(),
             voices: self.voices.len(),
+            paused: self.paused,
+            loop_mode: self.loop_mode,
+            tempo_scale: self.tempo_scale,
+            transpose: self.transpose,
+            elapsed_s: self.elapsed_samples as f32 / sr.max(1.0),
+            muted: self.muted.clone(),
+            solo: self.solo.clone(),
+            track_peaks: self.track_peaks.clone(),
+            track_flash: self.track_flash.clone(),
         }
     }
 }
 
-/// The playhead, copied out of the audio thread.
+/// The playhead and mixer telemetry, copied out of the audio thread.
 #[derive(Clone, Debug)]
 pub struct Snap {
     pub song: usize,
@@ -650,6 +971,15 @@ pub struct Snap {
     pub choice: Vec<Vec<usize>>,
     pub inst: Vec<usize>,
     pub voices: usize,
+    pub paused: bool,
+    pub loop_mode: LoopMode,
+    pub tempo_scale: f32,
+    pub transpose: i32,
+    pub elapsed_s: f32,
+    pub muted: Vec<bool>,
+    pub solo: Vec<bool>,
+    pub track_peaks: Vec<f32>,
+    pub track_flash: Vec<f32>,
 }
 
 /// A chord's notes near `base` (the track's octave): each tone in the octave window from a
