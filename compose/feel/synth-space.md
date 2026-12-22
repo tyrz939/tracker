@@ -31,5 +31,5 @@ lead = "5:s4 - - - 6:p6 - 8:v34 - | 7 - - - 5:f4 - - -"
 
 ## Exemplars
 - Lydian menu wonder: `data/music/1-hearthlight.toml` (compare against `orch2-06-hearthlight`)
-- Orbit stillness & drift: `data/music/4-terminator.toml`, `data/music/14-the-small-blue-window.toml`
+- Orbit stillness & drift: `data/music/4-terminator.toml`, `data/boot2/boot2-14-the-small-blue-window.toml`
 - `va` supersaw & sync lead: `data/sketch/space-01-orbit-sunrise.toml`, `data/sketch/synth-02-launch-anthem.toml`

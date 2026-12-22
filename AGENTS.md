@@ -8,7 +8,7 @@ recordings, articulations, divisi/runs, section buses, and Huddersfield concert-
 - **Zero new Cargo dependencies** without explicit user approval.
 - **Cargo lock workaround on this machine:** set `CARGO_HOME=C:\Users\kille\Documents\GitHub\tracker\target\ch`
   and run `cargo` with `--frozen --offline --release`.
-- **Legacy compatibility:** all 35 legacy songs (`jane-*`, `demo-1..4`, `data/music/*`, `data/sketch/*`)
+- **Legacy compatibility:** all 32 legacy songs (`jane-*`, `demo-1..4`, `data/music/*`, `data/sketch/*`)
   must remain byte-for-byte identical. Never alter existing RNG draw order or legacy DSP branches.
 - **Draft without touching `src/engine.rs`:** pass `--file path/to/draft.toml` to any analysis/render command.
   (`--live` reloads `data/sketch`, `data/orch`, and `data/orch2` from disk; `data/music` stays embedded.)
