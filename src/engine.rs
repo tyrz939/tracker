@@ -84,13 +84,8 @@ const ORCH2_SONGS: &[&str] = &[
     include_str!("../data/orch2/orch2-12-first-touchdown.toml"),
     include_str!("../data/orch2/orch2-13-solar-sail.toml"),
 ];
+// Instruments only: what the sampled bank plays where a recording is missing.
 const ORCH_INST: &str = include_str!("../data/orch/instruments.toml");
-const ORCH_SONGS: &[&str] = &[
-    include_str!("../data/orch/orch-01-the-long-road-home.toml"),
-    include_str!("../data/orch/orch-02-the-windward-vale.toml"),
-    include_str!("../data/orch/orch-03-the-high-bastion.toml"),
-    include_str!("../data/orch/orch-04-throne-of-the-drowned-king.toml"),
-];
 
 // The sketchbook: the `dx` and `va` voices and the pieces written for them.
 const SKETCH_INST: &str = include_str!("../data/sketch/instruments.toml");
@@ -212,8 +207,7 @@ pub fn library() -> Library {
         .collect();
     songs.extend(MUSIC_SONGS.iter().copied().map(music_song));
     let mut lib = Library { instruments, songs };
-    let orch: Vec<String> = ORCH_SONGS.iter().map(|s| s.to_string()).collect();
-    add_bank(&mut lib, ORCH_INST, &orch).expect("the orchestral bank");
+    add_bank(&mut lib, ORCH_INST, &[]).expect("the orchestral bank");
     let sketch: Vec<String> = SKETCH_SONGS.iter().map(|s| s.to_string()).collect();
     add_bank(&mut lib, SKETCH_INST, &sketch).expect("the sketchbook");
     let orch2: Vec<String> = ORCH2_SONGS.iter().map(|s| s.to_string()).collect();
@@ -296,7 +290,7 @@ pub fn library_live(dir: &Path) -> Result<Library, String> {
     let o2: InstrumentFile = toml::from_str(O2_INST).map_err(|e| e.to_string())?;
     lib.instruments
         .retain(|i| !o2.instrument.iter().any(|j| j.name == i.name));
-    let drop_songs = ORCH2_SONGS.len() + BOOT2_SONGS.len() + ORCH_SONGS.len() + SKETCH_SONGS.len();
+    let drop_songs = ORCH2_SONGS.len() + BOOT2_SONGS.len() + SKETCH_SONGS.len();
     lib.songs
         .truncate(lib.songs.len().saturating_sub(drop_songs));
     let orch_builtin: InstrumentFile = toml::from_str(ORCH_INST).map_err(|e| e.to_string())?;
@@ -311,8 +305,7 @@ pub fn library_live(dir: &Path) -> Result<Library, String> {
         let (insts, songs) = read_dir_bank(&orch_dir)?;
         add_bank(&mut lib, &insts, &songs)?;
     } else {
-        let orch: Vec<String> = ORCH_SONGS.iter().map(|s| s.to_string()).collect();
-        add_bank(&mut lib, ORCH_INST, &orch)?;
+        add_bank(&mut lib, ORCH_INST, &[])?;
     }
     let (insts, songs) = read_dir_bank(dir)?;
     add_bank(&mut lib, &insts, &songs)?;
@@ -1042,15 +1035,16 @@ mod tests {
             lib.songs.len(),
             SONGS_JSON.len()
                 + MUSIC_SONGS.len()
-                + ORCH_SONGS.len()
                 + SKETCH_SONGS.len()
                 + ORCH2_SONGS.len()
                 + BOOT2_SONGS.len()
         );
+        // The only orchestral pieces are the ones for the sampled bank.
+        assert!(!lib.songs.iter().any(|s| s.name.starts_with("orch-")));
         assert!(
             lib.songs
                 .iter()
-                .any(|s| s.name == "orch-01-the-long-road-home")
+                .any(|s| s.name == "orch2-01-the-long-road-home")
         );
         assert!(lib.songs.iter().any(|s| s.name == "space-01-orbit-sunrise"));
         assert!(lib.songs.iter().any(|s| s.name == "synth-02-launch-anthem"));
@@ -1081,6 +1075,22 @@ mod tests {
                 lib.songs[i].name
             );
         }
+    }
+
+    #[test]
+    fn a_song_with_a_stage_sounds_in_the_concert_hall() {
+        let mut lib = library();
+        let play = |lib: &Library| {
+            let mut e = Engine::new(lib, 48_000.0, 1);
+            e.play(0);
+            e.render_secs(2.0)
+        };
+        let room = play(&lib);
+        lib.songs[0].stage = Some(crate::model::Stage::default());
+        let staged = play(&lib);
+        assert_ne!(room, staged);
+        let peak = staged.iter().map(|x| x.abs()).fold(0.0f32, f32::max);
+        assert!(peak > 0.02 && peak <= CEILING + 1e-4, "peaked at {peak}");
     }
 
     #[test]

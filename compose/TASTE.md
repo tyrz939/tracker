@@ -15,7 +15,7 @@ Never promote an agent's own QA numbers or speculation to a confirmed preference
   - On v2 `orch2-00-throne-bench`: *"that throne samples remarkable"*
 - **Measured cause:** v1 used static single-cycle wavetables (`ens`) and shared 6-tap early reflections; v2 replaced them with 1,382 real 48 kHz recordings, real `@spic`/`@pizz`/`@trem`/`@roll` articulations, per-seat early reflections, 6 section buses, and the measured Huddersfield C6m concert-hall IR (LRA 14.4 LU, crest 19.9 dB, 0.00 dB limiter GR, >16 kHz −64.4 dB).
 - **Scope:** All orchestral / fantasy / classical writing in RT.
-- **Rule:** Default to **RT Orchestra v2 (`o2_*` + `[hall]` + `[perform]`)** for any orchestral, classical, or acoustic tavern request. Keep v1 `orch` and legacy banks untouched for A/B comparison and traditional tracker compatibility.
+- **Rule:** Default to **RT Orchestra v2 (`o2_*` + `[hall]` + `[perform]`)** for any orchestral, classical, or acoustic tavern request. The v1 songs `orch-01..04` left the tracker on 2026-12-23 at the listener's request (*"have the only orch tracks in the tracker the new ones too pls"*); `data/orch/instruments.toml` stays as the fallback for `o2_*`. Keep the legacy banks untouched for traditional tracker compatibility.
 
 ### 2026-12-19 — Desired Repertoire & Aesthetic Direction
 - **Source:** Explicit listener requests across session

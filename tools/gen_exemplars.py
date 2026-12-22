@@ -26,7 +26,6 @@ CURATED_LESSONS: list[tuple[str, str, str, str]] = [
 ]
 
 PAIRED_EXPERIMENTS: list[tuple[str, str, str]] = [
-    ("`orch-01..04` (procedural `ens` + FDN `[stage]`)", "`orch2-01..04` (sampled `o2_*` + Huddersfield `[hall]`)", "Compare static wavetable/pad writing against real independent string/wind/brass parts."),
     ("`1-hearthlight`, `3-max-q`, `10-iron-and-apogee`, `boot2-14-the-small-blue-window`", "`orch2-06..09`", "Study how synth arpeggios, dotted echoes, and pads translate into acoustic articulations and harp/glock gestures."),
 ]
 
@@ -83,7 +82,6 @@ def main() -> None:
     banks = [
         ("RT Orchestra v2 (`data/orch2`)", ROOT / "data" / "orch2"),
         ("Project Bootstrap v2 Tuned (`data/boot2`)", ROOT / "data" / "boot2"),
-        ("Procedural Orchestra v1 (`data/orch`)", ROOT / "data" / "orch"),
         ("Project Bootstrap (`data/music`)", ROOT / "data" / "music"),
         ("Sketchbook (`data/sketch`)", ROOT / "data" / "sketch"),
         ("Classic RT (`data/songs`)", ROOT / "data" / "songs"),
