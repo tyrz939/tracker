@@ -2195,7 +2195,7 @@ mod tests {
         let idx = lib
             .songs
             .iter()
-            .position(|s| s.name == "orch-01-the-long-road-home")
+            .position(|s| s.name == "orch2-01-the-long-road-home")
             .expect("showcase song present");
         let insts: Vec<Prepared> = lib.instruments.iter().cloned().map(Prepared::new).collect();
         let by_name: BTreeMap<&str, usize> = lib

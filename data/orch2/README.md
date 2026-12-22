@@ -27,8 +27,9 @@ own seeded tail for preview. Use `check --strict` to decode every patch and IR.
 
 ## Repertoire
 
-`orch2-00-throne-bench` stays as the engine benchmark. `data/orch/orch-01..04` keep the
-synth versions for A/B comparison. The pieces below are rewritten for v2 as scores for players.
+`orch2-00-throne-bench` stays as the engine benchmark. The synth
+versions of the first four pieces are gone from the tracker (they are in the git history before
+2026-12-23). The pieces below are rewritten for v2 as scores for players.
 Sections rest, hand phrases between choirs, and use articulations within a line.
 `orch2-06..09` set four Project Bootstrap pieces for orchestra, from `data/music` and `data/boot2`. They keep each
 original's key, mode, progressions, melodies and form. `orch2-10` and `orch2-11` are original tavern

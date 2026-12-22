@@ -24,7 +24,6 @@ Generated from `data/` by `tools/gen_exemplars.py`. Study these passing scores w
 
 | Original | Re-orchestration | Lesson |
 |---|---|---|
-| `orch-01..04` (procedural `ens` + FDN `[stage]`) | `orch2-01..04` (sampled `o2_*` + Huddersfield `[hall]`) | Compare static wavetable/pad writing against real independent string/wind/brass parts. |
 | `1-hearthlight`, `3-max-q`, `10-iron-and-apogee`, `boot2-14-the-small-blue-window` | `orch2-06..09` | Study how synth arpeggios, dotted echoes, and pads translate into acoustic articulations and harp/glock gestures. |
 
 ## RT Orchestra v2 (`data/orch2`) (14 songs)
@@ -66,15 +65,6 @@ Generated from `data/` by `tools/gen_exemplars.py`. Study these passing scores w
 | `boot2-14-the-small-blue-window` | F lydian | 9 | Glass, Home, Distance, Shadow, Return, After |
 | `boot2-15-first-touchdown` | A minor | 18 | Deorbit, Braking, Terminal, Contact, Horizon, Footprint |
 | `boot2-16-solar-sail` | Eb major | 14 | Unfurl, Catch, Drift, Perihelion, Starlight |
-
-## Procedural Orchestra v1 (`data/orch`) (4 songs)
-
-| Song | Key / Mode | Tracks | Sections |
-|---|---|---:|---|
-| `orch-01-the-long-road-home` | D major | 21 | Dawn, Road, Ascent, Banner, North, Home |
-| `orch-02-the-windward-vale` | A major | 18 | Mist, Vale, Answer, Rise, Vista, Settle |
-| `orch-03-the-high-bastion` | Bb major | 20 | Herald, March, Procession, Cloister, Lift, Finale, Coda |
-| `orch-04-throne-of-the-drowned-king` | C harmonic | 20 | Omen, PhaseOne, PhaseTwo, Eye, Enrage, FinalPhase, Fall |
 
 ## Project Bootstrap (`data/music`) (11 songs)
 

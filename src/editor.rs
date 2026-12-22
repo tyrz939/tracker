@@ -908,14 +908,24 @@ mod tests {
     #[test]
     fn the_showcase_keeps_its_new_fields_through_toml() {
         let lib = engine::library();
-        let s = lib
+        let mut s = lib
             .songs
             .iter()
-            .find(|s| s.name == "orch-01-the-long-road-home")
-            .expect("showcase present");
-        let text = song_to_toml(s);
+            .find(|s| s.name == "orch2-04-throne-of-the-drowned-king")
+            .expect("showcase present")
+            .clone();
+        s.stage = Some(crate::model::Stage {
+            size: 1.4,
+            ..Default::default()
+        });
+        s.tracks[0].mono = true;
+        s.tracks[0].depth = 0.35;
+        let first = s.sections.values_mut().next().unwrap();
+        first.step_ticks = Some(7);
+        let text = song_to_toml(&s);
         let parsed = engine::read_song(&text).expect("round-trip parse");
         assert_eq!(parsed.stage, s.stage);
+        assert_eq!(parsed.hall, s.hall);
         assert_eq!(parsed.polyphony, s.polyphony);
         assert_eq!(parsed.tracks.len(), s.tracks.len());
         for (a, b) in parsed.tracks.iter().zip(&s.tracks) {

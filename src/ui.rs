@@ -3999,31 +3999,54 @@ fn compile(lib: &Library) -> (Vec<SongData>, Vec<String>, Vec<f32>) {
     (songs, names, hz)
 }
 
+/// The rate the songs are rendered at and the recordings were made at.
+const RATE: u32 = 48_000;
+/// How far ahead the device is asked to hold, in frames: about 43 ms, so one slow block in a
+/// full tutti is not heard as a click.
+const AHEAD: u32 = 2048;
+
+/// The device's format to play in: 32-bit float, with the channels it normally runs at if it
+/// can, at the rate nearest to [`RATE`]. Windows lists a range for every rate, from 8 kHz up,
+/// so the first of them would play everything like a telephone.
+fn pick_format(
+    ranges: &[cpal::SupportedStreamConfigRange],
+    channels: u16,
+) -> Option<cpal::SupportedStreamConfig> {
+    ranges
+        .iter()
+        .filter(|r| r.sample_format() == cpal::SampleFormat::F32)
+        .map(|r| r.with_sample_rate(RATE.clamp(r.min_sample_rate(), r.max_sample_rate())))
+        .min_by_key(|c| (c.channels() != channels, c.sample_rate().abs_diff(RATE)))
+}
+
 fn start_audio(lib: &Library) -> Result<(Arc<Mutex<Live>>, cpal::Stream), String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     let host = cpal::default_host();
     let device = host
         .default_output_device()
         .ok_or_else(|| "no output device".to_string())?;
-    let range = device
+    let ranges: Vec<_> = device
         .supported_output_configs()
         .map_err(|e| e.to_string())?
-        .find(|r| r.sample_format() == cpal::SampleFormat::F32)
+        .collect();
+    let usual = device.default_output_config().map_or(2, |c| c.channels());
+    let supported = pick_format(&ranges, usual)
         .ok_or_else(|| "the output device has no 32-bit float format".to_string())?;
-    let min = range.min_sample_rate();
-    let max = range.max_sample_rate();
-    let rate = if (min..=max).contains(&48_000) {
-        48_000
-    } else {
-        max
-    };
-    let supported = range.with_sample_rate(rate);
     let sr = supported.sample_rate() as f32;
     let channels = supported.channels() as usize;
-    let config: cpal::StreamConfig = supported.into();
+    let ahead = match *supported.buffer_size() {
+        cpal::SupportedBufferSize::Range { min, max } if min <= max => {
+            cpal::BufferSize::Fixed(AHEAD.clamp(min, max))
+        }
+        _ => cpal::BufferSize::Default,
+    };
+    let config = cpal::StreamConfig {
+        buffer_size: ahead,
+        ..supported.into()
+    };
     let live = Arc::new(Mutex::new(Live {
         engine: Engine::new(lib, sr, 1),
-        scratch: Vec::with_capacity(4096),
+        scratch: Vec::with_capacity(4 * AHEAD as usize),
         vu_l: 0.0,
         vu_r: 0.0,
         peak_l: 0.0,
@@ -4224,6 +4247,33 @@ mod layout_tests {
         let mut out = ctx.run_ui(raw, |ui| f(ui));
         out.textures_delta.clear();
         collect_texts(&out.shapes)
+    }
+
+    #[test]
+    fn the_device_plays_at_the_rate_the_songs_are_rendered_at() {
+        use cpal::SampleFormat::{F32, I16};
+        let range = |ch, min, max, format| {
+            let any = cpal::SupportedBufferSize::Unknown;
+            cpal::SupportedStreamConfigRange::new(ch, min, max, any, format)
+        };
+        let pick = |ranges: &[cpal::SupportedStreamConfigRange], ch| {
+            pick_format(ranges, ch).map(|c| (c.channels(), c.sample_rate()))
+        };
+        // Windows: one entry for each rate, the lowest first.
+        let rates = [8_000, 11_025, 16_000, 44_100, 48_000, 96_000, 192_000];
+        let windows: Vec<_> = rates
+            .iter()
+            .flat_map(|&r| [range(2, r, r, I16), range(2, r, r, F32)])
+            .collect();
+        assert_eq!(pick(&windows, 2), Some((2, 48_000)));
+        // One wide range, in stereo and in the device's own eight channels.
+        let wide = [range(2, 8_000, 192_000, F32), range(8, 8_000, 192_000, F32)];
+        assert_eq!(pick(&wide, 8), Some((8, 48_000)));
+        assert_eq!(pick(&wide, 2), Some((2, 48_000)));
+        // Without 48 kHz, the nearest rate it has.
+        let cd = [range(2, 8_000, 8_000, F32), range(2, 44_100, 44_100, F32)];
+        assert_eq!(pick(&cd, 2), Some((2, 44_100)));
+        assert_eq!(pick(&[range(2, 48_000, 48_000, I16)], 2), None);
     }
 
     #[test]
