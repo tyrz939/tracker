@@ -80,6 +80,12 @@ pub struct Prepared {
 }
 
 impl Prepared {
+    /// Whether it is struck or plucked and left to ring.
+    pub fn rings(&self) -> bool {
+        self.zones
+            .as_ref()
+            .is_some_and(|z| z.iter().any(|z| z.mode == "ring"))
+    }
     pub fn new(inst: Instrument) -> Prepared {
         let tables = matches!(inst.voice, VoiceKind::Table | VoiceKind::Ens).then(|| {
             let amps: Vec<f32> = if inst.harmonics.is_empty() {
@@ -622,11 +628,12 @@ impl Voice {
         if let Some(s) = &mut self.sample
             && (leg || s.ring)
         {
-            s.fade(
-                self.t + delay.saturating_sub(self.delay),
-                if leg { 65. } else { 80. },
-                leg,
-            );
+            let at = self.t + delay.saturating_sub(self.delay);
+            if leg {
+                s.fade(at, 65., true)
+            } else {
+                s.damp(at)
+            }
         }
     }
     pub fn with_track(mut self, track: u16) -> Voice {
@@ -647,7 +654,11 @@ impl Voice {
     /// Lets the note go now.
     pub fn release(&mut self) {
         if let Some(s) = &mut self.sample {
-            s.fade(self.t, 120., false);
+            if s.ring {
+                s.damp(self.t)
+            } else {
+                s.let_go(self.t)
+            }
             return;
         }
         if self.delay > 0 {
@@ -671,7 +682,7 @@ impl Voice {
     pub fn steal(&mut self, sr: f32) {
         if let Some(s) = &mut self.sample {
             self.stolen = true;
-            s.fade(self.t, 8., false);
+            s.fade(self.t, 20., false);
             if self.delay > 0 {
                 s.done = true
             }

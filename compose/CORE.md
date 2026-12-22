@@ -8,7 +8,7 @@ Read this before writing any score. It covers **RT-specific traps** and **anti-m
    In a `key = "D"` song, a section with `key = "B"` resolves *below* D (not up a major sixth). Verify absolute pitches with `tracker score SONG SEC` rather than doing mental octave math!
 2. **Dynamics (`:eN`) and articulations (`:@art`) persist on Orchestra v2 tracks.**
    Any song using `voice = "sample"`, `[hall]`, or `[perform]` carries the last `:eN` and `:@art` across unmarked notes until the next mark or next section. Always reset or taper explicitly (`-:e3`) so a track never stays stuck at `e7` or `@spic`.
-3. **Ringing instruments ring until damped by `.` (80 ms damp).**
+3. **Ringing instruments ring until damped by `.` (a hand damp of 0.5-1.5 s, by instrument).**
    `o2_harp`, `o2_timpani`, `o2_gran_cassa`, `o2_cymbals`, `o2_bells`, and `o2_glock` ignore note gates. Put `.` where harmonies change or rolls end, or old roots bleed across bar lines.
 4. **Chord label compatibility (`old_chords_parse_as_they_did`).**
    Sections that do *not* declare their own `key` or `mode` are checked by the legacy chord parser; avoid `o` and `+` suffixes there (use display labels like `77` or `5` when `chords` is display-only, or set `key`/`mode` on the section).
@@ -18,6 +18,11 @@ Read this before writing any score. It covers **RT-specific traps** and **anti-m
    Always run `tracker lint SONG` and check `compose/cards/o2.md`. Example: `o2_horns`/`o2_horn_solo` have no recorded roots between MIDI 60 and 74 (keys 63–71 shift up to 7 semitones!). Keep heroic horn melodies in MIDI 46–62 or transfer high phrases to clarinet/violas/trumpets.
 7. **Draft safely with `--file`.**
    Use `tracker review --file drafts/my-piece.toml` while iterating so work-in-progress files never touch `src/engine.rs` or break global `tracker check`. Note that `--live` reloads `sketch`, `orch`, and `orch2` from disk, while `data/music` stays embedded.
+
+8. **Let the engine perform the line.** `[perform] phrase = 0.8` swells and settles each phrase, shapes held notes and leans on strong beats. A beat of rest ends a phrase, so *where you rest is where the line breathes*. A 4-bar grid takes over when a part never rests. Your own hairpins on a note replace its swell. Mark big dynamic moves with `:eN` and leave the small ones to `phrase`.
+9. **Vibrato is recorded, not synthesized.** With `[perform] vibrato = true`, `@sus`/`@leg` notes of 0.45 s and longer on flute, oboe, bassoon, trumpets and trombones use vibrato takes. `@nv` keeps one note straight (cold, distant, or chorale chords); `@vib` forces it. Clarinet and horn stay straight, as players do.
+10. **Held notes end as the player ended them.** A note lets go into its own recorded ending (0.3-1.8 s), so do not write a rest just to fake a release. Give a phrase end a full beat of rest and a taper (`-:e3`). `review` and `qa --sections` list `Endings` where the whole mix falls 8 dB or more in 0.2 s: keep one part (a pedal, harp or inner string) sounding through, or stagger the cut-offs, unless the stop is the point.
+11. **`o2_violin_solo` is one fiddle.** Use it for exposed tunes, tavern dances and a leader over the section. It carries less weight than `o2_violins`, so do not ask it to lead a tutti.
 
 ## 2. Ten Anti-Median Rules (Breaking Default LLM Habits)
 

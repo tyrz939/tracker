@@ -6,6 +6,7 @@
 use crate::dsp::Rng;
 use crate::model::{Mode, Song, SongFx, Stage, TrackKind};
 use crate::pattern::{self, Chord, Fx, Step};
+use crate::phrase;
 use crate::voice::{Curve, Prepared, Voice, VoiceFx};
 
 /// How playback handles the end of a section or song.
@@ -1207,6 +1208,48 @@ impl Player {
                 }
             }
             let inst_idx = self.inst[ti].min(insts.len().saturating_sub(1));
+            if insts[inst_idx].zones.is_some() && (perform.phrase > 0. || perform.vibrato) {
+                let len = self.span(sec, s, holds, 1.);
+                let seconds = len as f32 / sr;
+                self.attack.vibrato = perform.vibrato && !run && seconds >= 0.45;
+                if perform.phrase > 0. {
+                    let percussion = track.bus == 4;
+                    let note = phrase::Note {
+                        pat,
+                        step: s as usize,
+                        holds: holds as usize,
+                        bar: bar as usize,
+                        beat: sec.beat as usize,
+                        melodic: track.kind == TrackKind::Melody && !percussion,
+                    };
+                    let chance = self.perf_rng.f() * 2. - 1.;
+                    self.attack.shape = if percussion {
+                        // A drummer varies the stroke, and the score says the rest.
+                        phrase::Shape {
+                            db: [chance * 0.8 * perform.phrase; 3],
+                            ..Default::default()
+                        }
+                    } else {
+                        phrase::shape(
+                            &note,
+                            perform.phrase,
+                            phrase::Sound {
+                                len,
+                                seconds,
+                                held: !run
+                                    && matches!(
+                                        art,
+                                        Some("sus" | "leg" | "vib" | "nv" | "trem" | "mute")
+                                    )
+                                    && !insts[inst_idx].rings(),
+                                marked: curve.n > 1,
+                                joined: next_is_slur,
+                            },
+                            chance,
+                        )
+                    };
+                }
+            }
             let strum = if insts[inst_idx].inst.voice == crate::model::VoiceKind::Pluck
                 && notes.len() > 1
             {
@@ -1500,13 +1543,10 @@ impl Player {
         let mut a = self.attack;
         if let Some(zones) = &insts[inst].zones {
             let art = a.art.unwrap_or("sus");
-            let key = match art {
-                "leg" | "marc" | "sfz" => "sus",
-                _ => art,
-            };
+            let key = crate::smp::recorded(art);
             let Some(root) = zones
                 .iter()
-                .find(|z| !z.release && z.art == key && (z.lo..=z.hi).contains(&midi))
+                .find(|z| z.art == key && (z.lo..=z.hi).contains(&midi))
                 .map(|z| z.root)
             else {
                 self.missing = Some((inst, midi, art));

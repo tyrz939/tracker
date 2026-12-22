@@ -10,9 +10,10 @@ target/release/tracker.exe render orch2-04-throne-of-the-drowned-king target/orc
 target/release/tracker.exe qa orch2-00-throne-bench
 ```
 
-The Python 3.13 baker uses the standard library. It caches source WAVs by Git blob
+The baker needs Python 3.13, NumPy and SciPy. Every recording is tuned (two pitch methods must agree),
+levelled against its neighbours, and looped without its natural ending being lost. It caches source WAVs by Git blob
 ID in `target/bake`, verifies the C6m recording by SHA-256 and writes about
-1.23 GB to `samples/orch2`. The archive reader requests only the ZIP directory
+1.5 GB to `samples/orch2`. The archive reader requests only the ZIP directory
 and the selected AmbiX member. The tracker never downloads assets.
 
 The runtime searches `RT_SAMPLES`, the repository's `samples` directory and
@@ -60,11 +61,16 @@ and orchestral editions.
   modest accents. `5:<2` pushes a note by two tenths of a step, `5:>3` delays
   by three tenths, and `5:t-18` advances by 18 ms. Early offsets are limited
   by available lead-in.
+* `phrase = 0.8` in `[perform]` shapes each line the way players do: an arch over the phrase, a
+  swell in a long note, a little more on high notes and strong beats, a taper at the end. A beat of rest
+  ends a phrase. `vibrato = true` gives long flute, oboe, bassoon, trumpet and trombone notes their
+  recorded vibrato. `@vib` and `@nv` choose for one passage.
+* A held note loops until its gate and then plays the ending the player recorded, joined in phase.
 * Try `1:@spic:e4 3 5 8:@sus - -:e7 7:@leg 6`. Articulations and dynamics
   carry through unmarked notes until the next section. The track's `art`
   overrides the instrument's `default_art` at section start.
 * `1+3+5'` plays simultaneous degrees. `1_2_3 -` divides two steps into
-  three equal intervals. A dot damps a ringing instrument in 80 ms.
+  three equal intervals. A dot damps a ringing instrument as a hand would, in 0.5 to 1.5 s.
 * See the generated `samples/orch2/COVERAGE.md` for each patch's recorded
   articulations, MIDI range, layer counts and real alternate counts.
   `o2_horn_solo` and `o2_horns` share the horn recordings. The upper choir

@@ -13,6 +13,7 @@ pub mod ens;
 pub mod hall;
 pub mod model;
 pub mod pattern;
+pub mod phrase;
 pub mod render;
 pub mod score;
 pub mod seq;

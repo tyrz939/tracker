@@ -110,8 +110,9 @@ pub struct Zone {
     pub points: Option<[usize; 2]>,
     #[serde(default)]
     pub unpitched: bool,
+    /// The frame where the player lets go. The recorded ending follows.
     #[serde(default)]
-    pub release: bool,
+    pub tail: Option<usize>,
     #[serde(skip)]
     pub pcm: Pcm,
 }
@@ -158,6 +159,9 @@ impl Manifest {
             if z.points
                 .is_some_and(|[a, b]| a.saturating_add(3) >= b || b > z.pcm.frames.len())
                 || z.mode == "loop" && z.points.is_none()
+                || z.tail.is_some_and(|t| {
+                    t >= z.pcm.frames.len() || z.points.is_none_or(|[_, b]| t < b)
+                })
             {
                 return Err(format!("invalid loop {}", z.file));
             }
@@ -167,7 +171,7 @@ impl Manifest {
             return Err(format!("missing patch {}", s.id));
         }
         for art in &s.arts {
-            if !zones.iter().any(|z| !z.release && z.art == *art) {
+            if !zones.iter().any(|z| z.art == *art) {
                 return Err(format!("{} missing @{art}", s.id));
             }
         }

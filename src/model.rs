@@ -799,6 +799,9 @@ pub fn check(lib: &Library) -> Vec<String> {
         if s.perform.is_some_and(|p| !(0.0..=4.0).contains(&p.human)) {
             errs.push(format!("{who}: invalid human"));
         }
+        if s.perform.is_some_and(|p| !(0.0..=2.0).contains(&p.phrase)) {
+            errs.push(format!("{who}: invalid phrase"));
+        }
         for t in &s.tracks {
             if t.bus
                 .as_deref()
@@ -899,10 +902,7 @@ pub fn check(lib: &Library) -> Vec<String> {
                             let mut art = t.art.as_deref().unwrap_or(&spec.default_art);
                             for (token, fx) in tokens.iter().zip(fxs) {
                                 art = fx.art.unwrap_or(art);
-                                let key = match art {
-                                    "leg" | "marc" | "sfz" => "sus",
-                                    _ => art,
-                                };
+                                let key = crate::smp::recorded(art);
                                 if !spec.arts.is_empty() && !spec.arts.iter().any(|a| a == key) {
                                     errs.push(format!(
                                         "{who} {name} {track}: unsupported @{art}, available {:?}",
@@ -1024,7 +1024,12 @@ fn one_player() -> u8 {
 #[serde(default, deny_unknown_fields)]
 pub struct Perform {
     pub lookahead: bool,
+    /// Loose timing and small accents.
     pub human: f32,
+    /// Phrasing: swells across a phrase and a long note, and tapers at its end (1 is a full reading).
+    pub phrase: f32,
+    /// Long notes take the recorded vibrato where the instrument has it.
+    pub vibrato: bool,
 }
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct HallSpec {

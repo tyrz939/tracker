@@ -1075,6 +1075,52 @@ fn print_sections_qa(
     }
 }
 
+/// Where the whole mix falls away faster than a hall lets it: (seconds, decibels lost in 0.2 s).
+/// A phrase end in a real room keeps its reverberation, so 8 dB is already a chopped note.
+fn abrupt_endings(x: &[f32]) -> Vec<(f64, f64)> {
+    let win = RATE as usize / 50;
+    let level: Vec<f64> = x
+        .chunks_exact(2 * win)
+        .map(|c| c.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / c.len() as f64)
+        .collect();
+    let mean = |a: usize, b: usize| level[a..b].iter().sum::<f64>() / (b - a) as f64;
+    let mut drops: Vec<(usize, f64)> = (5..level.len().saturating_sub(15))
+        .filter_map(|i| {
+            let before = 10. * mean(i - 5, i).max(1e-12).log10();
+            let after = 10. * mean(i + 10, i + 15).max(1e-12).log10();
+            (before > -48. && before - after >= 8.).then_some((i, before - after))
+        })
+        .collect();
+    drops.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let mut kept: Vec<(usize, f64)> = vec![];
+    for (i, d) in drops {
+        if kept.iter().all(|k| k.0.abs_diff(i) > 25) {
+            kept.push((i, d))
+        }
+    }
+    kept.into_iter().map(|(i, d)| (i as f64 / 50., d)).collect()
+}
+
+fn print_endings(sr: &SectionedRender, gain_db: f64) {
+    let g = 10f64.powf(gain_db / 20.) as f32;
+    let audio: Vec<f32> = sr.audio.iter().map(|v| v * g).collect();
+    let drops = abrupt_endings(&audio);
+    if drops.is_empty() {
+        println!("\nEndings: none falls 8 dB or more in 0.2 s");
+        return;
+    }
+    println!("\nEndings that fall 8 dB or more in 0.2 s (a dry hall, or every part stopping at once):");
+    for (at, d) in drops.iter().take(8) {
+        let frame = (at * f64::from(RATE)) as usize;
+        let name = sr
+            .sections
+            .iter()
+            .find(|s| (s.start_frame..s.end_frame).contains(&frame))
+            .map_or("(tail)", |s| s.name.as_str());
+        println!("  {:>2}:{:04.1} {name:<14} -{d:.1} dB", (at / 60.) as u32, at % 60.);
+    }
+}
+
 fn print_balance(sr: &SectionedRender, gain_db: f64, track_names: &[String]) {
     let g_lin = 10f64.powf(gain_db / 20.0);
     let g2 = g_lin * g_lin;
@@ -1260,6 +1306,7 @@ pub fn main(mut args: Vec<String>) -> Result<(), String> {
                 .map(|t| t.name.clone())
                 .collect();
             print_sections_qa(&sr, gain, &names, &resolved, raw.as_deref());
+            print_endings(&sr, gain);
             print_balance(&sr, gain, &names);
             // For dx/va synth tracks, append a compact foldback/alias check.
             let mut seen_synth = std::collections::BTreeSet::new();
@@ -1353,6 +1400,7 @@ pub fn main(mut args: Vec<String>) -> Result<(), String> {
                     let resolved = crate::score::resolve_song(&lib, song, seed);
                     report(&sr.audio, sr.reduction);
                     print_sections_qa(&sr, gain, &names, &resolved, raw_toml.as_deref());
+                    print_endings(&sr, gain);
                     return Ok(());
                 };
                 // Slice requested section / bar window at full-song gain so dynamics stay faithful.

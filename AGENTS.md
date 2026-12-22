@@ -1,7 +1,7 @@
 # RT Agent & Composer Guide
 
 RT is a deterministic Rust degree-pattern tracker supporting classic FM/table/pluck/bell/drum,
-6-op `dx` / `va` synths, procedural `ens` orchestra, and **RT Orchestra v2** (1,382 real 48 kHz
+6-op `dx` / `va` synths, procedural `ens` orchestra, and **RT Orchestra v2** (1,600+ real 48 kHz
 recordings, articulations, divisi/runs, section buses, and Huddersfield concert-hall convolution).
 
 ## Build & Safety Rules
@@ -18,7 +18,7 @@ Run with `.\target\release\tracker.exe` (add `--live` for disk banks or `--file 
 - `score SONG [SEC] [--bars A-B]` — resolved absolute pitches (`D5`, `F#4`), articulations & dynamics per bar
 - `roll SONG [SEC]` — compact ASCII orchestration timeline (bars song-wide; beats for one section)
 - `lint SONG [--seeds 1,2,3]` — range/art errors, sparse-zone shifts (>2 st), low-interval mud, wind breaths, clashes
-- `qa SONG --sections` — per-section LUFS, peak, limiter GR, 4-band spectrum, correlation, top-3 stems & `# intent:` check
+- `qa SONG --sections` — per-section LUFS, peak, limiter GR, 4-band spectrum, correlation, top-3 stems, `# intent:` check & abrupt endings
 - `balance SONG` — single-pass `Track x Section` dB RMS matrix
 - `review SONG` — one-command composer dashboard (`lint` + `roll` + `qa --sections` + `balance`)
 - `render SONG out.wav [--section SEC] [--bars A-B] [--solo a,b] [--mute c]` — full-context render or audition clip

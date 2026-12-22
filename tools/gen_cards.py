@@ -17,6 +17,7 @@ NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 NOTES: dict[str, tuple[str, str]] = {
     "o2_violins": ("G3–E6 (sings best G4–C6)", "Carries upper lead & octaves; `@spic`/`@pizz`/`@trem` crisp."),
+    "o2_violin_solo": ("G3–D7 (sings G4–E6)", "One fiddle with recorded vibrato. Exposed tunes, dances, and a leader over the section."),
     "o2_violas": ("C3–A5 (warmest G3–D5)", "Inner harmony, countermelody & hocketed `@spic` ostinati; bridges violins & celli."),
     "o2_celli": ("C2–E5 (rich C2–G4)", "Tenor melody, bass walk, or `@pizz`/`@spic` pulse; masks horns in 150–350 Hz if loud."),
     "o2_basses": ("E1–C4 (weight E1–G2)", "3 synthesized players; rest often, use `@pizz` for bounce, `@sus` for gravity. Wide intervals only."),
@@ -59,7 +60,7 @@ def main() -> None:
         "Generated from `data/orch2/instruments.toml` and `samples/orch2/pack.toml` by `tools/gen_cards.py`.",
         "Always check **Sparse keys (>2 st shift)** before writing exposed melodies.",
         "",
-        "> Remember: `@leg`, `@marc`, and `@sfz` map onto `@sus` recordings (scripted crossfade / shaped attack).",
+        "> Remember: `@leg`, `@marc`, `@sfz` and `@nv` map onto `@sus` recordings (scripted crossfade / shaped attack / no vibrato).",
         "> Ringing instruments (`o2_harp`, `o2_timpani`, `o2_gran_cassa`, `o2_cymbals`, `o2_bells`, `o2_glock`) ring until damped by `.`.",
         "",
     ]

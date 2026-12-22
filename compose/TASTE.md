@@ -26,6 +26,14 @@ Never promote an agent's own QA numbers or speculation to a confirmed preference
   - Cozy, authentic fantasy tavern music (lively jig + warm fireside ballad).
   - Full backwards compatibility with RT's traditional tracker column workflow and legacy songs.
 
+### 2026-12-23 — Notes and phrases must be let go, not cut
+- **Source:** Explicit listener feedback
+- **Song & section:** `orch2-12-first-touchdown`, and "a common theme in songs too"
+- **Listener's words:** "it feels like lots of parts need maybe more roll off or the sound ends too abrupt?"
+- **Measured cause:** every held note faded over the same 0.22 s and its recorded ending was thrown away; `.` damped harp, bells and timpani in 0.08 s. A violin line fell 16 dB in 0.3 s. The clarinet at 0:11 and the stops at 1:13, 1:39 and 2:31 each lost 9-10 dB in 0.2 s.
+- **Scope:** All orchestral writing.
+- **Rule:** Keep `phrase` and the recorded endings on. Taper phrase ends, stagger cut-offs, and keep something sounding under a stop. Check the `Endings` list in `review`.
+
 ---
 
 ## Working Hypotheses (Awaiting Human Listen)

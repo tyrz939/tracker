@@ -10,7 +10,7 @@ name = "o2_bassoon"
 voice = "sample"
 gain = 0.38
 send = 0.34
-sample = { pack = "orch2", id = "bassoon", fallback = "orch_bassoon", default_art = "sus", range = [32, 77], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+sample = { pack = "orch2", id = "bassoon", fallback = "orch_bassoon", default_art = "sus", range = [32, 77], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus", "vib"] }
 
 [[instrument]]
 name = "o2_bells"
@@ -59,7 +59,7 @@ name = "o2_flute"
 voice = "sample"
 gain = 0.38
 send = 0.34
-sample = { pack = "orch2", id = "flute", fallback = "orch_flute", default_art = "sus", range = [58, 98], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+sample = { pack = "orch2", id = "flute", fallback = "orch_flute", default_art = "sus", range = [58, 98], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus", "vib"] }
 
 [[instrument]]
 name = "o2_glock"
@@ -101,7 +101,7 @@ name = "o2_oboe"
 voice = "sample"
 gain = 0.38
 send = 0.34
-sample = { pack = "orch2", id = "oboe", fallback = "orch_oboe", default_art = "sus", range = [56, 91], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+sample = { pack = "orch2", id = "oboe", fallback = "orch_oboe", default_art = "sus", range = [56, 91], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus", "vib"] }
 
 [[instrument]]
 name = "o2_timpani"
@@ -115,14 +115,14 @@ name = "o2_trombones"
 voice = "sample"
 gain = 0.38
 send = 0.34
-sample = { pack = "orch2", id = "trombones", fallback = "orch_trombones", default_art = "sus", range = [32, 67], players = 2, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+sample = { pack = "orch2", id = "trombones", fallback = "orch_trombones", default_art = "sus", range = [32, 67], players = 2, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["stac", "sus", "vib"] }
 
 [[instrument]]
 name = "o2_trumpets"
 voice = "sample"
 gain = 0.38
 send = 0.34
-sample = { pack = "orch2", id = "trumpets", fallback = "orch_trumpets", default_art = "sus", range = [51, 86], players = 2, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["mute", "stac", "sus"] }
+sample = { pack = "orch2", id = "trumpets", fallback = "orch_trumpets", default_art = "sus", range = [51, 86], players = 2, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["mute", "stac", "sus", "vib"] }
 
 [[instrument]]
 name = "o2_tuba"
@@ -145,3 +145,9 @@ gain = 0.38
 send = 0.34
 sample = { pack = "orch2", id = "violins", fallback = "orch_violins", default_art = "sus", range = [53, 88], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["pizz", "spic", "sus", "trem"] }
 
+[[instrument]]
+name = "o2_violin_solo"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "violin_solo", fallback = "orch_violins", default_art = "sus", range = [55, 98], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["pizz", "spic", "sus", "trem"] }

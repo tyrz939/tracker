@@ -14,7 +14,7 @@ The ten songs at the end of the list are the sketchbook (`data/sketch`, with its
 
 Between Bootstrap and the sketchbook sits the procedural orchestral bank (`data/orch`, with its own README): an ensemble voice (`ens`) of independent players with a level-coupled tilt filter, stereo-preserving `body` resonances, dynamic expression hairpins (`5:e3`, `-:e7`), slurs (`:l`), per-note gates (`:g3`), richer chords and inversions, per-section key/mode/meter/tempo rubato, and a stereo concert hall (`[stage]`) with stage seating (`seat` / `depth`).
 
-After the sketchbook sits the sampled orchestral bank (`data/orch2`, with its own README): `voice = "sample"` playback over a locally baked multi-sample pack (`python tools/bake_orch2.py`), sticky articulations (`:@leg`, `:@spic`, `:@pizz`, `:@trem`, `:@roll`), divisi (`1+3+5`) and run (`1_2_3`) cells, onset compensation and correlated ensemble humanization (`[perform]`), six section buses, per-seat early reflections, and a measured concert-hall convolution tail (`[hall]`, with automatic procedural fallback when no sample pack is installed).
+After the sketchbook sits the sampled orchestral bank (`data/orch2`, with its own README): `voice = "sample"` playback over a locally baked multi-sample pack (`python tools/bake_orch2.py`), sticky articulations (`:@leg`, `:@spic`, `:@pizz`, `:@trem`, `:@roll`), divisi (`1+3+5`) and run (`1_2_3`) cells, onset compensation, correlated ensemble humanization, phrase shaping and recorded vibrato (`[perform]`), recorded note endings, six section buses, per-seat early reflections, and a measured concert-hall convolution tail (`[hall]`, with automatic procedural fallback when no sample pack is installed).
 
 ```
 cargo run --release -- render space-01-orbit-sunrise out.wav

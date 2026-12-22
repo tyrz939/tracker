@@ -251,7 +251,8 @@ pub fn expand(s: &str) -> Result<Vec<&str>, String> {
 
 pub fn art(s: &str) -> Option<&'static str> {
     [
-        "sus", "leg", "spic", "stac", "pizz", "trem", "mute", "marc", "sfz", "roll",
+        "sus", "leg", "spic", "stac", "pizz", "trem", "mute", "marc", "sfz", "roll", "vib",
+        "nv",
     ]
     .into_iter()
     .find(|&a| a == s)

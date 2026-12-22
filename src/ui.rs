@@ -2861,6 +2861,10 @@ impl App {
                     song_changed |= ui
                         .add(Slider::new(&mut p.human, 0.0..=2.0).text("HUMAN"))
                         .changed();
+                    song_changed |= ui
+                        .add(Slider::new(&mut p.phrase, 0.0..=1.5).text("PHRASE"))
+                        .changed();
+                    song_changed |= ui.checkbox(&mut p.vibrato, "VIBRATO").changed();
                 });
             }
             if let Some(st) = song
@@ -2900,11 +2904,11 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new("ROOM").monospace().size(FONT_SM).color(DIM));
                     for (lbl, size, pre, early, wet, width, damp) in [
-                        ("CONCERT", 1.0, 15.0, 0.47, 0.47, 1.1, 8200.0),
-                        ("ZONE", 1.0, 18.0, 0.50, 0.50, 1.12, 8000.0),
-                        ("CHAMBER", 0.90, 12.0, 0.44, 0.38, 1.0, 9000.0),
-                        ("TAVERN", 0.70, 7.0, 0.50, 0.26, 0.92, 6400.0),
-                        ("CATHEDRAL", 1.18, 24.0, 0.42, 0.58, 1.18, 7200.0),
+                        ("CONCERT", 1.0, 15.0, 0.47, 0.64, 1.1, 8200.0),
+                        ("ZONE", 1.0, 18.0, 0.50, 0.68, 1.12, 8000.0),
+                        ("CHAMBER", 0.90, 12.0, 0.44, 0.50, 1.0, 9000.0),
+                        ("TAVERN", 0.70, 7.0, 0.50, 0.36, 0.92, 6400.0),
+                        ("CATHEDRAL", 1.18, 24.0, 0.42, 0.78, 1.18, 7200.0),
                     ] {
                         if theme::tracker_button_sm(ui, lbl, false, CYAN).clicked() {
                             st.size = size;

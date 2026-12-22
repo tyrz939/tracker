@@ -699,8 +699,8 @@ pub fn song_to_toml(song: &Song) -> String {
     }
     if let Some(p) = song.perform {
         out.push_str(&format!(
-            "\n[perform]\nlookahead = {}\nhuman = {}\n",
-            p.lookahead, p.human
+            "\n[perform]\nlookahead = {}\nhuman = {}\nphrase = {}\nvibrato = {}\n",
+            p.lookahead, p.human, p.phrase, p.vibrato
         ))
     }
     if song.space {

@@ -16,13 +16,15 @@ forms = ["A"]
 [perform]
 human = 0.72
 lookahead = true
+phrase = 0.8
+vibrato = true
 
 [hall]
 ir = "orch2/ir/huddersfield_c6m.wav"
 size = 0.70
 predelay_ms = 7
 early = 0.50
-wet = 0.26
+wet = 0.36
 width = 0.92
 damp_hz = 6400
 

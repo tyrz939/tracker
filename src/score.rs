@@ -848,19 +848,12 @@ pub fn parse_suppressions(raw_toml: &str) -> Vec<Suppression> {
     rules
 }
 
-fn map_sample_art(art: &str) -> &str {
-    match art {
-        "leg" | "marc" | "sfz" => "sus",
-        _ => art,
-    }
-}
-
 fn nearest_zone_shift(zones: &[Zone], id: &str, art: &str, midi: i32) -> Option<(i32, i32)> {
-    let key = map_sample_art(art);
+    let key = crate::smp::recorded(art);
     let mut best: Option<(i32, i32)> = None;
     for z in zones
         .iter()
-        .filter(|z| !z.release && z.id == id && z.art == key && (z.lo..=z.hi).contains(&midi))
+        .filter(|z| z.id == id && z.art == key && (z.lo..=z.hi).contains(&midi))
     {
         if z.unpitched {
             return Some((midi, 0));
@@ -893,7 +886,7 @@ fn check_sample_zones(
             continue;
         }
         let bar = s as u32 / sec.bar.max(1) + 1;
-        let mapped = map_sample_art(st.art);
+        let mapped = crate::smp::recorded(st.art);
         if !spec.arts.is_empty() && !spec.arts.iter().any(|a| a == mapped) {
             if range_seen.insert((bar, -1, st.art)) {
                 items.push(LintItem {
