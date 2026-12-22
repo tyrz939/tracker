@@ -1,0 +1,225 @@
+# Boot2 tune-up of `foundry-shift`. Assembly hall & automated bases: careful master engineers
+# building aerospace hardware. G minor at 100 a minute (16 steps a bar, 2.4 s a bar): an
+# interlocking 3+3+3+3+4 steel cittern (brought forward) and dotted-eighth ping-pong echo over
+# blueprint escapement ticks, syncopated analog bass, felt piano, frame drum and tuned bronze
+# anvil; bowed cello sings a warm folk-Dorian lead with vibrato and hairpins over C major; a quiet
+# blueprint breakdown; then the hangar doors roll open to dwarf voices and a soaring horn-and-cello
+# duet whose passing A naturals no longer grind against the B flat in the pads (suspensions now
+# resolve on the beat). The shift ends on a slowing, held warm fifth.
+#
+# intent: I lead=cittern energy=2 tension=2 withhold=cello,horn,choir,kick
+# intent: A lead=piano   energy=5 tension=3 withhold=cello,horn,choir
+# intent: B lead=cello   energy=6 tension=4 withhold=horn,choir
+# intent: C lead=piano   energy=2 tension=5 withhold=kick,frame,tick,bass,cello,horn
+# intent: D lead=horn    energy=8 tension=6
+# intent: E lead=cello   energy=3 tension=1 withhold=choir,frame,tick
+name = "boot2-11-foundry-shift"
+mood = "Assembly hall & bases: G minor clockwork cittern, syncopated bass, bronze anvil, cello folk lead, horn & dwarf choir"
+scenes = ["editor", "base"]
+gap_s = [90.0, 210.0]
+key = "G"
+mode = "minor"
+step_ticks = 9
+bar = 16
+gain = 0.96
+looped = false
+humanize_ms = 4.0
+forms = ["I A B C D B E", "I A B A C D E"]
+
+[fx]
+reverb_s = 5.2
+echo_steps = 3.0
+echo_feedback = 0.42
+echo_tone = 3400.0
+
+[[tracks]]
+name = "cittern"
+inst = "cittern"
+kind = "arp"
+octave = 4
+vel = 0.58
+pan = -0.35
+gate = 0.72
+
+[[tracks]]
+name = "piano"
+inst = "felt_piano"
+alt = ["ep_tine"]
+kind = "melody"
+octave = 4
+vel = 0.50
+pan = 0.28
+gate = 0.90
+
+[[tracks]]
+name = "bass"
+inst = "bass_analog"
+kind = "bass"
+octave = 2
+vel = 0.56
+gate = 0.80
+
+[[tracks]]
+name = "cello"
+inst = "cello_bow"
+kind = "melody"
+octave = 3
+vel = 0.62
+pan = -0.18
+gate = 0.95
+
+[[tracks]]
+name = "horn"
+inst = "french_horn"
+kind = "melody"
+octave = 4
+vel = 0.60
+pan = 0.16
+gate = 0.95
+
+[[tracks]]
+name = "pad"
+inst = "celestial_pad"
+alt = ["pad_pwm"]
+kind = "chord"
+octave = 4
+vel = 0.36
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "choir"
+inst = "dwarf_choir"
+kind = "chord"
+octave = 3
+vel = 0.38
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "kick"
+inst = "forge_drum"
+kind = "drum"
+vel = 0.6
+gate = 0.6
+
+[[tracks]]
+name = "frame"
+inst = "drum_frame"
+kind = "drum"
+vel = 0.52
+pan = -0.25
+gate = 0.5
+
+[[tracks]]
+name = "anvil"
+inst = "bronze_anvil"
+kind = "drum"
+octave = 4
+vel = 0.46
+pan = 0.42
+gate = 0.55
+
+[[tracks]]
+name = "tick"
+inst = "tick"
+kind = "drum"
+vel = 0.5
+pan = 0.32
+gate = 0.4
+
+[[tracks]]
+name = "vibes"
+inst = "vibes"
+alt = ["fm_chime"]
+kind = "drift"
+octave = 5
+vel = 0.48
+pan = -0.40
+drift = { pool = "1 5 8 9 12", gap = [10, 24], len = [3, 6] }
+
+# I — Morning Shift: escapement ticks, 3+3+3+3+4 cittern clockwork, soft hall pad, bass pickup.
+[sections.I]
+bars = 4
+chords = "1s2 1s2 67 5s4/5"
+[sections.I.play]
+cittern = "1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 9 . . 10 . 8 . | 1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . 5 . 3 . 1 . . ."
+tick = "x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . . ."
+pad = "o - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - -"
+bass = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 1 - - . . . 5 . . . 1 . . . 8 . | 1 - - . . . 5 . 1 - - . 5, . 7, ."
+anvil = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . 5? . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . 1 . . ."
+vibes = "x . . . . . . . . . . . . . . . | . . . . . . . . x . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+
+# A — The Floor in Motion: full interlocking clockwork pocket, moving analog bass, felt piano.
+[sections.A]
+bars = 8
+chords = "1 1 67 7 1 4 67 5s4/5M"
+[sections.A.play]
+cittern = [
+  "1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 9 . . 10 . 8 . | 1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 10 . . 9 . 5 . | 1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 10 . . 8 . 5 . | 1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . 1 . 5 . 8 . 5 .",
+  "1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 9 . 10 . 8 . 5 . 3 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 10 . 9 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 10 . 8 . 5 . 3 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 1 . 5 . 8 . 5 .",
+]
+bass = "1 - . 1 . . 5 . . 7 . 8 - 7 5 . | 1 - . 1 . . 8 . . 7 . 5 - 3 1 . | 1 - . 1 . . 5 . . 8 . 9 - 8 5 . | 1 - . 1 . . 5 . . 1 . 5, - 7, 1 . | 1 - . 1 . . 5 . . 7 . 8 - 7 5 . | 1 - . 1 . . 5 . . 8 . 7 - 5 3 . | 1 - . 1 . . 5 . . 8 . 9 - 8 5 . | 1 - . 1 . . 5 . 1 - . 5, . 1 . ."
+piano = "5 - . . . . 3 - . . 2 . 1 - . . | . . . . 5? - . . 7 - . . 5 - . . | 6 - . . . . 5 - . . 3 . 2 - . . | 3 - . . 5 - . . 7 - . . 5 - . . | 5 - . . . . 8 - . . 7 . 5 - . . | 4 - . . . . 6 - . . 5 . 4 - . . | 3 - . . 5 - . . 6 - . . 5 - . . | 4 - . . . . 5 - #7 - . . 5 - . ."
+kick = "X . . . . . x . . . . . x . . . | X . . . . . x . . . o . x . . . | X . . . . . x . . . . . x . . . | X . . . . . x . . . x . o . x . | X . . . . . x . . . . . x . . . | X . . . . . x . . . o . x . . . | X . . . . . x . . . . . x . . . | X . . . . . x . X . . . x . o ."
+frame = ". . . . o . . . . . x . . . o . | . . . o . . . . . . x . . o . . | . . . . o . . . . . x . . . o . | . . . o . . . . x . . o . x . o | . . . . o . . . . . x . . . o . | . . . o . . . . . . x . . o . . | . . . . o . . . . . x . . . o . | . . . o . . . . . . x . x . x ."
+anvil = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . 5? . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . 1 . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . 5? . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . 5 . . ."
+tick = "x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o ."
+
+# B — The Master Builder's Theme: bowed cello leads with a soulful folk-Dorian line (C major on bar 2!).
+[sections.B]
+bars = 8
+chords = "1 4M 67 5 3 4 67 5M"
+[sections.B.play]
+cittern = "1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 10 . . 8 . 5 . | 1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 5 . . 7 . 5 . | 1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 10 . . 8 . 5 . | 1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 10 . . 8 . 5 ."
+bass = "1 - . 1 . . 5 . . 7 . 8 - 7 5 . | 1 - . 1 . . 5 . . 3 . 5 - 8 5 . | 1 - . 1 . . 5 . . 8 . 9 - 8 5 . | 1 - . 1 . . 5 . . 7 . 5 - 3 1 . | 1 - . 1 . . 5 . . 8 . 9 - 8 5 . | 1 - . 1 . . 5 . . 8 . 7 - 5 3 . | 1 - . 1 . . 5 . . 8 . 9 - 8 5 . | 1 - . 1 . . 5 . . 1 . 5, - 3, 1 ."
+pad = "o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - -"
+cello = "5:e4 - - - 8:e5 - - - 7 - 5 - 3 - 4 - | 5:e4 - - - #6!:e6:v34 - - - 5 - - - 4 - 3 - | 6:e4 - - - 8:e5 - - - 7 - 6 - 5 - 3 - | 5:e5:v34 - - - -:e6 - - -:e4 2 - - - . . 3:e4 4 | 5:e5 - - - 10!:e6:v35 - - - 9 - 7 - 5 - 7 - | 8!:e6 - - - 6 - - - 4 - - - 5 - 6 - | 6:e5 - - - 8 - - - 9:e6 - 8 - 6 - 5 - | #7!:e5:v35 - - - -:e7 - - -:e4 5:p3 - - -:e3 . . . ."
+piano = ". . . . . . . . . . . . 8? - . . | . . . . . . . . . . . . #6? - . . | . . . . . . . . . . . . 6? - . . | . . . . 5? - . . 7? - . . 8? - . . | . . . . . . . . . . . . 9? - . . | . . . . . . . . . . . . 8? - . . | . . . . . . . . . . . . 9? - . . | . . . . 9? - . . #7? - . . 5? - . ."
+kick = "X . . . . . x . . . . . x . . . | X . . . . . x . . . o . x . . . | X . . . . . x . . . . . x . . . | X . . . . . x . . . x . o . x . | X . . . . . x . . . . . x . . . | X . . . . . x . . . o . x . . . | X . . . . . x . . . . . x . . . | X . . . . . x . X . . . x . o ."
+frame = ". . . . o . . . . . x . . . o . | . . . o . . . . . . x . . o . . | . . . . o . . . . . x . . . o . | . . . o . . . . x . . o . x . o | . . . . o . . . . . x . . . o . | . . . o . . . . . . x . . o . . | . . . . o . . . . . x . . . o . | . . . o . . . . . . x . x . x ."
+anvil = ". . . . . . . . . . . . . . 5? . | . . . . . . . . . . . . . . 1? . | . . . . . . . . . . . . . . 5? . | . . . . . . . . . . . . 5 . . . | . . . . . . . . . . . . . . 5? . | . . . . . . . . . . . . . . 1? . | . . . . . . . . . . . . . . 5 . | . . . . . . . . . . . . 5! . . ."
+tick = "x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o ."
+
+# C — Blueprints & Silence: drums and bass drop out; sparse felt piano, hall pad, vibes in echo.
+[sections.C]
+bars = 4
+chords = "67 47 1s2 5s4"
+tempo = "100 - 98 95+100"
+[sections.C.play]
+pad = "x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - -"
+piano = "6:e4 - - - . . 8:e5 - - - . . 5:e4 - - - | 4:e4 - - - . . 6:e5 - - - . . 3:e4 - - - | 2:e3 - - - . . 5:e4 - - - . . 8:e6 - - - | 5:e5 - - - - - -:e4 - 4:e3 - - - . . . ."
+vibes = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."
+anvil = ". . . . . . . . . . . . . . . . | . . . . . . . . 5? . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+
+# D — The Doors Roll Open: dwarf choir and wide pad; horn & cello duet; groove surges back on bar 5.
+[sections.D]
+bars = 8
+chords = "67 7 1 4M 67 7 4M 5M"
+[sections.D.play]
+pad = "o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - -"
+choir = "o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | o - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - -"
+bass = "1 - - - - - - - 5 - - - - - - - | 1 - - - - - - - 5 - - - - - - - | 1 - - - - - - - 5 - - - - - - - | 1 - - - - - - - 5 - - - - - - - | 1 - . 1 . . 5 . . 8 . 9 - 8 5 . | 1 - . 1 . . 5 . . 8 . 7 - 5 3 . | 1 - . 1 . . 5 . . 3 . 5 - 8 5 . | 1 - . 1 . . 5 . 1 - . 5, . 1 . ."
+cittern = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . 5 . . 8 . . 10 . . 9 . 5 . | 1 . . 5 . . 8 . . 10 . . 8 . 5 . | 1 . . 5 . . 8 . . 10 . . 8 . 5 ."
+cello = "3:e3 - - - - - -:e5 - 5 - - - 6 - - - | 7:e4 - - - - - -:e5 - 5 - - - 4 - - - | 5:e4 - - - - - - - 3 - - - 1 - - - | 4:e5 - - - #6 - - - 5 - - - 4 - - - | 6:e5 - - - - - - - 8 - - - 6 - - - | 7:e5 - - - - - -:e6 - 9 - - - 7 - - - | 8:e6 - - - - - - - #6 - - - 8 - - - | #7!:e6 - - - - - - - 5 - - - . . 2 4"
+horn = "6:e3 - - - - - -:e5 - 8 - - - 7 - - - | 10!:e5:v34 - - - 9 - - - - - - - 7 - - - | 8:e4 - - - - - - - 7 - - - 5 - - - | 8:e5 - - - - - - - #6 - - - 5 - - - | 10!:e5:v34 - - - - - - - 12 - - - 10 - - - | 11!:e6:v35 - - - - - - - 9 - - - 8 - - - | 8!:e6 - - - #6 - - - 8 - - - 9 - - - | #7!:e6:v35 - - - 9 - - - #7 - - -:e4 8:e5 - . ."
+kick = "X . . . . . . . . . . . . . . . | X . . . . . . . . . . . . . . . | X . . . . . . . . . . . . . . . | X . . . . . . . X . . . o . . . | X . . . . . x . . . . . x . . . | X . . . . . x . . . o . x . . . | X . . . . . x . . . . . x . . . | X . . . . . x . X . . . x . o ."
+frame = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . x . o . | . . . . o . . . . . x . . . o . | . . . o . . . . . . x . . o . . | . . . . o . . . . . x . . . o . | . . . o . . . . x . x . x . o ."
+anvil = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . 5 . . . . . . . | . . . . . . . . . . . . . . 1 . | . . . . . . . . . . . . . . 5 . | . . . . . . . . . . . . . . 1 . | . . . . . . . . . . . . 5! . . ."
+tick = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o . | x . o . x . o . x . o . x . o ."
+vibes = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . ."
+
+# E — Shift's End: the machines wind down; horn & cello hold a warm fifth, one last anvil ring.
+[sections.E]
+bars = 4
+chords = "1 4M 1s2 1s2"
+tempo = "100 - 94 86+160"
+[sections.E.play]
+pad = "x:e5 - - - - - - - - - - - - - - - | o:e4 - - - - - - - - - - - - - - - | o:e4 - - - - - - - - - - - - - - - | - - - -:e2 - - - - - - - - . . . ."
+cittern = "1 . . 5 . . 8 . . 5 . . 9 . 8 . | 1 . . . 5 . . . 8 . . . 10 . . . | 1? . . . 5? . . . 8? . . . 9? - - . | . . . . . . . . . . . . . . . ."
+bass = "1 - - - - - - - 5 - - - - - - - | 1 - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - . . . ."
+cello = "5:e5 - - - - - - - 3 - - - 1 - - - | 4:e4 - - - #6:v34 - - - 5 - - - . . . . | 1?:e3 - - - - - - -:e4 - - - - - - - - | - - - -:e3 - - - - - - - - . . . ."
+horn = "5?:e3 - - - - - - -:e5 - - - - - - - -:e4 | #6?:e4 - - - - - - - 5?:v34 - - - . . . . | 5?:e3 - - - - - - -:e4 - - - - - - - - | - - - -:e3 - - - - - - - - . . . ."
+kick = "x . . . . . . . o . . . . . . . | o . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+anvil = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . 1? . . . . . . . | . . . . . . . . . . . . . . . ."
+vibes = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."

@@ -1,0 +1,208 @@
+# Starter template: Full Symphony Orchestra (RT Orchestra v2)
+# Draft safely with: tracker review --file drafts/<name>.toml
+# intent: A lead=solo energy=4 tension=3 withhold=tpt,choir,cym
+name = "draft-orch2-full"
+mood = "Draft symphonic sketch"
+key = "D"
+mode = "major"
+bar = 16
+bpm = 88
+beat = 4
+gain = 0.82
+looped = false
+polyphony = 144
+forms = ["A"]
+
+[perform]
+human = 0.76
+lookahead = true
+
+[hall]
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 1.0
+predelay_ms = 15
+early = 0.47
+wet = 0.47
+width = 1.1
+damp_hz = 8200
+
+[[tracks]]
+name = "fl"
+inst = "o2_flute"
+seat = "fl"
+kind = "melody"
+octave = 5
+gate = 0.98
+vel = 0.95
+
+[[tracks]]
+name = "ob"
+inst = "o2_oboe"
+seat = "ob"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.78
+
+[[tracks]]
+name = "cl"
+inst = "o2_clarinet"
+seat = "cl"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.92
+
+[[tracks]]
+name = "bn"
+inst = "o2_bassoon"
+seat = "bn"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.88
+
+[[tracks]]
+name = "solo"
+inst = "o2_horn_solo"
+seat = "hn"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.96
+
+[[tracks]]
+name = "hns"
+inst = "o2_horns"
+seat = "hn"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.80
+
+[[tracks]]
+name = "tpt"
+inst = "o2_trumpets"
+seat = "tpt"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.74
+
+[[tracks]]
+name = "tbn"
+inst = "o2_trombones"
+seat = "tbn"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.72
+
+[[tracks]]
+name = "tuba"
+inst = "o2_tuba"
+seat = "tbn"
+kind = "melody"
+octave = 1
+gate = 0.98
+vel = 0.72
+
+[[tracks]]
+name = "timp"
+inst = "o2_timpani"
+seat = "timp"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.65
+
+[[tracks]]
+name = "gc"
+inst = "o2_gran_cassa"
+seat = "perc"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.50
+
+[[tracks]]
+name = "cym"
+inst = "o2_cymbals"
+seat = "perc"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.40
+
+[[tracks]]
+name = "harp"
+inst = "o2_harp"
+seat = "harp"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.74
+
+[[tracks]]
+name = "choir"
+inst = "o2_choir"
+seat = "choir"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.52
+
+[[tracks]]
+name = "vln1"
+inst = "o2_violins"
+seat = "vln1"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.74
+
+[[tracks]]
+name = "vln2"
+inst = "o2_violins"
+seat = "vln2"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.68
+
+[[tracks]]
+name = "vla"
+inst = "o2_violas"
+seat = "vla"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.64
+
+[[tracks]]
+name = "vc"
+inst = "o2_celli"
+seat = "vc"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.70
+
+[[tracks]]
+name = "cb"
+inst = "o2_basses"
+seat = "cb"
+kind = "melody"
+octave = 1
+gate = 0.98
+vel = 0.54
+
+[sections.A]
+bars = 2
+bpm = 88
+chords = "1 5"
+tempo = "98 96+60"
+[sections.A.play]
+solo = "5,:@leg:e5 - - - 1 - 2 - 3 - - - 5 - - - | 4 - - - 3 - - - 2 - - - . . . ."
+vla  = "3:@sus:e3 - - - - - - - -:e4 - - - - - - - | 2 - - - - - - - -:e3 - - - . . . ."
+vc   = "1:@sus:e4 - - - - - - - 5 - - - - - - - | 5 - - - - - - - -:e3 - - - . . . ."

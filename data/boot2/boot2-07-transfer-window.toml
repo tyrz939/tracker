@@ -1,0 +1,138 @@
+# The map view (boot2 tune-up): planning a transfer, the system laid out like a clockwork. E
+# major at a thinking pace (a bar is 3.2 s): a chip-pulse sequence in sixteenths, quiet, its
+# filter and width sweeping on the song's clock, the dotted echo turning it into a cross-rhythm;
+# a supersaw pad and a sub; an electric piano thinking aloud in the B section; the sequence drops
+# out for a breath of bells and returns.
+#
+# boot2: the sequence leaves a rest every fourth step, so the dotted echo (three steps) lands
+# in the gaps as a true cross-rhythm instead of washing over solid sixteenths, and its eighth
+# bar turns over; the piano is a warmer 6-op FM electric piano that leans into its phrases and
+# lets them go; the sub and pad sit under it; the bells-and-air breath slows before the
+# sequence returns, and the open sus ending broadens and fades.
+# The A major seventh (G# over the pad's A) in B and D is the piano's colour, kept on purpose.
+#
+# lint: ok HARMONIC_CLASH B
+# lint: ok HARMONIC_CLASH D
+# intent: A  lead=seq     energy=3 tension=3 withhold=keys,bells
+# intent: B  lead=keys    energy=5 tension=4 withhold=air
+# intent: C  lead=bells   energy=2 tension=3 withhold=seq,keys
+# intent: D  lead=keys    energy=5 tension=5 withhold=air
+name = "boot2-07-transfer-window"
+mood = "Map view: E major, a quiet sixteenth sequence sweeping in the echo, a pad, an electric piano thinking aloud"
+scenes = ["map"]
+gap_s = [90.0, 220.0]
+key = "E"
+mode = "major"
+step_ticks = 12
+bar = 16
+gain = 2.07
+humanize_ms = 5.0
+polyphony = 96
+forms = ["A B C D", "A B D C D"]
+
+[fx]
+reverb_s = 7.0
+echo_steps = 3.0
+echo_feedback = 0.5
+echo_tone = 3000.0
+
+[[tracks]]
+name = "seq"
+inst = "arp_pulse"
+alt = ["arp_saw"]
+kind = "arp"
+octave = 4
+vel = 0.64
+pan = 0.15
+gate = 0.6
+
+[[tracks]]
+name = "pad"
+inst = "pad_super"
+kind = "chord"
+octave = 4
+vel = 0.38
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "sub"
+inst = "sub_drone"
+kind = "bass"
+octave = 2
+vel = 0.42
+gate = 1.0
+
+[[tracks]]
+name = "keys"
+inst = "dx_epiano"
+alt = ["ep_tine"]
+kind = "melody"
+octave = 4
+vel = 0.5
+pan = -0.2
+gate = 0.95
+
+[[tracks]]
+name = "bells"
+inst = "fm_bell"
+kind = "drift"
+octave = 5
+vel = 0.46
+pan = 0.35
+drift = { pool = "1 5 8 9", gap = [10, 24], len = [4, 8] }
+
+[[tracks]]
+name = "air"
+inst = "air"
+kind = "melody"
+octave = 5
+vel = 0.45
+gate = 1.0
+
+# The sequence alone, then the pad.
+[sections.A]
+bars = 8
+chords = "1 1 4 4 6 6 4s2 4s2"
+[sections.A.play]
+seq = [
+  "1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 10 . 9 . 8 . 5 .",
+  "1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 . 10 . 9 . 8 . 5 .",
+]
+pad = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+sub = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+air = "5 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+
+# Thinking aloud: the piano.
+[sections.B]
+bars = 8
+chords = "1 1 3 3 4 4 5 5"
+[sections.B.play]
+seq = "1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 1 5 8 . 10 5 8 . | 1 5 8 . 9 5 8 . 10 . 9 . 8 . 5 ."
+pad = "x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+sub = "1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+keys = "5:e4 - - - - - - - 6 - 5 - 3 - - - | 2:e5 - - - - - - - -:e3 - - - . . . . | 3:e4 - - - - - - - 5 - 3 - 2 - - - | 7,:e5 - - - - - - - -:e3 - - - . . . . | 1:e5 - - - - - - - 3 - - - 6:e5 - - - | 5:e5 - - - - - - - -:e4 - - - 3 - - - | 2:e5 - - - - - - - 5 - - - 7:e5 - - - | 5:e5 - - - - - - - -:e3 - - - . . . ."
+bells = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . ."
+
+# The sequence stops: bells and air.
+[sections.C]
+bars = 4
+chords = "6 6 4 4"
+tempo = "100 100 100 94+100"
+[sections.C.play]
+pad = "x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e3 - - - - - - - | x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e2 - - - - - - -"
+sub = "1:e3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+air = "3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+bells = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."
+
+# It starts again, the piano answering.
+[sections.D]
+bars = 8
+chords = "4 4 1 1 4 4 5s4 5s4"
+tempo = "100 100 100 100 100 100 97 90"
+[sections.D.play]
+seq = "1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 12 1 . 8 5 10 . 8 . | 1 5 8 . 9 5 8 . 10 . 9 . 8 . 5 ."
+pad = "x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e2 - - - - - - -"
+sub = "1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+keys = "6:e5 - - - - - - - 5 - - - 3 - - - | 4:e5 - - - - - - - -:e3 - - - . . . . | 5:e5 - - - - - - - 3 - - - 2 - - - | 1:e4 - - - - - - - -:e3 - - - . . . . | 6:e5 - - - - - - - 8:e5 - - - 9:e5 - - - | 8:e5 - - - - - - - -:e4 - - - 6 - - - | 5:e5 - - - - - - - -:e4 - - - - - - - | -:e3 - - - - - - - -:e2 - - - . . . ."
+bells = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . ."

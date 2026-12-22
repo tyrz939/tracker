@@ -38,6 +38,9 @@ pub enum VoiceKind {
     Dx,
     /// A virtual analog oscillator: a band-limited saw, pulse, triangle or hard-synced saw (`va`).
     Va,
+    /// Players reading a harmonic table, each with its own vibrato and onset (`ens`).
+    Ens,
+    Sample,
 }
 
 /// An envelope in milliseconds; `s` is a level (0 to 1).
@@ -99,6 +102,7 @@ impl Default for InstFilter {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Instrument {
+    pub sample: Option<SampleSpec>,
     pub name: String,
     pub voice: VoiceKind,
     pub env: Env,
@@ -164,6 +168,14 @@ pub struct Instrument {
     pub ops: Vec<crate::dx::Op>,
     /// A `va` voice's oscillator. `pw`, `pwm`, `unison`, `detune` and `spread` apply to it too.
     pub va: crate::va::Va,
+    /// Fixed-frequency stereo-preserving body resonances: `[Hz, q, gain]` (at most 8).
+    pub body: Vec<[f32; 3]>,
+    /// Mix between dry tone (0) and body resonances (1).
+    pub body_mix: f32,
+    /// Octaves of brightness per doubling of expression.
+    pub dynamics: f32,
+    /// An `ens` voice's ensemble parameters.
+    pub ens: crate::ens::Ens,
 }
 
 impl Default for Instrument {
@@ -171,6 +183,7 @@ impl Default for Instrument {
         Instrument {
             name: String::new(),
             voice: VoiceKind::Fm,
+            sample: None,
             env: Env::default(),
             gain: 1.0,
             send: 0.25,
@@ -209,6 +222,10 @@ impl Default for Instrument {
             hz: 60.0,
             ops: Vec::new(),
             va: crate::va::Va::default(),
+            body: Vec::new(),
+            body_mix: 0.5,
+            dynamics: 0.0,
+            ens: crate::ens::Ens::default(),
         }
     }
 }
@@ -293,6 +310,8 @@ pub struct Drift {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Track {
+    pub bus: Option<String>,
+    pub art: Option<String>,
     pub name: String,
     pub inst: String,
     /// Instruments the seed may play the part on instead (one is picked per seed).
@@ -314,6 +333,37 @@ pub struct Track {
     pub gate: f32,
     #[serde(default)]
     pub drift: Option<Drift>,
+    /// Distance back on the concert stage: 0 front .. 1 back wall.
+    #[serde(default)]
+    pub depth: f32,
+    /// Named seat on the orchestral stage (supplies default pan and depth).
+    #[serde(default)]
+    pub seat: Option<String>,
+    /// Monophonic: a new note chokes the track's previous sounding note.
+    #[serde(default)]
+    pub mono: bool,
+}
+
+impl Default for Track {
+    fn default() -> Track {
+        Track {
+            name: String::new(),
+            inst: String::new(),
+            bus: None,
+            art: None,
+            alt: Vec::new(),
+            kind: TrackKind::Melody,
+            octave: octave_default(),
+            vel: vel_default(),
+            pan: 0.0,
+            voices: voices_default(),
+            gate: gate_default(),
+            drift: None,
+            depth: 0.0,
+            seat: None,
+            mono: false,
+        }
+    }
 }
 
 fn octave_default() -> i32 {
@@ -350,19 +400,40 @@ impl Pattern {
 }
 
 /// A run of bars with its chords and what each track plays over them.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Section {
+    pub bpm: Option<f32>,
+    pub beat: Option<u32>,
     pub bars: u32,
     /// One token a bar, or `a/b` for two chords in a bar.
     pub chords: String,
     pub play: BTreeMap<String, Pattern>,
+    /// Optional key override for this section.
+    #[serde(default)]
+    pub key: Option<String>,
+    /// Optional mode override for this section.
+    #[serde(default)]
+    pub mode: Option<Mode>,
+    /// Optional steps-per-bar override for this section.
+    #[serde(default)]
+    pub bar: Option<u32>,
+    /// Optional step-ticks override for this section.
+    #[serde(default)]
+    pub step_ticks: Option<u32>,
+    /// Optional rubato/tempo lane (one token per bar, or `a/b`).
+    #[serde(default)]
+    pub tempo: Option<String>,
 }
 
 /// A piece of music.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Song {
+    pub hall: Option<HallSpec>,
+    pub perform: Option<Perform>,
+    pub bpm: Option<f32>,
+    pub beat: Option<u32>,
     pub name: String,
     /// What it is for, in a line.
     pub mood: String,
@@ -376,6 +447,7 @@ pub struct Song {
     pub key: String,
     pub mode: Mode,
     /// Ticks (1/60 s) a step lasts.
+    #[serde(default = "ticks")]
     pub step_ticks: u32,
     /// Steps in a bar.
     pub bar: u32,
@@ -400,6 +472,126 @@ pub struct Song {
     /// The song asked for its own reverb and echo. Not written in the file.
     #[serde(default, skip)]
     pub space: bool,
+    /// Optional voice cap (16..=160) with quietest-first stealing. `None`: legacy 48 oldest-first.
+    #[serde(default)]
+    pub polyphony: Option<u32>,
+    /// Concert hall stage (`[stage]`). When set, the song plays in the stereo hall.
+    #[serde(default)]
+    pub stage: Option<Stage>,
+}
+
+impl Default for Song {
+    fn default() -> Song {
+        Song {
+            name: String::new(),
+            mood: String::new(),
+            scenes: Vec::new(),
+            gap_s: gap_default(),
+            key: "C".into(),
+            mode: Mode::Major,
+            step_ticks: 12,
+            bar: 16,
+            gain: one(),
+            looped: looped_default(),
+            humanize_ms: 0.0,
+            under: 0.0,
+            tracks: Vec::new(),
+            sections: BTreeMap::new(),
+            forms: Vec::new(),
+            fx: SongFx::default(),
+            space: false,
+            polyphony: None,
+            bpm: None,
+            beat: None,
+            hall: None,
+            perform: None,
+            stage: None,
+        }
+    }
+}
+
+impl Song {
+    pub fn sec_bar(&self, sec: &Section) -> u32 {
+        sec.bar.unwrap_or(self.bar)
+    }
+
+    pub fn sec_ticks(&self, sec: &Section) -> u32 {
+        sec.step_ticks.unwrap_or(self.step_ticks)
+    }
+
+    pub fn sec_mode(&self, sec: &Section) -> Mode {
+        sec.mode.unwrap_or(self.mode)
+    }
+
+    /// Tonic of `sec`, transposed from the song's tonic by the nearest interval (-6..=+5).
+    pub fn sec_tonic(&self, sec: &Section) -> i32 {
+        let song_pc = pitch_class(&self.key).unwrap_or(0);
+        match &sec.key {
+            Some(k) => {
+                let sec_pc = pitch_class(k).unwrap_or(song_pc);
+                song_pc + ((sec_pc - song_pc + 6).rem_euclid(12) - 6)
+            }
+            None => song_pc,
+        }
+    }
+}
+
+/// Concert hall acoustics (`[stage]` in a song file).
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Stage {
+    /// Mid-band T60 in seconds (0.3..=12).
+    pub reverb_s: f32,
+    /// Room scale: 0.5 chamber .. 2.0 cathedral.
+    pub size: f32,
+    /// Stereo pre-delay, milliseconds (0..=120).
+    pub predelay_ms: f32,
+    /// Early reflections level (0..=2).
+    pub early: f32,
+    /// Reverb tail level (0..=2).
+    pub wet: f32,
+    /// High-frequency damping corner in the FDN, Hz.
+    pub damp_hz: f32,
+    /// Wet stereo width: 0 mono .. 1.5 wide.
+    pub width: f32,
+}
+
+impl Default for Stage {
+    fn default() -> Stage {
+        Stage {
+            reverb_s: 2.4,
+            size: 1.0,
+            predelay_ms: 24.0,
+            early: 0.5,
+            wet: 1.0,
+            damp_hz: 5200.0,
+            width: 1.0,
+        }
+    }
+}
+
+/// Named seating on a standard symphony stage: `(pan, depth)`.
+pub fn seat(name: &str) -> Option<(f32, f32)> {
+    match name {
+        "vln1" => Some((-0.55, 0.25)),
+        "vln2" => Some((-0.20, 0.30)),
+        "vla" => Some((0.20, 0.30)),
+        "vc" => Some((0.50, 0.30)),
+        "cb" => Some((0.70, 0.45)),
+        "solo" => Some((0.0, 0.10)),
+        "fl" => Some((-0.15, 0.55)),
+        "ob" => Some((0.10, 0.55)),
+        "cl" => Some((-0.12, 0.62)),
+        "bn" => Some((0.14, 0.62)),
+        "harp" => Some((-0.65, 0.45)),
+        "choir" => Some((0.0, 1.0)),
+        "hn" => Some((-0.40, 0.72)),
+        "tpt" => Some((0.25, 0.75)),
+        "tbn" => Some((0.45, 0.78)),
+        "timp" => Some((0.05, 0.90)),
+        "perc" => Some((-0.30, 0.92)),
+        _ => None,
+    }
 }
 
 /// A song's space: the music reverb's tail and the echo's time, tempo-synced.
@@ -483,12 +675,41 @@ pub fn check(lib: &Library) -> Vec<String> {
         if inst_names.contains(&i.name.as_str()) {
             errs.push(format!("instrument {}: named twice", i.name));
         }
+        if i.voice != VoiceKind::Sample && i.sample.is_some() {
+            errs.push(format!("{}: sample requires voice = sample", i.name));
+        }
+        if i.voice == VoiceKind::Sample
+            && !i.sample.as_ref().is_some_and(|p| {
+                lib.instruments
+                    .iter()
+                    .any(|j| j.name == p.fallback && j.voice != VoiceKind::Sample)
+                    && (1..=6).contains(&p.players)
+                    && matches!(p.image.as_str(), "center" | "baked")
+                    && p.range[0] <= p.range[1]
+                    && p.range[0] >= 0
+                    && p.range[1] <= 127
+                    && (0.0..=4.0).contains(&p.drive)
+                    && (0.0..=1.0).contains(&p.dyn_tilt)
+                    && crate::pattern::art(&p.default_art).is_some()
+            })
+        {
+            errs.push(format!("{}: invalid sample or procedural fallback", i.name));
+        }
         inst_names.push(&i.name);
         if i.harmonics.len() > 32 || i.modes.len() > 16 || i.formants.len() > 4 {
             errs.push(format!(
                 "instrument {}: too many harmonics, modes or formants",
                 i.name
             ));
+        }
+        if i.body.len() > 8 || !(0.0..=1.0).contains(&i.body_mix) {
+            errs.push(format!(
+                "instrument {}: body has at most 8 bands and body_mix is 0 to 1",
+                i.name
+            ));
+        }
+        if !(1..=12).contains(&i.ens.players) {
+            errs.push(format!("instrument {}: ens.players is 1 to 12", i.name));
         }
         if i.unison > 7 || !(0.0..=0.95).contains(&i.pw) {
             errs.push(format!(
@@ -550,7 +771,52 @@ pub fn check(lib: &Library) -> Vec<String> {
         if s.forms.is_empty() {
             errs.push(format!("{who}: no forms"));
         }
+        if let Some(cap) = s.polyphony
+            && !(16..=160).contains(&cap)
+        {
+            errs.push(format!("{who}: polyphony is 16 to 160"));
+        }
+        if let Some(st) = s.hall.as_ref().map(|h| h.stage).or(s.stage)
+            && (!(0.3..=12.0).contains(&st.reverb_s)
+                || !(0.5..=2.0).contains(&st.size)
+                || !(0.0..=120.0).contains(&st.predelay_ms)
+                || !(0.0..=2.0).contains(&st.early)
+                || !(0.0..=2.0).contains(&st.wet)
+                || !(0.0..=1.5).contains(&st.width)
+                || !(400.0..=20_000.0).contains(&st.damp_hz))
+        {
+            errs.push(format!("{who}: stage parameter out of range"));
+        }
+        for (bpm, beat) in
+            std::iter::once((s.bpm, s.beat)).chain(s.sections.values().map(|x| (x.bpm, x.beat)))
+        {
+            if bpm.is_some_and(|b| !(10.0..=500.0).contains(&b))
+                || beat.is_some_and(|b| !(1..=32).contains(&b))
+            {
+                errs.push(format!("{who}: invalid bpm or beat"));
+            }
+        }
+        if s.perform.is_some_and(|p| !(0.0..=4.0).contains(&p.human)) {
+            errs.push(format!("{who}: invalid human"));
+        }
         for t in &s.tracks {
+            if t.bus
+                .as_deref()
+                .is_some_and(|b| !crate::mixbus::NAMES.contains(&b))
+                || t.art
+                    .as_deref()
+                    .is_some_and(|a| crate::pattern::art(a).is_none())
+            {
+                errs.push(format!("{who}: invalid bus or articulation on {}", t.name));
+            }
+            if !(0.0..=1.0).contains(&t.depth) {
+                errs.push(format!("{who} track {}: depth is 0 to 1", t.name));
+            }
+            if let Some(st) = &t.seat
+                && seat(st).is_none()
+            {
+                errs.push(format!("{who} track {}: unknown seat {st:?}", t.name));
+            }
             for n in std::iter::once(&t.inst).chain(&t.alt) {
                 if !inst_names.contains(&n.as_str()) {
                     errs.push(format!("{who} track {}: no instrument {n}", t.name));
@@ -582,8 +848,25 @@ pub fn check(lib: &Library) -> Vec<String> {
             }
         }
         for (name, sec) in &s.sections {
-            let steps = sec.bars * s.bar;
-            match crate::pattern::chords(&sec.chords, s.mode) {
+            if let Some(k) = &sec.key
+                && pitch_class(k).is_none()
+            {
+                errs.push(format!("{who} section {name}: key {k} is not a note"));
+            }
+            if sec.bar == Some(0) || sec.step_ticks == Some(0) {
+                errs.push(format!(
+                    "{who} section {name}: bar and step_ticks must be over 0"
+                ));
+            }
+            let sec_bar = s.sec_bar(sec);
+            let sec_mode = s.sec_mode(sec);
+            if let Some(t) = &sec.tempo
+                && let Err(e) = crate::pattern::tempo(t, sec.bars, sec_bar)
+            {
+                errs.push(format!("{who} section {name} tempo: {e}"));
+            }
+            let steps = sec.bars * sec_bar;
+            match crate::pattern::chords(&sec.chords, sec_mode) {
                 Ok(c) if c.len() as u32 != sec.bars * 2 => {
                     errs.push(format!(
                         "{who} section {name}: {} bars but chords for {}",
@@ -600,7 +883,55 @@ pub fn check(lib: &Library) -> Vec<String> {
                     continue;
                 };
                 for (k, alt) in pat.alts().into_iter().enumerate() {
-                    if let Err(e) = crate::pattern::parse_fx(alt) {
+                    let parsed_fx = crate::pattern::parse_fx(alt);
+                    if let Ok(fxs) = &parsed_fx
+                        && let Ok(tokens) = crate::pattern::expand(alt)
+                    {
+                        for inst in std::iter::once(&t.inst).chain(&t.alt) {
+                            let Some(spec) = lib
+                                .instruments
+                                .iter()
+                                .find(|i| i.name == *inst)
+                                .and_then(|i| i.sample.as_ref())
+                            else {
+                                continue;
+                            };
+                            let mut art = t.art.as_deref().unwrap_or(&spec.default_art);
+                            for (token, fx) in tokens.iter().zip(fxs) {
+                                art = fx.art.unwrap_or(art);
+                                let key = match art {
+                                    "leg" | "marc" | "sfz" => "sus",
+                                    _ => art,
+                                };
+                                if !spec.arts.is_empty() && !spec.arts.iter().any(|a| a == key) {
+                                    errs.push(format!(
+                                        "{who} {name} {track}: unsupported @{art}, available {:?}",
+                                        spec.arts
+                                    ));
+                                    break;
+                                }
+                                if t.kind == TrackKind::Melody
+                                    && let Ok(notes) = crate::pattern::cell(token, t.kind)
+                                {
+                                    for note in notes {
+                                        if let crate::pattern::Step::Note {
+                                            deg, oct, acc, ..
+                                        } = note
+                                        {
+                                            let midi = 12 * (t.octave + 1 + oct)
+                                                + s.sec_tonic(sec)
+                                                + crate::pattern::degree(sec_mode, deg)
+                                                + acc;
+                                            if !(spec.range[0]..=spec.range[1]).contains(&midi) {
+                                                errs.push(format!("{who} {name} {track}: {token} MIDI {midi} outside {:?}",spec.range));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let Err(e) = &parsed_fx {
                         errs.push(format!("{who} section {name} {track} ({k}): {e}"));
                     }
                     match crate::pattern::parse(alt, t.kind) {
@@ -608,7 +939,42 @@ pub fn check(lib: &Library) -> Vec<String> {
                             "{who} section {name} {track} ({k}): {} steps, the section has {steps}",
                             v.len()
                         )),
-                        Ok(_) => {}
+                        Ok(v) => {
+                            if let Ok(fxs) = &parsed_fx {
+                                let mut i = 0;
+                                while i < v.len() {
+                                    if matches!(
+                                        v[i],
+                                        crate::pattern::Step::Note { .. }
+                                            | crate::pattern::Step::Hit { .. }
+                                    ) {
+                                        let mut marks = usize::from(fxs[i].expr.is_some());
+                                        let mut j = i + 1;
+                                        let mut hold_marks = 0usize;
+                                        while j < v.len()
+                                            && matches!(v[j], crate::pattern::Step::Hold)
+                                        {
+                                            if fxs[j].expr.is_some() {
+                                                hold_marks += 1;
+                                            }
+                                            j += 1;
+                                        }
+                                        // An implicit start point is added when only holds carry marks.
+                                        if marks == 0 && hold_marks > 0 {
+                                            marks = 1;
+                                        }
+                                        if marks + hold_marks > 8 {
+                                            errs.push(format!(
+                                                "{who} section {name} {track} ({k}): more than 8 dynamic marks on one note"
+                                            ));
+                                        }
+                                        i = j;
+                                    } else {
+                                        i += 1;
+                                    }
+                                }
+                            }
+                        }
                         Err(e) => errs.push(format!("{who} section {name} {track} ({k}): {e}")),
                     }
                 }
@@ -616,4 +982,53 @@ pub fn check(lib: &Library) -> Vec<String> {
         }
     }
     errs
+}
+
+fn ticks() -> u32 {
+    8
+}
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SampleSpec {
+    pub pack: String,
+    pub id: String,
+    pub fallback: String,
+    #[serde(default = "sus")]
+    pub default_art: String,
+    #[serde(default = "full")]
+    pub range: [i32; 2],
+    #[serde(default = "one_player")]
+    pub players: u8,
+    #[serde(default = "center")]
+    pub image: String,
+    #[serde(default)]
+    pub drive: f32,
+    #[serde(default)]
+    pub dyn_tilt: f32,
+    #[serde(default)]
+    pub arts: Vec<String>,
+}
+fn sus() -> String {
+    "sus".into()
+}
+fn full() -> [i32; 2] {
+    [0, 127]
+}
+fn center() -> String {
+    "center".into()
+}
+fn one_player() -> u8 {
+    1
+}
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct Perform {
+    pub lookahead: bool,
+    pub human: f32,
+}
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+pub struct HallSpec {
+    pub ir: Option<String>,
+    #[serde(flatten)]
+    pub stage: Stage,
 }

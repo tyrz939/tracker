@@ -28,7 +28,7 @@ use crate::view::{self, CellKind};
 const RING_LEN: usize = 1024;
 const GUTTER_W: f32 = 50.0;
 const CHORD_W: f32 = 68.0;
-const COL_W: f32 = 144.0;
+const COL_W: f32 = 152.0;
 const ROW_H: f32 = 20.0;
 const HEAD_H: f32 = 44.0;
 
@@ -78,6 +78,7 @@ struct Live {
 
 /// Single-lock snapshot pulled once per frame by the UI thread.
 struct View {
+    fallback: bool,
     snap: Option<Snap>,
     vu_l: f32,
     vu_r: f32,
@@ -95,6 +96,26 @@ struct View {
     sr: f32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TrackFilter {
+    All,
+    Active,
+    Bus(usize),
+}
+
+const BUS_SHORT: [&str; 6] = ["STR", "WND", "BRS", "CHR", "PRC", "AUX"];
+
+fn bus_color(bus: usize) -> Color32 {
+    match bus {
+        0 => CYAN,
+        1 => PHOSPHOR,
+        2 => AMBER,
+        3 => MAGENTA,
+        4 => RED_LED,
+        _ => STEEL,
+    }
+}
+
 pub struct App {
     live: Arc<Mutex<Live>>,
     _stream: Option<cpal::Stream>,
@@ -109,6 +130,8 @@ pub struct App {
     // Navigation & playback UI state
     selected: usize,
     bank_filter: Option<SongBank>,
+    collapsed_banks: HashSet<SongBank>,
+    track_filter: TrackFilter,
     search: String,
     follow: bool,
     browse: Option<usize>,
@@ -221,6 +244,8 @@ impl App {
             sketch_dir,
             selected: default_song,
             bank_filter: None,
+            collapsed_banks: HashSet::new(),
+            track_filter: TrackFilter::All,
             search: String::new(),
             follow: true,
             browse: None,
@@ -272,6 +297,7 @@ impl App {
         scope_r.extend_from_slice(&g.ring_r[pos..]);
         scope_r.extend_from_slice(&g.ring_r[..pos]);
         View {
+            fallback: !g.engine.asset_errors.is_empty(),
             snap: g.engine.playhead(),
             vu_l: g.vu_l,
             vu_r: g.vu_r,
@@ -329,7 +355,9 @@ impl App {
     /// Returns the instrument index currently targeted by QWERTY / piano jamming.
     fn active_audition_inst(&self, v: &View) -> usize {
         if self.tab == WorkspaceTab::SynthLab {
-            return self.selected_inst.min(self.lib.instruments.len().saturating_sub(1));
+            return self
+                .selected_inst
+                .min(self.lib.instruments.len().saturating_sub(1));
         }
         let song = &self.songs[self.selected];
         if let Some(snap) = v.snap.as_ref().filter(|s| s.song == self.selected)
@@ -357,9 +385,10 @@ impl App {
     }
 
     fn reload_from_disk(&mut self) {
-        let dir = self.sketch_dir.clone().unwrap_or_else(|| {
-            PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/data/sketch"))
-        });
+        let dir = self
+            .sketch_dir
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/data/sketch")));
         match engine::library_live(&dir) {
             Ok(lib) => {
                 let errs = crate::model::check(&lib);
@@ -399,9 +428,10 @@ impl App {
     fn save_current_song(&mut self) {
         let song = &self.lib.songs[self.selected];
         let toml_text = editor::song_to_toml(song);
-        let dir = self.sketch_dir.clone().unwrap_or_else(|| {
-            PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/data/sketch"))
-        });
+        let dir = self
+            .sketch_dir
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/data/sketch")));
         let safe_name: String = song
             .name
             .chars()
@@ -477,7 +507,10 @@ impl App {
         let out_path = out_dir.join(format!("{name}-s{seed}.wav"));
         let slot = Arc::clone(&self.export_status);
         self.exporting = true;
-        self.set_status(format!("RENDERING {name} -> {} ...", out_path.display()), AMBER);
+        self.set_status(
+            format!("RENDERING {name} -> {} ...", out_path.display()),
+            AMBER,
+        );
         std::thread::spawn(move || {
             let mut x = crate::render::play_once(&lib, song_idx, seed);
             let _gain = crate::render::level(&mut x, -15.0, -1.5);
@@ -507,11 +540,7 @@ impl App {
         if !self.exporting {
             return;
         }
-        let done = self
-            .export_status
-            .lock()
-            .ok()
-            .and_then(|mut g| g.take());
+        let done = self.export_status.lock().ok().and_then(|mut g| g.take());
         if let Some((msg, ok)) = done {
             self.exporting = false;
             self.set_status(msg, if ok { PHOSPHOR } else { RED_LED });
@@ -694,18 +723,14 @@ impl App {
                         + 6.0;
                     let scroller_w = (ui.available_width() - right_w).max(60.0);
                     let (srect, _) = ui.allocate_exact_size(vec2(scroller_w, 28.0), Sense::hover());
-                    self.demo.paint_sine_scroller(ui.painter(), srect, &scroller_msg);
+                    self.demo
+                        .paint_sine_scroller(ui.painter(), srect, &scroller_msg);
                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                         if theme::tracker_button(ui, "TRACKER [F11]", true, CYAN).clicked() {
                             self.stage_mode = false;
                         }
-                        if theme::tracker_button(
-                            ui,
-                            self.demo.scene.label(),
-                            false,
-                            MAGENTA,
-                        )
-                        .clicked()
+                        if theme::tracker_button(ui, self.demo.scene.label(), false, MAGENTA)
+                            .clicked()
                         {
                             self.demo.scene = self.demo.scene.next();
                         }
@@ -775,13 +800,7 @@ impl App {
                                 84.0,
                             );
                             theme::lcd_readout(ui, "SEC", &sec_name, CYAN, 84.0);
-                            theme::lcd_readout(
-                                ui,
-                                "VCE",
-                                &format!("{:02}", s.voices),
-                                AMBER,
-                                80.0,
-                            );
+                            theme::lcd_readout(ui, "VCE", &format!("{:02}", s.voices), AMBER, 80.0);
                         });
                     }
                 });
@@ -799,14 +818,7 @@ impl App {
                         &self.demo.band_peaks,
                     );
                     let (rvu, _) = ui.allocate_exact_size(vec2(24.0, 74.0), Sense::hover());
-                    theme::paint_stereo_vu(
-                        ui.painter(),
-                        rvu,
-                        v.vu_l,
-                        v.vu_r,
-                        v.peak_l,
-                        v.peak_r,
-                    );
+                    theme::paint_stereo_vu(ui.painter(), rvu, v.vu_l, v.vu_r, v.peak_l, v.peak_r);
                 });
             });
 
@@ -946,7 +958,8 @@ impl App {
                 + 4.0;
             let scroller_w = (ui.available_width() - right_controls_w).max(60.0);
             let (srect, _) = ui.allocate_exact_size(vec2(scroller_w, 28.0), Sense::hover());
-            self.demo.paint_sine_scroller(ui.painter(), srect, &scroller_msg);
+            self.demo
+                .paint_sine_scroller(ui.painter(), srect, &scroller_msg);
 
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 if theme::tracker_button(ui, "STAGE", self.stage_mode, MAGENTA).clicked() {
@@ -971,40 +984,98 @@ impl App {
         }
     }
 
+    fn visible_tracks(&self, song_i: usize, sec_i: usize) -> Vec<usize> {
+        let song = &self.songs[song_i];
+        let n = song.tracks.len();
+        let orchestral_like = song.hall.is_some() || song.stage.is_some() || n > 8;
+        if !orchestral_like {
+            return (0..n).collect();
+        }
+        let sec = song.sections.get(sec_i);
+        let out: Vec<usize> = (0..n)
+            .filter(|&ti| match self.track_filter {
+                TrackFilter::All => true,
+                TrackFilter::Bus(b) => song.tracks[ti].bus == b,
+                TrackFilter::Active => sec
+                    .and_then(|s| s.pats.get(ti))
+                    .is_some_and(|alts| {
+                        alts.iter().any(|p| {
+                            p.iter()
+                                .any(|st| !matches!(st, crate::pattern::Step::Rest))
+                        })
+                    }),
+            })
+            .collect();
+        if out.is_empty() {
+            (0..n).collect()
+        } else {
+            out
+        }
+    }
+
     fn song_browser(&mut self, ui: &mut Ui, v: &View) {
-        theme::section_bar(
-            ui,
-            "MODULES",
-            Some(&format!("{:02}", self.songs.len())),
-        );
+        theme::section_bar(ui, "MODULES", Some(&format!("{:02}", self.songs.len())));
         ui.add_space(4.0);
 
-        // Bank filter tabs
+        // Count songs per bank for scalable navigation.
+        let mut counts: BTreeMap<SongBank, usize> = BTreeMap::new();
+        for (i, s) in self.songs.iter().enumerate() {
+            *counts.entry(SongBank::for_song(&s.name, i)).or_insert(0) += 1;
+        }
+
+        // Bank filter tabs (only show non-empty optional banks like BOOT2 when populated).
         ui.horizontal_wrapped(|ui| {
-            let banks: [(Option<SongBank>, &str); 5] = [
+            let candidates: [(Option<SongBank>, &str); 8] = [
                 (None, "ALL"),
-                (Some(SongBank::Sketch), "SKETCH"),
+                (Some(SongBank::Orch2), "O2"),
+                (Some(SongBank::Boot2), "B2"),
                 (Some(SongBank::Bootstrap), "BOOT"),
+                (Some(SongBank::Sketch), "SKET"),
+                (Some(SongBank::Orch), "O1"),
                 (Some(SongBank::Demo), "DEMO"),
                 (Some(SongBank::Jane), "JANE"),
             ];
-            for (bank, lbl) in banks {
-                if theme::tracker_button_sm(ui, lbl, self.bank_filter == bank, CYAN).clicked() {
+            for (bank, lbl) in candidates {
+                if let Some(b) = bank
+                    && counts.get(&b).copied().unwrap_or(0) == 0
+                {
+                    continue;
+                }
+                let n = bank
+                    .map(|b| counts.get(&b).copied().unwrap_or(0))
+                    .unwrap_or(self.songs.len());
+                let text = format!("{lbl} {n}");
+                let col = match bank {
+                    Some(SongBank::Orch2) => PHOSPHOR,
+                    Some(SongBank::Boot2) => AMBER,
+                    _ => CYAN,
+                };
+                if theme::tracker_button_sm(ui, &text, self.bank_filter == bank, col).clicked() {
                     self.bank_filter = bank;
                 }
             }
         });
 
-        // Instant search box
+        // Instant search box + Prev/Next song stepper
         ui.horizontal(|ui| {
             ui.label(RichText::new("FLT").monospace().size(FONT_SM).color(DIM));
             ui.add(
                 TextEdit::singleline(&mut self.search)
-                    .desired_width((ui.available_width() - 28.0).max(60.0))
-                    .hint_text("search song..."),
+                    .desired_width((ui.available_width() - 78.0).max(56.0))
+                    .hint_text("search..."),
             );
             if !self.search.is_empty() && ui.small_button("X").clicked() {
                 self.search.clear();
+            }
+            if theme::tracker_button_sm(ui, "<", false, STEEL).clicked() && !self.songs.is_empty()
+            {
+                let next = (self.selected + self.songs.len() - 1) % self.songs.len();
+                self.select_song(next);
+            }
+            if theme::tracker_button_sm(ui, ">", false, STEEL).clicked() && !self.songs.is_empty()
+            {
+                let next = (self.selected + 1) % self.songs.len();
+                self.select_song(next);
             }
         });
         ui.add_space(2.0);
@@ -1015,13 +1086,8 @@ impl App {
                 self.create_new_song();
             }
             let dirty = self.dirty_songs.contains(&self.selected);
-            if theme::tracker_button_sm(
-                ui,
-                if dirty { "SAVE*" } else { "SAVE" },
-                dirty,
-                AMBER,
-            )
-            .clicked()
+            if theme::tracker_button_sm(ui, if dirty { "SAVE*" } else { "SAVE" }, dirty, AMBER)
+                .clicked()
             {
                 self.save_current_song();
             }
@@ -1041,61 +1107,159 @@ impl App {
         });
         ui.add_space(4.0);
 
-        // Scrollable song list
+        // Scrollable song list (grouped by collapsible bank headers when viewing ALL without search).
         let playing_song = v.snap.as_ref().filter(|_| v.playing).map(|s| s.song);
         let q = self.search.to_lowercase();
-        let list_h = (ui.available_height() - 122.0).max(120.0);
+        let list_h = (ui.available_height() - 128.0).max(76.0);
         let mut chosen = None;
         let mut played = None;
+        let mut toggle_bank: Option<SongBank> = None;
         let scroll_to_sel = !self.edit_mode
             && ui.input(|inp| inp.key_pressed(Key::PageUp) || inp.key_pressed(Key::PageDown));
 
-        let (well_rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), list_h), Sense::hover());
+        let (well_rect, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), list_h), Sense::hover());
         theme::draw_bevel(ui.painter(), well_rect, WELL, false);
         let inner = well_rect.shrink(3.0);
+        let grouped = self.bank_filter.is_none() && q.is_empty();
+        let bank_order = [
+            SongBank::Orch2,
+            SongBank::Boot2,
+            SongBank::Bootstrap,
+            SongBank::Sketch,
+            SongBank::Orch,
+            SongBank::Demo,
+            SongBank::Jane,
+            SongBank::Custom,
+        ];
         ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
             ScrollArea::vertical()
                 .id_salt("song-list")
                 .max_height(inner.height())
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
-                    for (i, song) in self.songs.iter().enumerate() {
-                        let bank = SongBank::for_song(&song.name, i);
-                        if let Some(f) = self.bank_filter
-                            && bank != f
-                        {
-                            continue;
-                        }
-                        if !q.is_empty()
-                            && !song.name.to_lowercase().contains(&q)
-                            && !song.mood.to_lowercase().contains(&q)
-                        {
-                            continue;
-                        }
-                        let is_dirty = self.dirty_songs.contains(&i);
-                        let label = if is_dirty {
-                            format!("{i:02} {}*", song.name)
+                    let row_tag = |s: &SongData| -> String {
+                        let eng = if s.hall.is_some() {
+                            "O2"
+                        } else if s.stage.is_some() {
+                            "H1"
+                        } else if s.space {
+                            "SP"
                         } else {
-                            format!("{i:02} {}", song.name)
+                            "FM"
                         };
-                        let resp = song_row(
-                            ui,
-                            &label,
-                            bank.label(),
-                            self.selected == i,
-                            playing_song == Some(i),
-                        );
-                        if scroll_to_sel && self.selected == i {
-                            resp.scroll_to_me(None);
+                        format!("{eng} {:>2}T", s.tracks.len())
+                    };
+                    if grouped {
+                        for bank in bank_order {
+                            let members: Vec<usize> = self
+                                .songs
+                                .iter()
+                                .enumerate()
+                                .filter(|(i, s)| SongBank::for_song(&s.name, *i) == bank)
+                                .map(|(i, _)| i)
+                                .collect();
+                            if members.is_empty() {
+                                continue;
+                            }
+                            let collapsed = self.collapsed_banks.contains(&bank);
+                            let arrow = if collapsed { ">" } else { "v" };
+                            let hdr = format!("{arrow} {} ({})", bank.title(), members.len());
+                            let (hr, hresp) = ui.allocate_exact_size(
+                                vec2(ui.available_width(), 19.0),
+                                Sense::click(),
+                            );
+                            let hp = ui.painter();
+                            hp.rect_filled(hr, 0.0, Color32::from_rgb(16, 24, 42));
+                            let hdr_col = match bank {
+                                SongBank::Orch2 => PHOSPHOR,
+                                SongBank::Boot2 => AMBER,
+                                _ => CYAN,
+                            };
+                            let fit = theme::fit_text(ui, &hdr, 11.0, (hr.width() - 8.0).max(20.0));
+                            hp.with_clip_rect(hr).text(
+                                pos2(hr.left() + 4.0, hr.center().y),
+                                Align2::LEFT_CENTER,
+                                fit,
+                                FontId::monospace(11.0),
+                                hdr_col,
+                            );
+                            if hresp.clicked() {
+                                toggle_bank = Some(bank);
+                            }
+                            if collapsed {
+                                continue;
+                            }
+                            for i in members {
+                                let song = &self.songs[i];
+                                let is_dirty = self.dirty_songs.contains(&i);
+                                let label = if is_dirty {
+                                    format!("{i:02} {}*", song.name)
+                                } else {
+                                    format!("{i:02} {}", song.name)
+                                };
+                                let resp = song_row(
+                                    ui,
+                                    &label,
+                                    &row_tag(song),
+                                    self.selected == i,
+                                    playing_song == Some(i),
+                                );
+                                if scroll_to_sel && self.selected == i {
+                                    resp.scroll_to_me(None);
+                                }
+                                if resp.double_clicked() {
+                                    played = Some(i);
+                                } else if resp.clicked() {
+                                    chosen = Some(i);
+                                }
+                            }
                         }
-                        if resp.double_clicked() {
-                            played = Some(i);
-                        } else if resp.clicked() {
-                            chosen = Some(i);
+                    } else {
+                        for (i, song) in self.songs.iter().enumerate() {
+                            let bank = SongBank::for_song(&song.name, i);
+                            if let Some(f) = self.bank_filter
+                                && bank != f
+                            {
+                                continue;
+                            }
+                            if !q.is_empty()
+                                && !song.name.to_lowercase().contains(&q)
+                                && !song.mood.to_lowercase().contains(&q)
+                            {
+                                continue;
+                            }
+                            let is_dirty = self.dirty_songs.contains(&i);
+                            let label = if is_dirty {
+                                format!("{i:02} {}*", song.name)
+                            } else {
+                                format!("{i:02} {}", song.name)
+                            };
+                            let resp = song_row(
+                                ui,
+                                &label,
+                                &row_tag(song),
+                                self.selected == i,
+                                playing_song == Some(i),
+                            );
+                            if scroll_to_sel && self.selected == i {
+                                resp.scroll_to_me(None);
+                            }
+                            if resp.double_clicked() {
+                                played = Some(i);
+                            } else if resp.clicked() {
+                                chosen = Some(i);
+                            }
                         }
                     }
                 });
         });
+
+        if let Some(b) = toggle_bank
+            && !self.collapsed_banks.remove(&b)
+        {
+            self.collapsed_banks.insert(b);
+        }
 
         if let Some(i) = played {
             self.select_song(i);
@@ -1107,7 +1271,31 @@ impl App {
 
         ui.add_space(6.0);
         // Selected Song Info / Mood Card
+        let sec_i = self.shown_section(v);
         let song = &self.songs[self.selected];
+        let sec_model = self.lib.songs.get(self.selected).and_then(|s| {
+            song.sections
+                .get(sec_i)
+                .and_then(|sd| s.sections.get(&sd.name))
+        });
+        let hdr_key = sec_model
+            .and_then(|s| s.key.as_deref())
+            .unwrap_or(song.key.as_str());
+        let hdr_mode = song
+            .sections
+            .get(sec_i)
+            .map(|s| s.mode)
+            .unwrap_or(song.mode);
+        let hdr_bar = song.sections.get(sec_i).map(|s| s.bar).unwrap_or(song.bar);
+        let room_lbl = if song.hall.is_some() {
+            if v.fallback { "FALLBACK" } else { "HALL 2" }
+        } else if song.stage.is_some() {
+            "HALL"
+        } else if song.space {
+            "SPACE FX"
+        } else {
+            "ROOM"
+        };
         let info_h = ui.available_height().max(72.0);
         let (ir, _) = ui.allocate_exact_size(vec2(ui.available_width(), info_h), Sense::hover());
         theme::draw_bevel(ui.painter(), ir, WELL, false);
@@ -1116,10 +1304,10 @@ impl App {
             ui.label(
                 RichText::new(format!(
                     "{} {}  //  {} ST/B  //  {}",
-                    song.key,
-                    song.mode.name().to_uppercase(),
-                    song.bar,
-                    if song.space { "SPACE FX" } else { "ROOM" }
+                    hdr_key,
+                    hdr_mode.name().to_uppercase(),
+                    hdr_bar,
+                    room_lbl
                 ))
                 .monospace()
                 .size(FONT_SM)
@@ -1143,10 +1331,7 @@ impl App {
     fn order_panel(&mut self, ui: &mut Ui, v: &View) {
         let song_idx = self.selected;
         let song = &self.songs[song_idx];
-        let snap = v
-            .snap
-            .as_ref()
-            .filter(|s| s.song == song_idx && v.playing);
+        let snap = v.snap.as_ref().filter(|s| s.song == song_idx && v.playing);
         let form_ix = snap
             .map(|s| s.form)
             .unwrap_or(0)
@@ -1172,7 +1357,10 @@ impl App {
                 let name = editor::add_blank_section(&mut self.lib.songs[song_idx], 4);
                 self.history.push(before);
                 self.commit_song_edit(song_idx);
-                if let Some(si) = self.songs[song_idx].sections.iter().position(|s| s.name == name)
+                if let Some(si) = self.songs[song_idx]
+                    .sections
+                    .iter()
+                    .position(|s| s.name == name)
                 {
                     self.browse = Some(si);
                     self.follow = false;
@@ -1181,7 +1369,11 @@ impl App {
             }
             if theme::tracker_button_sm(ui, "DUP", false, CYAN).clicked() {
                 let shown = self.shown_section(v);
-                if let Some(sec_name) = self.songs[song_idx].sections.get(shown).map(|s| s.name.clone()) {
+                if let Some(sec_name) = self.songs[song_idx]
+                    .sections
+                    .get(shown)
+                    .map(|s| s.name.clone())
+                {
                     let before = self.lib.songs[song_idx].clone();
                     match editor::duplicate_section(&mut self.lib.songs[song_idx], &sec_name) {
                         Ok(new_name) => {
@@ -1225,8 +1417,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.label(RichText::new("FRM").monospace().size(FONT_SM).color(DIM));
             let resp = ui.add(
-                TextEdit::singleline(&mut self.form_buf)
-                    .desired_width(ui.available_width() - 4.0),
+                TextEdit::singleline(&mut self.form_buf).desired_width(ui.available_width() - 4.0),
             );
             if resp.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                 let before = self.lib.songs[song_idx].clone();
@@ -1333,33 +1524,18 @@ impl App {
     fn center_workspace(&mut self, ui: &mut Ui, v: &View) {
         // Workspace tab bar
         ui.horizontal(|ui| {
-            if theme::tracker_button(
-                ui,
-                "1:PATTERN",
-                self.tab == WorkspaceTab::Pattern,
-                CYAN,
-            )
-            .clicked()
+            if theme::tracker_button(ui, "1:PATTERN", self.tab == WorkspaceTab::Pattern, CYAN)
+                .clicked()
             {
                 self.tab = WorkspaceTab::Pattern;
             }
-            if theme::tracker_button(
-                ui,
-                "2:SYNTH",
-                self.tab == WorkspaceTab::SynthLab,
-                MAGENTA,
-            )
-            .clicked()
+            if theme::tracker_button(ui, "2:SYNTH", self.tab == WorkspaceTab::SynthLab, MAGENTA)
+                .clicked()
             {
                 self.tab = WorkspaceTab::SynthLab;
             }
-            if theme::tracker_button(
-                ui,
-                "3:MIXER",
-                self.tab == WorkspaceTab::Mixer,
-                AMBER,
-            )
-            .clicked()
+            if theme::tracker_button(ui, "3:MIXER", self.tab == WorkspaceTab::Mixer, AMBER)
+                .clicked()
             {
                 self.tab = WorkspaceTab::Mixer;
             }
@@ -1396,11 +1572,16 @@ impl App {
     fn pattern_view(&mut self, ui: &mut Ui, v: &View) {
         let song_i = self.selected;
         let sec_i = self.shown_section(v);
-        let Some(sec_name) = self.songs[song_i].sections.get(sec_i).map(|s| s.name.clone()) else {
+        let Some(sec_name) = self.songs[song_i]
+            .sections
+            .get(sec_i)
+            .map(|s| s.name.clone())
+        else {
             ui.label("This song has no sections.");
             return;
         };
-        let rows = (self.songs[song_i].sections[sec_i].bars * self.songs[song_i].bar.max(1)) as usize;
+        let rows = (self.songs[song_i].sections[sec_i].bars
+            * self.songs[song_i].sections[sec_i].bar.max(1)) as usize;
         let n_tracks = self.songs[song_i].tracks.len();
         self.cursor_row = self.cursor_row.min(rows.saturating_sub(1));
         self.cursor_track = self.cursor_track.min(n_tracks.saturating_sub(1));
@@ -1576,7 +1757,10 @@ impl App {
                         self.history.push(before);
                         self.commit_song_edit(song_i);
                         self.set_status(
-                            format!("SET [{:02X} {cur_track_name}] = {}", self.cursor_row, self.cell_buf),
+                            format!(
+                                "SET [{:02X} {cur_track_name}] = {}",
+                                self.cursor_row, self.cell_buf
+                            ),
                             PHOSPHOR,
                         );
                     }
@@ -1586,23 +1770,56 @@ impl App {
                     }
                 }
             }
-            // Quick effect buttons!
-            for (lbl, fx) in [
-                ("ARP", "k24"),
-                ("047", "a47"),
-                ("PRT", "p"),
-                ("VIB", "v46"),
-                ("UP", "u2"),
-                ("SWL", "s2"),
-                ("FAD", "f2"),
-                ("RTR", "r2"),
-                ("CLR", ""),
-            ] {
+            // Quick effect buttons: articulation/dynamics on sampled tracks, classic FX on synth/chip.
+            let cur_is_sampled = self.songs[song_i]
+                .tracks
+                .get(self.cursor_track)
+                .and_then(|t| t.insts.first())
+                .and_then(|&ii| self.lib.instruments.get(ii))
+                .is_some_and(|i| i.voice == VoiceKind::Sample);
+            let quick_fx: &[(&str, &str)] = if cur_is_sampled {
+                &[
+                    ("@sus", "@sus"),
+                    ("@leg", "@leg"),
+                    ("@spic", "@spic"),
+                    ("@stac", "@stac"),
+                    ("@pizz", "@pizz"),
+                    ("@trem", "@trem"),
+                    ("@marc", "@marc"),
+                    ("@roll", "@roll"),
+                    ("pp", "e2"),
+                    ("mf", "e5"),
+                    ("ff", "e7"),
+                    ("CLR", ""),
+                ]
+            } else {
+                &[
+                    ("ARP", "k24"),
+                    ("047", "a47"),
+                    ("PRT", "p"),
+                    ("LEG", "l"),
+                    ("DYN", "e6"),
+                    ("STC", "g3"),
+                    ("VIB", "v46"),
+                    ("UP", "u2"),
+                    ("SWL", "s2"),
+                    ("FAD", "f2"),
+                    ("RTR", "r2"),
+                    ("CLR", ""),
+                ]
+            };
+            for &(lbl, fx) in quick_fx {
                 if theme::tracker_button_sm(
                     ui,
                     lbl,
                     false,
-                    if fx.is_empty() { DIM } else { MAGENTA },
+                    if fx.is_empty() {
+                        DIM
+                    } else if cur_is_sampled && fx.starts_with('@') {
+                        PHOSPHOR
+                    } else {
+                        MAGENTA
+                    },
                 )
                 .clicked()
                 {
@@ -1624,11 +1841,77 @@ impl App {
                 }
             }
         });
+
+        // Orchestral / large-track filter bar (hide silent tracks or focus one choir bus).
+        let orchestral_like = self.songs[song_i].hall.is_some()
+            || self.songs[song_i].stage.is_some()
+            || n_tracks > 8;
+        let vis_tracks = self.visible_tracks(song_i, sec_i);
+        if orchestral_like {
+            ui.add_space(2.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new(format!("VIEW {}/{n_tracks}", vis_tracks.len()))
+                        .monospace()
+                        .size(FONT_SM)
+                        .color(DIM),
+                );
+                if theme::tracker_button_sm(
+                    ui,
+                    "ALL",
+                    self.track_filter == TrackFilter::All,
+                    CYAN,
+                )
+                .clicked()
+                {
+                    self.track_filter = TrackFilter::All;
+                }
+                if theme::tracker_button_sm(
+                    ui,
+                    "ACTIVE",
+                    self.track_filter == TrackFilter::Active,
+                    PHOSPHOR,
+                )
+                .clicked()
+                {
+                    self.track_filter = TrackFilter::Active;
+                }
+                for (b, lbl) in BUS_SHORT.iter().enumerate() {
+                    let has_bus = self.songs[song_i].tracks.iter().any(|t| t.bus == b);
+                    if !has_bus {
+                        continue;
+                    }
+                    if theme::tracker_button_sm(
+                        ui,
+                        lbl,
+                        self.track_filter == TrackFilter::Bus(b),
+                        bus_color(b),
+                    )
+                    .clicked()
+                    {
+                        self.track_filter = TrackFilter::Bus(b);
+                    }
+                }
+                if self.songs[song_i].hall.is_some() {
+                    let badge = if v.fallback {
+                        "FALLBACK SYNTH"
+                    } else {
+                        "PACK OK // HALL 2"
+                    };
+                    ui.label(
+                        RichText::new(badge)
+                            .monospace()
+                            .size(FONT_SM)
+                            .color(if v.fallback { AMBER } else { PHOSPHOR }),
+                    );
+                }
+            });
+        }
         ui.add_space(4.0);
 
         // Pattern Grid Well
         let avail_h = ui.available_height().max(80.0);
-        let total_w = GUTTER_W + CHORD_W + n_tracks as f32 * COL_W;
+        let total_w = GUTTER_W + CHORD_W + vis_tracks.len() as f32 * COL_W;
         let mut mute_toggle: Option<usize> = None;
         let mut solo_toggle: Option<usize> = None;
         let mut click_cell: Option<(usize, usize, bool)> = None;
@@ -1640,13 +1923,15 @@ impl App {
             .show(ui, |ui| {
                 ui.set_min_size(vec2(total_w, avail_h));
                 // Channel headers
-                let (h_rect, h_resp) = ui.allocate_exact_size(vec2(total_w, HEAD_H), Sense::click());
+                let (h_rect, h_resp) =
+                    ui.allocate_exact_size(vec2(total_w, HEAD_H), Sense::click());
                 self.paint_channel_headers(
                     ui,
                     h_rect,
                     &h_resp,
                     song_i,
                     sec_i,
+                    &vis_tracks,
                     live,
                     &mut mute_toggle,
                     &mut solo_toggle,
@@ -1673,8 +1958,9 @@ impl App {
                                         jump_to_row = Some(row as u32);
                                     }
                                 } else {
-                                    let ti = ((rx - GUTTER_W - CHORD_W) / COL_W).floor() as usize;
-                                    if ti < n_tracks {
+                                    let col_i =
+                                        ((rx - GUTTER_W - CHORD_W) / COL_W).floor() as usize;
+                                    if let Some(&ti) = vis_tracks.get(col_i) {
                                         if resp.double_clicked() {
                                             click_cell = Some((row, ti, true));
                                         } else if resp.clicked() {
@@ -1684,7 +1970,16 @@ impl App {
                                 }
                             }
                         }
-                        self.paint_pattern_rows(ui, rect, song_i, sec_i, rows, play_row, live);
+                        self.paint_pattern_rows(
+                            ui,
+                            rect,
+                            song_i,
+                            sec_i,
+                            &vis_tracks,
+                            rows,
+                            play_row,
+                            live,
+                        );
                     });
             });
 
@@ -1737,6 +2032,7 @@ impl App {
         resp: &egui::Response,
         song_i: usize,
         sec_i: usize,
+        vis_tracks: &[usize],
         snap: Option<&Snap>,
         mute_toggle: &mut Option<usize>,
         solo_toggle: &mut Option<usize>,
@@ -1755,7 +2051,10 @@ impl App {
             DIM,
         );
         p.line_segment(
-            [pos2(rect.left() + GUTTER_W, rect.top()), pos2(rect.left() + GUTTER_W, rect.bottom())],
+            [
+                pos2(rect.left() + GUTTER_W, rect.top()),
+                pos2(rect.left() + GUTTER_W, rect.bottom()),
+            ],
             Stroke::new(1.0, RULE),
         );
         p.text(
@@ -1776,20 +2075,33 @@ impl App {
         } else {
             None
         };
+        let show_bus = song.hall.is_some() || song.stage.is_some();
 
-        for (i, tr) in song.tracks.iter().enumerate() {
-            let x = rect.left() + GUTTER_W + CHORD_W + i as f32 * COL_W;
+        for (col_i, &i) in vis_tracks.iter().enumerate() {
+            let tr = &song.tracks[i];
+            let x = rect.left() + GUTTER_W + CHORD_W + col_i as f32 * COL_W;
             let col_r = Rect::from_min_size(pos2(x, rect.top()), vec2(COL_W, HEAD_H));
             let muted = snap.and_then(|s| s.muted.get(i).copied()).unwrap_or(false);
             let solo = snap.and_then(|s| s.solo.get(i).copied()).unwrap_or(false);
-            let pk = snap.and_then(|s| s.track_peaks.get(i).copied()).unwrap_or(0.0);
-            let flash = snap.and_then(|s| s.track_flash.get(i).copied()).unwrap_or(0.0);
+            let pk = snap
+                .and_then(|s| s.track_peaks.get(i).copied())
+                .unwrap_or(0.0);
+            let flash = snap
+                .and_then(|s| s.track_flash.get(i).copied())
+                .unwrap_or(0.0);
 
             if i == self.cursor_track {
                 p.rect_filled(
                     col_r.shrink(1.0),
                     0.0,
                     Color32::from_rgba_unmultiplied(44, 66, 118, 120),
+                );
+            }
+            if show_bus {
+                p.rect_filled(
+                    Rect::from_min_size(pos2(x + 1.0, rect.top() + 1.0), vec2(3.0, HEAD_H - 2.0)),
+                    0.0,
+                    bus_color(tr.bus),
                 );
             }
             if flash > 0.05 && !muted {
@@ -1805,8 +2117,10 @@ impl App {
             );
 
             // Mute [M] and Solo [S] micro LED buttons in top-right of channel header
-            let m_rect = Rect::from_min_size(pos2(x + COL_W - 38.0, rect.top() + 3.0), vec2(16.0, 16.0));
-            let s_rect = Rect::from_min_size(pos2(x + COL_W - 20.0, rect.top() + 3.0), vec2(16.0, 16.0));
+            let m_rect =
+                Rect::from_min_size(pos2(x + COL_W - 38.0, rect.top() + 3.0), vec2(16.0, 16.0));
+            let s_rect =
+                Rect::from_min_size(pos2(x + COL_W - 20.0, rect.top() + 3.0), vec2(16.0, 16.0));
 
             if let Some(pos) = clicked_pos {
                 if m_rect.contains(pos) {
@@ -1824,7 +2138,8 @@ impl App {
             }
 
             // Track number + name
-            let name_clip = Rect::from_min_size(pos2(x + 4.0, rect.top() + 2.0), vec2(COL_W - 44.0, 18.0));
+            let name_clip =
+                Rect::from_min_size(pos2(x + 4.0, rect.top() + 2.0), vec2(COL_W - 44.0, 18.0));
             let title_col = if muted {
                 RED_LED
             } else if solo {
@@ -1902,8 +2217,10 @@ impl App {
             } else {
                 inst_lbl.to_string()
             };
-            let inst_clip = Rect::from_min_size(pos2(x + 4.0, rect.top() + 19.0), vec2(COL_W - 8.0, 15.0));
-            let fitted_sub = theme::fit_text(ui, &sub_txt, 11.0, (inst_clip.width() - 2.0).max(8.0));
+            let inst_clip =
+                Rect::from_min_size(pos2(x + 4.0, rect.top() + 19.0), vec2(COL_W - 8.0, 15.0));
+            let fitted_sub =
+                theme::fit_text(ui, &sub_txt, 11.0, (inst_clip.width() - 2.0).max(8.0));
             p.with_clip_rect(inst_clip).text(
                 pos2(x + 5.0, rect.top() + 26.0),
                 Align2::LEFT_CENTER,
@@ -1913,7 +2230,8 @@ impl App {
             );
 
             // Live horizontal per-channel VU bar
-            let vu_r = Rect::from_min_size(pos2(x + 4.0, rect.bottom() - 8.0), vec2(COL_W - 8.0, 5.0));
+            let vu_r =
+                Rect::from_min_size(pos2(x + 4.0, rect.bottom() - 8.0), vec2(COL_W - 8.0, 5.0));
             theme::paint_channel_vu(p, vu_r, pk, muted);
         }
     }
@@ -1925,13 +2243,14 @@ impl App {
         rect: Rect,
         song_i: usize,
         sec_i: usize,
+        vis_tracks: &[usize],
         rows: usize,
         play_row: Option<usize>,
         snap: Option<&Snap>,
     ) {
         let song = &self.songs[song_i];
         let sec = &song.sections[sec_i];
-        let bar = song.bar.max(1) as usize;
+        let bar = sec.bar.max(1) as usize;
         let beat = if bar >= 12 { 4 } else { 2 };
 
         if let Some(row) = play_row.filter(|_| self.follow) {
@@ -1948,7 +2267,7 @@ impl App {
         let last_row = (((clip.bottom() - rect.top()) / ROW_H).ceil().max(0.0) as usize).min(rows);
 
         let p = ui.painter();
-        let cols = song.tracks.len();
+        let cols = vis_tracks.len();
 
         for row in first_row..last_row {
             let y = rect.top() + row as f32 * ROW_H;
@@ -1984,7 +2303,10 @@ impl App {
 
             // Vertical column rules
             let x_g = (rect.left() + GUTTER_W).round();
-            p.line_segment([pos2(x_g, row_rect.top()), pos2(x_g, row_rect.bottom())], Stroke::new(1.0, RULE));
+            p.line_segment(
+                [pos2(x_g, row_rect.top()), pos2(x_g, row_rect.bottom())],
+                Stroke::new(1.0, RULE),
+            );
             for i in 0..=cols {
                 let x = (rect.left() + GUTTER_W + CHORD_W + i as f32 * COL_W).round();
                 p.line_segment(
@@ -2010,7 +2332,8 @@ impl App {
             } else {
                 FAINT
             };
-            let g_clip = Rect::from_min_size(pos2(row_rect.left() + 2.0, y), vec2(GUTTER_W - 4.0, ROW_H));
+            let g_clip =
+                Rect::from_min_size(pos2(row_rect.left() + 2.0, y), vec2(GUTTER_W - 4.0, ROW_H));
             p.with_clip_rect(g_clip).text(
                 pos2(row_rect.left() + 6.0, row_rect.center().y),
                 Align2::LEFT_CENTER,
@@ -2021,7 +2344,10 @@ impl App {
 
             // Chord column (shown at bar starts and mid-bar chord changes)
             if let Some(ch_lbl) = view::chord_label_at(song, sec, row as u32) {
-                let c_clip = Rect::from_min_size(pos2(rect.left() + GUTTER_W + 2.0, y), vec2(CHORD_W - 4.0, ROW_H));
+                let c_clip = Rect::from_min_size(
+                    pos2(rect.left() + GUTTER_W + 2.0, y),
+                    vec2(CHORD_W - 4.0, ROW_H),
+                );
                 p.with_clip_rect(c_clip).text(
                     pos2(rect.left() + GUTTER_W + 5.0, row_rect.center().y),
                     Align2::LEFT_CENTER,
@@ -2032,8 +2358,9 @@ impl App {
             }
 
             // Track cells (Note + Effect column!)
-            for (ti, tr) in song.tracks.iter().enumerate() {
-                let x = rect.left() + GUTTER_W + CHORD_W + ti as f32 * COL_W;
+            for (col_i, &ti) in vis_tracks.iter().enumerate() {
+                let tr = &song.tracks[ti];
+                let x = rect.left() + GUTTER_W + CHORD_W + col_i as f32 * COL_W;
                 let cell_rect = Rect::from_min_size(pos2(x, y), vec2(COL_W, ROW_H));
                 if is_cursor_row && ti == self.cursor_track {
                     p.rect_filled(cell_rect.shrink(1.0), 0.0, CURSOR_CELL);
@@ -2055,11 +2382,7 @@ impl App {
                 let hz = self.hz.get(inst_i).copied().unwrap_or(60.0);
                 let cell = view::cell(song, sec, ti, row as u32, alt, hz);
 
-                let note_col = if muted {
-                    FAINT
-                } else {
-                    cell_color(cell.kind)
-                };
+                let note_col = if muted { FAINT } else { cell_color(cell.kind) };
                 if self.raw_view {
                     let clip_r = Rect::from_min_size(pos2(x + 4.0, y), vec2(COL_W - 8.0, ROW_H));
                     p.with_clip_rect(clip_r).text(
@@ -2084,10 +2407,7 @@ impl App {
                     let (fx_str, fx_col) = if cell.fx.is_empty() {
                         ("---", FAINT)
                     } else {
-                        (
-                            cell.fx.as_str(),
-                            if muted { DIM } else { MAGENTA },
-                        )
+                        (cell.fx.as_str(), if muted { DIM } else { MAGENTA })
                     };
                     p.with_clip_rect(fx_clip).text(
                         pos2(x + 76.0, row_rect.center().y),
@@ -2120,8 +2440,9 @@ impl App {
                     );
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
-                        let kinds: [(Option<VoiceKind>, &str); 9] = [
+                        let kinds: [(Option<VoiceKind>, &str); 11] = [
                             (None, "ALL"),
+                            (Some(VoiceKind::Ens), "ENS"),(Some(VoiceKind::Sample),"SMP"),
                             (Some(VoiceKind::Dx), "DX"),
                             (Some(VoiceKind::Va), "VA"),
                             (Some(VoiceKind::Fm), "FM"),
@@ -2406,6 +2727,27 @@ impl App {
                                             .color(STEEL),
                                     );
                                 }
+                                VoiceKind::Sample=>{if let Some(p)=&inst.sample{ui.label(format!("{} / {}  MIDI {:?}   {}  (scripted legato)",p.pack,p.id,p.range,p.arts.join(" ")));}}
+ VoiceKind::Ens => {
+                                    ui.horizontal_wrapped(|ui| {
+                                        changed |= ui.add(Slider::new(&mut inst.ens.players, 1..=12).text("PLAYERS")).changed();
+                                        changed |= ui.add(Slider::new(&mut inst.ens.stagger_ms, 0.0..=100.0).text("STAGGER")).changed();
+                                        changed |= ui.add(Slider::new(&mut inst.ens.drift, 0.0..=20.0).text("DRIFT")).changed();
+                                        changed |= ui.add(Slider::new(&mut inst.detune, 0.0..=40.0).text("DETUNE")).changed();
+                                        changed |= ui.add(Slider::new(&mut inst.spread, 0.0..=1.0).text("SPREAD")).changed();
+                                        changed |= ui.add(Slider::new(&mut inst.ens.tilt, 0.0..=24.0).text("TILT")).changed();
+                                        changed |= ui.add(Slider::new(&mut inst.ens.bright, 0.0..=2.5).text("BRIGHT")).changed();
+                                        changed |= ui.add(Slider::new(&mut inst.breath, 0.0..=0.5).text("BREATH")).changed();
+                                    });
+                                }
+                            }
+                            if !inst.body.is_empty() {
+                                ui.add_space(4.0);
+                                ui.horizontal_wrapped(|ui| {
+                                    changed |= ui
+                                        .add(Slider::new(&mut inst.body_mix, 0.0..=1.0).text("BODY MIX"))
+                                        .changed();
+                                });
                             }
                         });
 
@@ -2442,7 +2784,9 @@ impl App {
                     .width(56.0)
                     .selected_text(&song.key)
                     .show_ui(ui, |ui| {
-                        for k in ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] {
+                        for k in [
+                            "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
+                        ] {
                             if ui.selectable_value(&mut song.key, k.into(), k).changed() {
                                 song_changed = true;
                             }
@@ -2468,12 +2812,22 @@ impl App {
                             }
                         }
                     });
-                let mut ticks = song.step_ticks;
-                if ui.add(Slider::new(&mut ticks, 3..=30).text("TICKS")).changed() {
-                    song.step_ticks = ticks;
-                    song_changed = true;
+                if let Some(bpm) = &mut song.bpm {
+                    song_changed |= ui.add(Slider::new(bpm, 20.0..=300.0).text("BPM")).changed();
+                } else {
+                    let mut ticks = song.step_ticks;
+                    if ui
+                        .add(Slider::new(&mut ticks, 3..=30).text("TICKS"))
+                        .changed()
+                    {
+                        song.step_ticks = ticks;
+                        song_changed = true;
+                    }
                 }
-                if ui.add(Slider::new(&mut song.gain, 0.3..=2.2).text("GAIN")).changed() {
+                if ui
+                    .add(Slider::new(&mut song.gain, 0.3..=2.2).text("GAIN"))
+                    .changed()
+                {
                     song_changed = true;
                 }
                 if theme::tracker_button(
@@ -2487,8 +2841,83 @@ impl App {
                     song.space = !song.space;
                     song_changed = true;
                 }
+                if song.hall.is_some() {
+                    ui.label("HALL 2");
+                } else {
+                    let has_hall = song.stage.is_some();
+                    if theme::tracker_button(ui, "HALL", has_hall, AMBER).clicked() {
+                        song.stage = if has_hall {
+                            None
+                        } else {
+                            Some(crate::model::Stage::default())
+                        };
+                        song_changed = true;
+                    }
+                }
             });
-            if song.space {
+            if let Some(p) = &mut song.perform {
+                ui.horizontal_wrapped(|ui| {
+                    song_changed |= ui.checkbox(&mut p.lookahead, "LOOKAHEAD").changed();
+                    song_changed |= ui
+                        .add(Slider::new(&mut p.human, 0.0..=2.0).text("HUMAN"))
+                        .changed();
+                });
+            }
+            if let Some(st) = song
+                .hall
+                .as_mut()
+                .map(|h| &mut h.stage)
+                .or(song.stage.as_mut())
+            {
+                ui.horizontal_wrapped(|ui| {
+                    song_changed |= ui
+                        .add(Slider::new(&mut st.reverb_s, 0.3..=12.0).text("REV s"))
+                        .changed();
+                    song_changed |= ui
+                        .add(Slider::new(&mut st.size, 0.5..=2.0).text("SIZE"))
+                        .changed();
+                    song_changed |= ui
+                        .add(Slider::new(&mut st.early, 0.0..=2.0).text("EARLY"))
+                        .changed();
+                    song_changed |= ui
+                        .add(Slider::new(&mut st.predelay_ms, 0.0..=120.0).text("PRE ms"))
+                        .changed();
+                    song_changed |= ui
+                        .add(Slider::new(&mut st.wet, 0.0..=1.2).text("WET"))
+                        .changed();
+                    song_changed |= ui
+                        .add(Slider::new(&mut st.width, 0.4..=1.6).text("WIDTH"))
+                        .changed();
+                    song_changed |= ui
+                        .add(
+                            Slider::new(&mut st.damp_hz, 2000.0..=16000.0)
+                                .logarithmic(true)
+                                .text("DAMP Hz"),
+                        )
+                        .changed();
+                });
+                // Named room presets matching compose/halls.toml.
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("ROOM").monospace().size(FONT_SM).color(DIM));
+                    for (lbl, size, pre, early, wet, width, damp) in [
+                        ("CONCERT", 1.0, 15.0, 0.47, 0.47, 1.1, 8200.0),
+                        ("ZONE", 1.0, 18.0, 0.50, 0.50, 1.12, 8000.0),
+                        ("CHAMBER", 0.90, 12.0, 0.44, 0.38, 1.0, 9000.0),
+                        ("TAVERN", 0.70, 7.0, 0.50, 0.26, 0.92, 6400.0),
+                        ("CATHEDRAL", 1.18, 24.0, 0.42, 0.58, 1.18, 7200.0),
+                    ] {
+                        if theme::tracker_button_sm(ui, lbl, false, CYAN).clicked() {
+                            st.size = size;
+                            st.predelay_ms = pre;
+                            st.early = early;
+                            st.wet = wet;
+                            st.width = width;
+                            st.damp_hz = damp;
+                            song_changed = true;
+                        }
+                    }
+                });
+            } else if song.space {
                 ui.horizontal_wrapped(|ui| {
                     song_changed |= ui
                         .add(Slider::new(&mut song.fx.reverb_s, 0.4..=18.0).text("REV s"))
@@ -2500,15 +2929,84 @@ impl App {
                         .add(Slider::new(&mut song.fx.echo_feedback, 0.0..=0.85).text("ECHO FB"))
                         .changed();
                     song_changed |= ui
-                        .add(Slider::new(&mut song.fx.echo_tone, 600.0..=10000.0).logarithmic(true).text("ECHO Hz"))
+                        .add(
+                            Slider::new(&mut song.fx.echo_tone, 600.0..=10000.0)
+                                .logarithmic(true)
+                                .text("ECHO Hz"),
+                        )
                         .changed();
                 });
             }
         }
 
         ui.add_space(6.0);
+        let mut bus_mute_toggle: Option<usize> = None;
+        let mut bus_solo_toggle: Option<usize> = None;
+        let show_bus_bar = self.songs[song_i].hall.is_some()
+            || self.songs[song_i].stage.is_some()
+            || self.songs[song_i].tracks.len() > 8;
+        if show_bus_bar {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new("CHOIR BUSES")
+                        .monospace()
+                        .size(FONT_SM)
+                        .color(DIM),
+                );
+                if theme::tracker_button_sm(
+                    ui,
+                    "ALL",
+                    self.track_filter == TrackFilter::All,
+                    CYAN,
+                )
+                .clicked()
+                {
+                    self.track_filter = TrackFilter::All;
+                }
+                for (b, lbl) in BUS_SHORT.iter().enumerate() {
+                    let members: Vec<usize> = self.songs[song_i]
+                        .tracks
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, t)| t.bus == b)
+                        .map(|(idx, _)| idx)
+                        .collect();
+                    if members.is_empty() {
+                        continue;
+                    }
+                    let all_muted = members
+                        .iter()
+                        .all(|&ti| live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false));
+                    let all_solo = members
+                        .iter()
+                        .all(|&ti| live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false));
+                    if theme::tracker_button_sm(
+                        ui,
+                        &format!("{lbl}({})", members.len()),
+                        self.track_filter == TrackFilter::Bus(b),
+                        bus_color(b),
+                    )
+                    .clicked()
+                    {
+                        self.track_filter = TrackFilter::Bus(b);
+                    }
+                    if theme::tracker_button_sm(ui, "M", all_muted, RED_LED).clicked() {
+                        bus_mute_toggle = Some(b);
+                    }
+                    if theme::tracker_button_sm(ui, "S", all_solo, AMBER).clicked() {
+                        bus_solo_toggle = Some(b);
+                    }
+                }
+            });
+            ui.add_space(3.0);
+        }
         ui.horizontal(|ui| {
-            ui.label(RichText::new("CHANNEL MIXER STRIPS").monospace().size(FONT).color(AMBER));
+            ui.label(
+                RichText::new("CHANNEL MIXER STRIPS")
+                    .monospace()
+                    .size(FONT)
+                    .color(AMBER),
+            );
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 if theme::tracker_button(ui, "+ ADD TRACK", false, PHOSPHOR).clicked() {
                     add_trk = true;
@@ -2517,6 +3015,12 @@ impl App {
         });
         ui.add_space(4.0);
 
+        let mixer_tracks: Vec<usize> = (0..self.lib.songs[song_i].tracks.len())
+            .filter(|&ti| match self.track_filter {
+                TrackFilter::Bus(b) if show_bus_bar => self.songs[song_i].tracks[ti].bus == b,
+                _ => true,
+            })
+            .collect();
         let avail_h = ui.available_height().max(180.0);
         ScrollArea::horizontal()
             .id_salt("mixer-x")
@@ -2524,16 +3028,21 @@ impl App {
             .show(ui, |ui| {
                 ui.horizontal_top(|ui| {
                     let n_tr = self.lib.songs[song_i].tracks.len();
-                    for ti in 0..n_tr {
+                    for &ti in &mixer_tracks {
                         let strip_w = 176.0;
-                        let (sr, _) =
-                            ui.allocate_exact_size(vec2(strip_w, (avail_h - 14.0).max(240.0)), Sense::hover());
+                        let (sr, _) = ui.allocate_exact_size(
+                            vec2(strip_w, (avail_h - 14.0).max(240.0)),
+                            Sense::hover(),
+                        );
                         theme::draw_bevel(ui.painter(), sr, PANEL_HI, true);
                         let inner = sr.shrink(6.0);
                         ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
-                            let muted = live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false);
+                            let muted =
+                                live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false);
                             let solo = live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false);
-                            let pk = live.and_then(|s| s.track_peaks.get(ti).copied()).unwrap_or(0.0);
+                            let pk = live
+                                .and_then(|s| s.track_peaks.get(ti).copied())
+                                .unwrap_or(0.0);
                             let tr = &mut self.lib.songs[song_i].tracks[ti];
 
                             ui.horizontal(|ui| {
@@ -2545,7 +3054,8 @@ impl App {
                                     FONT_SM,
                                     hdr_w - 2.0,
                                 );
-                                let (hr, _) = ui.allocate_exact_size(vec2(hdr_w, 20.0), Sense::hover());
+                                let (hr, _) =
+                                    ui.allocate_exact_size(vec2(hdr_w, 20.0), Sense::hover());
                                 ui.painter().with_clip_rect(hr).text(
                                     pos2(hr.left(), hr.center().y),
                                     Align2::LEFT_CENTER,
@@ -2555,7 +3065,8 @@ impl App {
                                 );
                                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                                     if n_tr > 1
-                                        && theme::tracker_button_sm(ui, "X", false, RED_LED).clicked()
+                                        && theme::tracker_button_sm(ui, "X", false, RED_LED)
+                                            .clicked()
                                     {
                                         remove_trk = Some(ti);
                                     }
@@ -2578,7 +3089,10 @@ impl App {
                                 .selected_text(&tr.inst)
                                 .show_ui(ui, |ui| {
                                     for name in &self.inst_names {
-                                        if ui.selectable_value(&mut tr.inst, name.clone(), name).changed() {
+                                        if ui
+                                            .selectable_value(&mut tr.inst, name.clone(), name)
+                                            .changed()
+                                        {
                                             song_changed = true;
                                         }
                                     }
@@ -2618,6 +3132,9 @@ impl App {
                                 .add(Slider::new(&mut tr.pan, -1.0..=1.0).text("PAN"))
                                 .changed();
                             song_changed |= ui
+                                .add(Slider::new(&mut tr.depth, 0.0..=1.0).text("DEP"))
+                                .changed();
+                            song_changed |= ui
                                 .add(Slider::new(&mut tr.gate, 0.1..=1.0).text("GAT"))
                                 .changed();
                             song_changed |= ui
@@ -2634,6 +3151,52 @@ impl App {
         if let Some(ti) = toggle_s {
             self.with_engine(|e| e.toggle_solo(ti));
         }
+        if let Some(bus) = bus_mute_toggle {
+            let members: Vec<usize> = self.songs[song_i]
+                .tracks
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.bus == bus)
+                .map(|(idx, _)| idx)
+                .collect();
+            let all_muted = members
+                .iter()
+                .all(|&ti| live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false));
+            self.with_engine(|e| {
+                for &ti in &members {
+                    let cur = e
+                        .playhead()
+                        .and_then(|s| s.muted.get(ti).copied())
+                        .unwrap_or(false);
+                    if cur == all_muted {
+                        e.toggle_mute(ti);
+                    }
+                }
+            });
+        }
+        if let Some(bus) = bus_solo_toggle {
+            let members: Vec<usize> = self.songs[song_i]
+                .tracks
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.bus == bus)
+                .map(|(idx, _)| idx)
+                .collect();
+            let all_solo = members
+                .iter()
+                .all(|&ti| live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false));
+            self.with_engine(|e| {
+                for &ti in &members {
+                    let cur = e
+                        .playhead()
+                        .and_then(|s| s.solo.get(ti).copied())
+                        .unwrap_or(false);
+                    if cur == all_solo {
+                        e.toggle_solo(ti);
+                    }
+                }
+            });
+        }
         if add_trk {
             let before = self.lib.songs[song_i].clone();
             let inst = self
@@ -2643,7 +3206,12 @@ impl App {
                 .or_else(|| self.inst_names.first())
                 .cloned()
                 .unwrap_or_default();
-            editor::add_track(&mut self.lib.songs[song_i], "synth", &inst, TrackKind::Melody);
+            editor::add_track(
+                &mut self.lib.songs[song_i],
+                "synth",
+                &inst,
+                TrackKind::Melody,
+            );
             self.history.push(before);
             self.commit_song_edit(song_i);
             self.set_status("ADDED NEW SYNTH TRACK", PHOSPHOR);
@@ -2666,9 +3234,8 @@ impl App {
         // Row 1: Transport + Playback Controls (splits cleanly into 2 tidy rows on narrow windows)
         let wide_deck = ui.available_width() >= 1460.0;
         ui.horizontal(|ui| {
-            let playing_this = v.playing
-                && !v.paused
-                && v.snap.as_ref().is_some_and(|s| s.song == self.selected);
+            let playing_this =
+                v.playing && !v.paused && v.snap.as_ref().is_some_and(|s| s.song == self.selected);
             if theme::tracker_button(ui, "PLAY", playing_this, PHOSPHOR).clicked() {
                 if v.paused && v.snap.as_ref().is_some_and(|s| s.song == self.selected) {
                     self.with_engine(|e| e.set_paused(false));
@@ -2748,9 +3315,7 @@ impl App {
                 .snap
                 .as_ref()
                 .is_some_and(|s| s.muted.iter().any(|&m| m) || s.solo.iter().any(|&x| x));
-            if any_ms
-                && theme::tracker_button(ui, "UNMUTE ALL", true, COPPER).clicked()
-            {
+            if any_ms && theme::tracker_button(ui, "UNMUTE ALL", true, COPPER).clicked() {
                 self.with_engine(|e| e.clear_mute_solo());
             }
 
@@ -2801,14 +3366,7 @@ impl App {
                 }
             }
             let (rvu, _) = ui.allocate_exact_size(vec2(vu_w, viz_h), Sense::hover());
-            theme::paint_stereo_vu(
-                ui.painter(),
-                rvu,
-                v.vu_l,
-                v.vu_r,
-                v.peak_l,
-                v.peak_r,
-            );
+            theme::paint_stereo_vu(ui.painter(), rvu, v.vu_l, v.vu_r, v.peak_l, v.peak_r);
         });
 
         // Optional collapsible interactive 2-octave Pixel Piano Strip for instant jamming!
@@ -2852,7 +3410,11 @@ impl App {
     fn deck_sliders_and_modes(&mut self, ui: &mut Ui, v: &mut View) {
         let mut vol = v.master;
         if ui
-            .add(Slider::new(&mut vol, 0.0..=1.0).text("VOL").fixed_decimals(2))
+            .add(
+                Slider::new(&mut vol, 0.0..=1.0)
+                    .text("VOL")
+                    .fixed_decimals(2),
+            )
             .changed()
         {
             self.with_engine(|e| e.set_master(vol));
@@ -2860,7 +3422,11 @@ impl App {
         }
         let mut spd = (v.tempo_scale * 100.0).round();
         if ui
-            .add(Slider::new(&mut spd, 50.0..=200.0).text("SPD%").fixed_decimals(0))
+            .add(
+                Slider::new(&mut spd, 50.0..=200.0)
+                    .text("SPD%")
+                    .fixed_decimals(0),
+            )
             .changed()
         {
             self.with_engine(|e| e.set_tempo_scale(spd / 100.0));
@@ -2892,8 +3458,16 @@ impl App {
         let base_midi = 12 * (self.edit_octave + 1);
         let white_offsets: [i32; 14] = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23];
         let black_slots: [(usize, i32); 10] = [
-            (0, 1), (1, 3), (3, 6), (4, 8), (5, 10),
-            (7, 13), (8, 15), (10, 18), (11, 20), (12, 22),
+            (0, 1),
+            (1, 3),
+            (3, 6),
+            (4, 8),
+            (5, 10),
+            (7, 13),
+            (8, 15),
+            (10, 18),
+            (11, 20),
+            (12, 22),
         ];
         let w = ui.available_width();
         let h = 44.0;
@@ -2910,7 +3484,10 @@ impl App {
             // Check black keys first (on top)
             for &(wi, semi) in &black_slots {
                 let bx = inner.left() + (wi as f32 + 0.65) * kw;
-                let br = Rect::from_min_size(pos2(bx, inner.top()), vec2(kw * 0.7, inner.height() * 0.6));
+                let br = Rect::from_min_size(
+                    pos2(bx, inner.top()),
+                    vec2(kw * 0.7, inner.height() * 0.6),
+                );
                 if br.contains(pos) {
                     hit_midi = Some(base_midi + semi);
                     break;
@@ -2964,7 +3541,8 @@ impl App {
             let midi = base_midi + semi;
             let active = self.held_midi.contains(&midi) || self.mouse_piano_midi == Some(midi);
             let bx = inner.left() + (wi as f32 + 0.65) * kw;
-            let br = Rect::from_min_size(pos2(bx, inner.top()), vec2(kw * 0.7, inner.height() * 0.6));
+            let br =
+                Rect::from_min_size(pos2(bx, inner.top()), vec2(kw * 0.7, inner.height() * 0.6));
             let fill = if active {
                 AMBER
             } else {
@@ -2983,7 +3561,7 @@ impl App {
         let rows = self.songs[song_i]
             .sections
             .get(sec_i)
-            .map(|s| (s.bars * self.songs[song_i].bar.max(1)) as usize)
+            .map(|s| (s.bars * s.bar.max(1)) as usize)
             .unwrap_or(1);
         let n_tracks = self.songs[song_i].tracks.len().max(1);
 
@@ -3111,7 +3689,10 @@ impl App {
                 self.tab = WorkspaceTab::Pattern;
                 self.follow = false;
                 self.browse = Some(sec_i);
-                self.set_status("EDIT MODE ON // QWERTY ENTERS NOTES, '.' REST, '-' HOLD, '['/']' OCTAVE", RED_LED);
+                self.set_status(
+                    "EDIT MODE ON // QWERTY ENTERS NOTES, '.' REST, '-' HOLD, '['/']' OCTAVE",
+                    RED_LED,
+                );
             } else {
                 self.set_status("EDIT MODE OFF", STEEL);
             }
@@ -3126,16 +3707,12 @@ impl App {
         if action_reload {
             self.reload_from_disk();
         }
-        if action_undo
-            && let Some(prev) = self.history.undo(self.lib.songs[song_i].clone())
-        {
+        if action_undo && let Some(prev) = self.history.undo(self.lib.songs[song_i].clone()) {
             self.lib.songs[song_i] = prev;
             self.commit_song_edit(song_i);
             self.set_status("UNDO", AMBER);
         }
-        if action_redo
-            && let Some(next) = self.history.redo(self.lib.songs[song_i].clone())
-        {
+        if action_redo && let Some(next) = self.history.redo(self.lib.songs[song_i].clone()) {
             self.lib.songs[song_i] = next;
             self.commit_song_edit(song_i);
             self.set_status("REDO", AMBER);
@@ -3147,7 +3724,8 @@ impl App {
             self.select_song(next);
         }
         if move_row != 0 {
-            self.cursor_row = (self.cursor_row as isize + move_row).rem_euclid(rows as isize) as usize;
+            self.cursor_row =
+                (self.cursor_row as isize + move_row).rem_euclid(rows as isize) as usize;
         }
         if move_col != 0 {
             self.cursor_track =
@@ -3176,7 +3754,10 @@ impl App {
 
         // Pattern cell clear / hold shortcuts in Edit Mode
         if (action_clear_cell || action_hold_cell)
-            && let Some(sec_name) = self.songs[song_i].sections.get(sec_i).map(|s| s.name.clone())
+            && let Some(sec_name) = self.songs[song_i]
+                .sections
+                .get(sec_i)
+                .map(|s| s.name.clone())
             && let Some(tr_name) = self.songs[song_i]
                 .tracks
                 .get(self.cursor_track)
@@ -3187,7 +3768,12 @@ impl App {
                 .snap
                 .as_ref()
                 .filter(|s| s.song == song_i)
-                .and_then(|s| s.choice.get(sec_i).and_then(|c| c.get(self.cursor_track)).copied())
+                .and_then(|s| {
+                    s.choice
+                        .get(sec_i)
+                        .and_then(|c| c.get(self.cursor_track))
+                        .copied()
+                })
                 .unwrap_or(0);
             let before = self.lib.songs[song_i].clone();
             if editor::set_cell(
@@ -3230,7 +3816,12 @@ impl App {
                     .snap
                     .as_ref()
                     .filter(|s| s.song == song_i)
-                    .and_then(|s| s.choice.get(sec_i).and_then(|c| c.get(self.cursor_track)).copied())
+                    .and_then(|s| {
+                        s.choice
+                            .get(sec_i)
+                            .and_then(|c| c.get(self.cursor_track))
+                            .copied()
+                    })
                     .unwrap_or(0);
                 let before = self.lib.songs[song_i].clone();
                 if editor::set_cell(
@@ -3288,6 +3879,8 @@ fn voice_tag(v: VoiceKind) -> &'static str {
         VoiceKind::Noise => "NSE",
         VoiceKind::Dx => "DX6",
         VoiceKind::Va => "VA",
+        VoiceKind::Ens => "ENS",
+        VoiceKind::Sample => "SMP",
     }
 }
 
@@ -3528,6 +4121,8 @@ mod layout_tests {
                 sketch_dir: None,
                 selected: default_song,
                 bank_filter: None,
+                collapsed_banks: HashSet::new(),
+                track_filter: TrackFilter::All,
                 search: String::new(),
                 follow: true,
                 browse: None,
@@ -3556,7 +4151,7 @@ mod layout_tests {
                 demo: DemoState::new(),
                 last_frame: Instant::now(),
                 audio_error: None,
-                status: "READY // 32 SONGS, 92 INSTS".into(),
+                status: "READY // 35 SONGS, 92 INSTS".into(),
                 status_color: PHOSPHOR,
                 export_status: Arc::new(Mutex::new(None)),
                 exporting: false,
@@ -3702,10 +4297,10 @@ mod layout_tests {
         for i in 0..texts.len() {
             for j in (i + 1)..texts.len() {
                 let (a, b) = (&texts[i], &texts[j]);
-                let y_overlap = a.bbox.top() < b.bbox.bottom() - 1.0
-                    && b.bbox.top() < a.bbox.bottom() - 1.0;
-                let x_overlap = a.bbox.left() < b.bbox.right() - 0.5
-                    && b.bbox.left() < a.bbox.right() - 0.5;
+                let y_overlap =
+                    a.bbox.top() < b.bbox.bottom() - 1.0 && b.bbox.top() < a.bbox.bottom() - 1.0;
+                let x_overlap =
+                    a.bbox.left() < b.bbox.right() - 0.5 && b.bbox.left() < a.bbox.right() - 0.5;
                 assert!(
                     !(y_overlap && x_overlap),
                     "text overlap between {:?} ({:?}) and {:?} ({:?})",
@@ -3733,8 +4328,8 @@ mod layout_tests {
                 row_w + 12.0 <= GUTTER_W,
                 "gutter {GUTTER_W} too narrow for 1FF ({row_w})"
             );
-            // Chord column must fit longest chords like "F#sus4" and "C#m7".
-            for ch in ["F#sus4", "C#m7", "Bbsus2", "Dm7"] {
+            // Chord column must fit longest chords like "F#sus4", "C#m7", and orchestral chords.
+            for ch in ["F#sus4", "C#m7", "Bbsus2", "Dm7", "C#M7", "F#°7", "Bb9/D"] {
                 let w = theme::text_size(ui, ch, FONT_SM).x;
                 assert!(
                     w + 10.0 <= CHORD_W,
@@ -3748,7 +4343,7 @@ mod layout_tests {
             }
             // Effect sub-column (COL_W - 78) must fit common and chained effects.
             let fx_w = COL_W - 78.0;
-            for fx in ["k24", "a47", "v46", "p:v46", "K24:f14"] {
+            for fx in ["k24", "a47", "v46", "p:v46", "K24:f14", "e6:l", "l:e3:v46"] {
                 let w = theme::text_size(ui, fx, FONT_SM).x;
                 assert!(
                     w <= fx_w,
@@ -3800,10 +4395,7 @@ mod layout_tests {
                         continue;
                     }
                     // Skip moving single-char sine-wave scroller glyphs inside the scroller well.
-                    if t.text.chars().count() == 1
-                        && t.clip.width() > 50.0
-                        && t.bbox.top() < 52.0
-                    {
+                    if t.text.chars().count() == 1 && t.clip.width() > 50.0 && t.bbox.top() < 52.0 {
                         continue;
                     }
                     // Skip rows partially scrolled off the top or bottom of a vertical ScrollArea

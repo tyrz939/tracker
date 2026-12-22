@@ -1,0 +1,141 @@
+# Bases (boot2 tune-up): a home far out, machines at work and people inside. G mixolydian (the
+# flat seventh, F, keeps it from sounding like a victory march) at an easy pace (a bar is 2.7 s):
+# a glass pluck arpeggio ringing into the echo, an electric piano on the off beats, an analog
+# bass, a shaker like a ventilation fan; a singing lead in the B section; a breakdown to the pad
+# and bells.
+#
+# boot2: the glass arpeggio is back in the foreground (it was 11 dB under the piano) and the
+# piano accents breathe, with a pushed chord to turn each eighth bar; the bass walks up the
+# mixolydian flat seventh (D E F) into every return of G; the B tune swells, glides and sings with
+# vibrato and tapers off its phrase ends; the fan can be heard; the breakdown takes a breath.
+#
+# intent: I  lead=pluck        energy=2 tension=2 withhold=keys,bass,lead,shaker
+# intent: A  lead=keys,pluck   energy=4 tension=3 withhold=lead
+# intent: B  lead=lead         energy=6 tension=4
+# intent: C  lead=pad          energy=2 tension=3 withhold=keys,pluck,lead,shaker
+name = "boot2-06-outpost"
+mood = "Bases: G mixolydian, warm machinery, glass arpeggios in the echo, electric piano, analog bass, a singing lead"
+scenes = ["base"]
+gap_s = [150.0, 330.0]
+key = "G"
+mode = "mixolydian"
+step_ticks = 10
+bar = 16
+gain = 1.47
+humanize_ms = 5.0
+polyphony = 96
+forms = ["I A B C A B", "I A A B C B"]
+
+[fx]
+reverb_s = 4.5
+echo_steps = 3.0
+echo_feedback = 0.42
+echo_tone = 3200.0
+
+[[tracks]]
+name = "pluck"
+inst = "pluck_glass"
+alt = ["harp"]
+kind = "arp"
+octave = 4
+vel = 0.82
+pan = -0.3
+gate = 0.7
+
+[[tracks]]
+name = "keys"
+inst = "ep_tine"
+kind = "chord"
+octave = 4
+vel = 0.3
+pan = 0.2
+voices = 4
+gate = 0.9
+
+[[tracks]]
+name = "bass"
+inst = "bass_analog"
+kind = "bass"
+octave = 2
+vel = 0.42
+gate = 0.85
+
+[[tracks]]
+name = "pad"
+inst = "pad_pwm"
+kind = "chord"
+octave = 4
+vel = 0.38
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "lead"
+inst = "lead_cs"
+alt = ["flute"]
+kind = "melody"
+octave = 5
+vel = 0.5
+pan = 0.1
+gate = 0.95
+
+[[tracks]]
+name = "shaker"
+inst = "shaker"
+kind = "drum"
+vel = 0.42
+pan = 0.3
+gate = 0.5
+
+[[tracks]]
+name = "bells"
+inst = "fm_bell"
+kind = "drift"
+octave = 5
+vel = 0.3
+pan = -0.35
+drift = { pool = "1 5 8 9", gap = [10, 24], len = [3, 6] }
+
+# Lights on: the pad and the arpeggio.
+[sections.I]
+bars = 4
+chords = "1 1 7 7"
+[sections.I.play]
+pad = "x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+pluck = "1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 ."
+bells = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . ."
+
+# At work: the piano, the bass.
+[sections.A]
+bars = 8
+chords = "1 1 7 7 4 4 1 1"
+[sections.A.play]
+pluck = [
+  "1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 .",
+  "1 . 5 . 8 . 10 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 10 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 10 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 10 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 10 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 10 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 10 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 10 . 9 . 8 . 5 . 3 .",
+]
+keys = ". . . . x:e5 - . . . . . . x:e4 - . . | . . . . x:e5 - . . . . . . x:e4 - . . | . . . . x:e5 - . . . . . . x:e4 - . . | . . . . x:e5 - . . . . x:e4 - . . x:e6 - | . . . . x:e5 - . . . . . . x:e4 - . . | . . . . x:e5 - . . . . . . x:e4 - . . | . . . . x:e5 - . . . . . . x:e4 - . . | . . . . x:e5 - . . . . x:e4 - . . x:e6 -"
+bass = "1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . 6, . 7, ."
+pad = "x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+
+# The tune, a fan humming under it.
+[sections.B]
+bars = 8
+chords = "6 6 4 4 7 7 1 1"
+[sections.B.play]
+pluck = "1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 . | 1 . 5 . 8 . 5 . 9 . 5 . 8 . 5 ."
+keys = ". . . . x:e4 - . . . . . . x:e3 - . . | . . . . x:e4 - . . . . . . x:e3 - . . | . . . . x:e4 - . . . . . . x:e3 - . . | . . . . x:e5 - . . . . x:e4 - . . x:e6 - | . . . . x:e4 - . . . . . . x:e3 - . . | . . . . x:e4 - . . . . . . x:e3 - . . | . . . . x:e4 - . . . . . . x:e3 - . . | . . . . x:e5 - . . . . x:e4 - . . x:e6 -"
+bass = "1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . . . 1 . | 1 - - . . . 1 . 5, - - . 6, . 7, ."
+pad = "x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+lead = "5:e4:v34 - - - -:e5 - - - 3 - - - 2:l2 - - - | 3:e5:v34 - - - - - - - -:e4 - - - . . . . | 4:e5 - - - - - - - 6:p2 - - - 5 - - - | 4:e5:v34 - - - - - - - -:e3 - - - . . . . | 7:p3:e6:v35 - - - - - - - 6 - - - 4 - - - | 5:e5:v34 - - - - - - - 4 - - - 2:l2 - - - | 3:e5 - - - - - - - 2 - - - 1 - - - | 1:e5:v34 - - - -:e4 - - - -:e2 - - - . . . ."
+shaker = "o . x . o . x . o . x . o . x . | o . x . o . x . o . x . o . x . | o . x . o . x . o . x . o . x . | o . x . o . x . o . x . o . x . | o . x . o . x . o . x . o . x . | o . x . o . x . o . x . o . x . | o . x . o . x . o . x . o . x . | o . x . o . x . o x x . x x X ."
+
+# A breakdown: the pad and bells.
+[sections.C]
+bars = 4
+chords = "4 4 7 7"
+tempo = "100 100 100 95+80"
+[sections.C.play]
+pad = "x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e6 - - - - - - - | - - - - - - - - -:e4 - - - - - - -"
+bass = "1:e3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e3 - - - - - - - - - - - - - - - | - - - - - - - - -:e2 - - - - - - -"
+bells = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."

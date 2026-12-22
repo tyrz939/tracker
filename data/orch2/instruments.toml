@@ -1,0 +1,147 @@
+[[instrument]]
+name = "o2_basses"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "basses", fallback = "orch_basses", default_art = "sus", range = [28, 61], players = 3, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["pizz", "spic", "sus", "trem"] }
+
+[[instrument]]
+name = "o2_bassoon"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "bassoon", fallback = "orch_bassoon", default_art = "sus", range = [32, 77], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+
+[[instrument]]
+name = "o2_bells"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "bells", fallback = "orch_harp", default_art = "sus", range = [46, 86], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["sus"] }
+
+[[instrument]]
+name = "o2_celli"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "celli", fallback = "orch_celli", default_art = "sus", range = [34, 79], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["pizz", "spic", "sus", "trem"] }
+
+[[instrument]]
+name = "o2_choir"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "choir", fallback = "orch_choir", default_art = "sus", range = [65, 86], players = 1, image = "baked", drive = 0.0, dyn_tilt = 0.38, arts = ["sus"] }
+
+[[instrument]]
+name = "o2_choir_men"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "choir_men", fallback = "orch_choir_men", default_art = "sus", range = [41, 68], players = 1, image = "baked", drive = 0.0, dyn_tilt = 0.38, arts = ["sus"] }
+
+[[instrument]]
+name = "o2_clarinet"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "clarinet", fallback = "orch_clarinet", default_art = "sus", range = [48, 92], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+
+[[instrument]]
+name = "o2_cymbals"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "cymbals", fallback = "orch_piatti", default_art = "sus", range = [0, 127], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["roll", "sus"] }
+
+[[instrument]]
+name = "o2_flute"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "flute", fallback = "orch_flute", default_art = "sus", range = [58, 98], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+
+[[instrument]]
+name = "o2_glock"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "glock", fallback = "orch_harp", default_art = "sus", range = [77, 110], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["sus"] }
+
+[[instrument]]
+name = "o2_gran_cassa"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "gran_cassa", fallback = "orch_gran_cassa", default_art = "sus", range = [0, 127], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["sus"] }
+
+[[instrument]]
+name = "o2_harp"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "harp", fallback = "orch_harp", default_art = "sus", range = [26, 103], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["sus"] }
+
+[[instrument]]
+name = "o2_horn_solo"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "horns", fallback = "orch_horn_solo", default_art = "sus", range = [31, 79], players = 1, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["mute", "stac", "sus"] }
+
+[[instrument]]
+name = "o2_horns"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "horns", fallback = "orch_horns", default_art = "sus", range = [31, 79], players = 3, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["mute", "stac", "sus"] }
+
+[[instrument]]
+name = "o2_oboe"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "oboe", fallback = "orch_oboe", default_art = "sus", range = [56, 91], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+
+[[instrument]]
+name = "o2_timpani"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "timpani", fallback = "orch_timpani", default_art = "sus", range = [40, 56], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["roll", "sus"] }
+
+[[instrument]]
+name = "o2_trombones"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "trombones", fallback = "orch_trombones", default_art = "sus", range = [32, 67], players = 2, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+
+[[instrument]]
+name = "o2_trumpets"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "trumpets", fallback = "orch_trumpets", default_art = "sus", range = [51, 86], players = 2, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["mute", "stac", "sus"] }
+
+[[instrument]]
+name = "o2_tuba"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "tuba", fallback = "orch_trombones", default_art = "sus", range = [27, 64], players = 1, image = "center", drive = 0.45, dyn_tilt = 0.38, arts = ["stac", "sus"] }
+
+[[instrument]]
+name = "o2_violas"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "violas", fallback = "orch_violas", default_art = "sus", range = [46, 88], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["pizz", "spic", "sus", "trem"] }
+
+[[instrument]]
+name = "o2_violins"
+voice = "sample"
+gain = 0.38
+send = 0.34
+sample = { pack = "orch2", id = "violins", fallback = "orch_violins", default_art = "sus", range = [53, 88], players = 1, image = "center", drive = 0.0, dyn_tilt = 0.38, arts = ["pizz", "spic", "sus", "trem"] }
+

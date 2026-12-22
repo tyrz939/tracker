@@ -1,0 +1,148 @@
+# Ascent (boot2 tune-up): motion and awe, not a battle. E minor (a bar is 2.1 s): a resonant
+# saw arpeggio in sixteenths whose filter sweeps open on the song's clock, an analog bass pulsing
+# eighths, a supersaw pad; a brass swell climbs a step at a time to B major, a heartbeat kick far
+# under it, a chip pulse joins at the top, and it lands on E major as the sky goes black. Mixed
+# low on purpose (it starts once the craft has cleared the tower, and the mixer ducks it under
+# the engines).
+#
+# boot2: the opening arpeggio fades up out of the engine noise instead of sitting at -36 LUFS;
+# each brass step swells into the next and the climb glides into its leading tones; the bass
+# turns over at every eighth bar; the kick sits under the brass instead of beside it; the chip
+# pulse is audible at the top; the E major landing broadens and the brass dies away into space.
+#
+# intent: A  lead=arp        energy=2 tension=3 withhold=bass,pad,lead,beat
+# intent: B  lead=arp        energy=4 tension=4 withhold=lead,beat,arp2
+# intent: C  lead=lead       energy=6 tension=6 withhold=arp2
+# intent: D  lead=lead       energy=8 tension=7
+# intent: E  lead=lead       energy=3 tension=1 withhold=bass,beat,arp2
+name = "boot2-03-max-q"
+mood = "Ascent: E minor, a sweeping saw arpeggio and pulsing bass, a brass line climbing to land on E major"
+scenes = ["ascent"]
+gap_s = [90.0, 200.0]
+key = "E"
+mode = "minor"
+step_ticks = 8
+bar = 16
+gain = 1.18
+humanize_ms = 2.0
+polyphony = 96
+forms = ["A B C D E", "A B B C D E"]
+
+[fx]
+reverb_s = 5.0
+echo_steps = 3.0
+echo_feedback = 0.35
+echo_tone = 3200.0
+
+[[tracks]]
+name = "arp"
+inst = "arp_saw"
+kind = "arp"
+octave = 3
+vel = 0.5
+pan = -0.15
+gate = 0.7
+
+[[tracks]]
+name = "arp2"
+inst = "arp_pulse"
+kind = "arp"
+octave = 5
+vel = 0.62
+pan = 0.3
+gate = 0.6
+
+[[tracks]]
+name = "bass"
+inst = "bass_analog"
+kind = "bass"
+octave = 2
+vel = 0.44
+gate = 0.7
+
+[[tracks]]
+name = "pad"
+inst = "pad_super"
+kind = "chord"
+octave = 4
+vel = 0.38
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "lead"
+inst = "cs_brass"
+alt = ["lead_cs"]
+kind = "melody"
+octave = 4
+vel = 0.6
+gate = 1.0
+
+[[tracks]]
+name = "beat"
+inst = "kick_soft"
+kind = "drum"
+vel = 0.4
+gate = 0.5
+
+[[tracks]]
+name = "bells"
+inst = "fm_bell"
+kind = "drift"
+octave = 5
+vel = 0.32
+pan = 0.35
+drift = { pool = "1 5 8 9", gap = [8, 20], len = [4, 8] }
+
+# Clear of the tower: the arpeggio alone, soft.
+[sections.A]
+bars = 4
+chords = "1 1 6 6"
+[sections.A.play]
+arp = "1:e2 5:e2 8:e2 5:e2 1:e2 5:e2 8:e2 5:e2 1:e2 5:e2 8:e2 5:e2 1:e2 5:e2 8:e2 5:e2 | 1:e3 5:e3 8:e3 5:e3 1:e3 5:e3 8:e3 5:e3 1:e3 5:e3 8:e3 5:e3 1:e3 5:e3 8:e3 5:e3 | 1:e4 5:e4 8:e4 5:e4 1:e4 5:e4 8:e4 5:e4 1:e4 5:e4 8:e4 5:e4 1:e4 5:e4 8:e4 5:e4 | 1:e5 5:e5 8:e5 5:e5 1:e5 5:e5 8:e5 5:e5 1:e5 5:e5 8:e5 5:e5 1:e5 5:e5 8:e5 5:e5"
+
+# The pulse: bass eighths and the pad.
+[sections.B]
+bars = 8
+chords = "1 1 6 6 4 4 5 5"
+[sections.B.play]
+arp = [
+  "1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5 | 1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5 | 1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5 | 1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5 | 1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5 | 1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5 | 1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5 | 1 5 8 5 1 5 8 5 1 5 8 5 1 5 8 5",
+  "1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5",
+]
+bass = "1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 8 . 1 . 8 . 5 . 8 ."
+pad = "x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e3 - - - - - - - | x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e3 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e6 - - - - - - -"
+
+# The climb: a brass line a step at a time, a heartbeat.
+[sections.C]
+bars = 8
+chords = "6 7 1 1 6 7 5M 5M"
+[sections.C.play]
+arp = "1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5"
+bass = "1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 8 . 1 . 8 . 5 . 8 ."
+pad = "x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+lead = "3:e3 - - - - - - - -:e5 - - - - - - - | 4:p2:e4 - - - - - - - -:e5 - - - - - - - | 5:p2:e4 - - - - - - - -:e6 - - - - - - - | -:e5 - - - - - - - 3 - - - 5:p2 - - - | 6:e4 - - - - - - - -:e6 - - - - - - - | 7:p2:e5 - - - - - - - -:e6 - - - - - - - | #7:p2:e5:v34 - - - - - - - -:e7 - - - - - - - | -:e5 - - - - - - - 5 - - - #7:p3:e6 - - -"
+beat = "x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . ."
+
+# The top of the climb: the pulse joins, an octave up.
+[sections.D]
+bars = 8
+chords = "6 7 3 3 4 4 5M 5M"
+[sections.D.play]
+arp = "1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5 | 1 5 8 10 8 5 1 5 1 5 8 10 8 5 1 5"
+arp2 = "1 . 12 . 8 . 10 . 1 . 12 . 8 . 10 . | 1 . 12 . 8 . 10 . 1 . 12 . 8 . 10 . | 1 . 12 . 8 . 10 . 1 . 12 . 8 . 10 . | 1 . 12 . 8 . 10 . 1 . 12 . 8 . 10 . | 1 . 12 . 8 . 10 . 1 . 12 . 8 . 10 . | 1 . 12 . 8 . 10 . 1 . 12 . 8 . 10 . | 1 . 12 . 8 . 10 . 1 . 12 . 8 . 10 . | 1 . 12 . 8 . 10 . 1 . 12 . 8 . 10 ."
+bass = "1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 1 . 1 . 1 . 1 . 8 . | 1 . 1 . 1 . 8 . 1 . 8 . 5 . 8 ."
+pad = "x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | x - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+lead = "8:e5 - - - - - - - -:e6 - - - - - - - | 9:p2:e5 - - - - - - - -:e6 - - - - - - - | 10:p2:e5:v34 - - - - - - - -:e7 - - - - - - - | -:e6 - - - - - - - 12:p2 - - - 10 - - - | 11:e6:v34 - - - - - - - -:e7 - - - - - - - | -:e6 - - - - - - - 10 - - - 8 - - - | #7:e6 - - - - - - - - - - - 9:p2 - - - | #7:e6:v35 - - - - - - - -:e7 - - - - - - -"
+beat = "x . . . . . o . x . . . x . . . | x . . . . . o . x . . . x . . . | x . . . . . o . x . . . x . . . | x . . . . . o . x . . . x . . . | x . . . . . o . x . . . x . . . | x . . . . . o . x . . . x . . . | x . . . . . o . x . . . x . . . | x . . . x . o . x . x . x . x:e6 x:e7"
+
+# Space: E major, the pulse gone, bells.
+[sections.E]
+bars = 4
+chords = "1M 1M 1M 1M"
+tempo = "100 97 93 88"
+[sections.E.play]
+pad = "x:e5 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e3 - - - - - - - | - - - - - - - - - - - - - - - - | -:e3 - - - - - - - -:e1 - - - - - - -"
+lead = "8:e5:v34 - - - - - - - -:e4 - - - - - - - | -:e4 - - - - - - - -:e3 - - - - - - - | -:e3 - - - - - - - - - - - - - - - | -:e2 - - - - - - - -:e1 - - - - - - -"
+arp = "1? . 5? . 8? . 10? . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+bells = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."

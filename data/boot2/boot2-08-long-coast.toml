@@ -1,0 +1,162 @@
+# Boot2 tune-up of `long-coast`: the long coast between worlds. D dorian at a cruising pace
+# (a bar is 2.7 s): a low saw sequence in sixteenths, Berlin-school, now with breathing gaps so
+# the dotted ping-pong echo answers it; a sub and a string-machine pad swell in over the dorian
+# IV (G major), a chip pulse an octave up, crystal bells, and at the height a brass swell and a
+# singing lead with portamento and vibrato (its second pass climbs an octave of yearning). The
+# sequence stops for the outro, the tempo leans back, and the pad and bells ring out.
+#
+# intent: A lead=seq   energy=2 tension=2 withhold=brass,lead,pad,sub
+# intent: B lead=pad   energy=4 tension=3 withhold=brass,lead
+# intent: C lead=seq2  energy=5 tension=4 withhold=brass,lead
+# intent: D lead=lead  energy=8 tension=5
+# intent: E lead=pad   energy=2 tension=1 withhold=brass,lead,seq2
+# lint: ok LOW_INTERVAL D:4   (a passing B2 in the staccato seq under the brass swell's D3)
+name = "boot2-08-long-coast"
+mood = "Interplanetary cruise: D dorian, a breathing Berlin-school saw sequence, a slow build to swelling brass and a singing lead"
+scenes = ["map", "worlds"]
+gap_s = [150.0, 330.0]
+key = "D"
+mode = "dorian"
+step_ticks = 10
+bar = 16
+gain = 1.52
+looped = false
+humanize_ms = 2.0
+forms = ["A B C D C D E", "A B B C D D E"]
+
+[fx]
+reverb_s = 8.0
+echo_steps = 3.0
+echo_feedback = 0.5
+echo_tone = 3000.0
+
+[[tracks]]
+name = "seq"
+inst = "arp_saw"
+kind = "arp"
+octave = 2
+vel = 0.52
+pan = -0.1
+gate = 0.6
+
+[[tracks]]
+name = "seq2"
+inst = "arp_pulse"
+kind = "arp"
+octave = 4
+vel = 0.9
+pan = 0.3
+gate = 0.6
+
+[[tracks]]
+name = "sub"
+inst = "sub_drone"
+kind = "bass"
+octave = 1
+vel = 0.38
+gate = 1.0
+
+[[tracks]]
+name = "pad"
+inst = "pad_pwm"
+alt = ["pad_super"]
+kind = "chord"
+octave = 4
+vel = 0.4
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "brass"
+inst = "cs_brass"
+kind = "chord"
+octave = 3
+vel = 0.34
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "lead"
+inst = "lead_cs"
+alt = ["lead_sine"]
+kind = "melody"
+octave = 5
+vel = 0.46
+pan = 0.1
+gate = 0.95
+
+[[tracks]]
+name = "bells"
+inst = "crystal"
+kind = "drift"
+octave = 6
+vel = 0.4
+pan = -0.35
+drift = { pool = "1 5 8 9", gap = [10, 24], len = [2, 4] }
+
+[[tracks]]
+name = "air"
+inst = "air"
+kind = "melody"
+octave = 5
+vel = 0.45
+gate = 1.0
+
+# The sequence alone in the dark; every fourth bar turns over on the minor third.
+[sections.A]
+bars = 8
+chords = "1 1 1 1 7 7 1 1"
+[sections.A.play]
+seq = "1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 5 . 3 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 5 . 3"
+air = "5:e3 - - - - - - - -:e5 - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e4 | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e2"
+
+# The sub and the pad bloom: G major, dorian colour.
+[sections.B]
+bars = 8
+chords = "1 1 4 4 1 1 4 4"
+[sections.B.play]
+seq = [
+  "1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 5 . 3 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 1 1 . 8 1 7 . 5 1 | 1 . 8 1 5 . 8 5 1 . 8 1 10 8 . 12",
+  "1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 7 5 . 3 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 8 . 12",
+]
+sub = "1:e3 - - - - - - - -:e5 - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+pad = "x:e2 - - - - - - - -:e4 - - - - - - - | - - - - - - - -:e5 - - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - - - - - - - - -:e4 | x:e4 - - - - - - - -:e6 - - - - - - - | - - - - - - - - - - - - - - - -:e5 | x:e5 - - - - - - - - - - - - - - - | - - - - - - - - -:e6 - - - - - - -:e4"
+
+# The pulse an octave up, crystal bells; the pad breathes under the sequence.
+[sections.C]
+bars = 8
+chords = "3 3 7 7 1 1 4 4"
+[sections.C.play]
+seq = "1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 7 5 . 3 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 8 . 12"
+seq2 = "1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 12 . 10 . 8 . 5 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 12 . 10 . 9 . 8 ."
+sub = "1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+pad = "x:e2 - - - - - - - -:e4 - - - - - - - | - - - - - - - - - - - - - - - -:e3 | x:e2 - - - - - - - -:e4 - - - - - - - | - - - - - - - - - - - - - - - -:e3 | x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - - - - - - - - -:e3 | x:e3 - - - - - - - -:e5 - - - - - - - | - - - - - - - - - - - - - - - -:e4"
+bells = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . ."
+
+# The height: brass swells under a singing lead; on the second pass the lead reaches higher.
+[sections.D]
+bars = 8
+chords = "1 1 4 4 3 3 7 7"
+[sections.D.play]
+seq = "1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 7 5 . 3 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 . 8 5 | 1 . 8 1 5 . 8 5 1 . 8 1 10 8 . 12"
+seq2 = "1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 12 . 10 . 8 . 5 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 9 . 5 . 8 . 3 . | 1 . 5 . 8 . 10 . 12 . 10 . 9 . 8 ."
+sub = "1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+pad = "x:e3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e4 | x:e3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e4 | x:e3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e4 | x:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e5"
+brass = "x:e2 - - - - - - - -:e4 - - - - - - - | - - - - - - - -:e6 - - - - - - - -:e3 | x:e2 - - - - - - - -:e4 - - - - - - - | - - - - - - - -:e6 - - - - - - - -:e3 | x:e3 - - - - - - - -:e5 - - - - - - - | - - - - - - - -:e6 - - - - - - - -:e4 | x:e3 - - - - - - - -:e5 - - - - - - - | - - - - - - - -:e7 - - - - - - - -:e4"
+lead = [
+  "5:e4:v34 - - - -:e6 - - - - - - - 4 - 3 - | 1:p3 - - - - - - -:e5 - - - - . . . . | 6:e4:v34 - - - -:e6 - - - - - - - 5 - 4 - | 2:p3 - - - - - - -:e5 - - - - . . . . | 3:e4 - - - - - - - 5:l - - - 8:v35 - - - | 7:p3 - - - - - - -:e6 - - - -:e4 . . . . | 7:e5 - - - - - - - 9:l - - - 8:v35 - - - | 5 - - - - - - -:e6 - - - -:e3 . . . .",
+  "8:e4:v34 - - - -:e6 - - - - - - - 7 - 5 - | 4:p3 - - - - - - -:e5 - - - - . . 3 5 | 6:e5:v34 - - - -:e6 - - - - - - - 8 - 9 - | 5:p3 - - - - - - -:e5 - - - - . . . . | 3:e5 - - - - - - - 5:l - - - 8:v35 - - - | 10:p3 - - - - - - -:e7 - - - -:e5 9 - 7 - | 7:e5 - - - - - - - 9:l - - - 11:v36 - - - | 12:p4 - - - - - - -:e6 - - - -:e3 . . . .",
+]
+bells = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."
+
+# Coasting: the sequence stops, the tempo leans back, the pad and bells ring out.
+[sections.E]
+bars = 6
+chords = "1 1 4 4 1s2 1s2"
+tempo = "100 - - 97 93 86+120"
+[sections.E.play]
+pad = "x:e5 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e4 | x:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e4 | x:e4 - - - - - - - - - - - - - - - | - - - - - - - -:e2 - - - - . . . ."
+sub = "1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - -:e1 - - - - - - - -"
+seq = "1? . 8? . 5? . 8? . 1? . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+bells = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+air = "1:e2 - - - - - - - -:e4 - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e5 | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e1"

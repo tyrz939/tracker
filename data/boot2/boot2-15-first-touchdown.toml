@@ -1,0 +1,307 @@
+# First Touchdown (Project Bootstrap, original): powered descent, the Contact Light silence, and the
+# first sunrise on a distant world. Twin of orch2-12-first-touchdown: same form, keys, chords and theme.
+#
+# The motif is a leap of a fifth that brakes by step: A - E - D - C, coming to rest on B, one step
+# above the ground. It is sequenced upward (from A, C, E, then A an octave higher) while the bass goes
+# down, and it never comes to rest on the tonic until bar 11 of Horizon.
+#   Deorbit    a telemetry ping on the ninth, a low drone, the motif called once from far off
+#   Braking    a 3+3+2 saw arpeggio and analog bass; the horn takes the motif in two breaths
+#   Terminal   the whole theme over a descending bass, up to E6 on E major; cutoff on the last beat
+#   Contact    the dominant falls to F instead of A minor. Dust, one ping, a felt piano in C lydian
+#   Horizon    the theme note for note in A major: singing lead, supersaw, choir, glass counterline
+#   Footprint  the piano has the motif over an A pedal and stops on the open ninth
+#
+# The motif puts the major seventh on top of F, C and D chords (E over F, C sharp over D). Those
+# semitones are the harmony, not slips; over G in Terminal the tune also passes C against a held B.
+# lint: ok HARMONIC_CLASH
+#
+# intent: Deorbit   lead=horn,ping  energy=2 tension=3 withhold=bass,lead,arp2,kick,tom,hat,choir,piano
+# intent: Braking   lead=arp,horn   energy=5 tension=5 withhold=lead,arp2,choir,piano,drone
+# intent: Terminal  lead=lead       energy=8 tension=8 withhold=piano,choir,glass,drone
+# intent: Contact   lead=piano      energy=2 tension=4 withhold=arp,arp2,bass,kick,tom,hat,lead,halo,choir
+# intent: Horizon   lead=lead       energy=7 tension=3 withhold=arp,arp2,ping,tom,hat,piano
+# intent: Footprint lead=piano      energy=1 tension=1 withhold=arp,arp2,bass,kick,tom,hat,lead,halo,choir
+name = "boot2-15-first-touchdown"
+mood = "First touchdown: an A minor braking burn, engines off into C lydian dust and felt piano, then the same theme in A major as the first sun comes up"
+scenes = ["worlds", "base"]
+gap_s = [95.0, 210.0]
+key = "A"
+mode = "minor"
+bpm = 104
+beat = 4
+bar = 16
+gain = 0.74
+looped = false
+polyphony = 96
+humanize_ms = 3.0
+forms = ["Deorbit Braking Terminal Contact Horizon Footprint"]
+
+[fx]
+reverb_s = 6.5
+echo_steps = 3.0
+echo_feedback = 0.42
+echo_tone = 2900.0
+
+[[tracks]]
+name = "ping"
+inst = "ping"
+kind = "melody"
+octave = 5
+vel = 0.8
+pan = 0.3
+gate = 0.5
+
+[[tracks]]
+name = "air"
+inst = "air"
+kind = "melody"
+octave = 4
+vel = 0.6
+pan = -0.1
+gate = 1.0
+
+[[tracks]]
+name = "drone"
+inst = "drone"
+kind = "bass"
+octave = 1
+vel = 0.36
+gate = 1.0
+
+[[tracks]]
+name = "arp"
+inst = "arp_saw"
+kind = "arp"
+octave = 3
+vel = 0.98
+pan = -0.18
+gate = 0.66
+
+[[tracks]]
+name = "arp2"
+inst = "arp_pulse"
+kind = "arp"
+octave = 4
+vel = 0.9
+pan = 0.32
+gate = 0.55
+
+[[tracks]]
+name = "glide"
+inst = "pluck_glass"
+kind = "arp"
+octave = 3
+vel = 0.9
+pan = 0.26
+gate = 0.9
+
+[[tracks]]
+name = "bass"
+inst = "bass_analog"
+kind = "bass"
+octave = 1
+vel = 0.5
+gate = 0.8
+
+[[tracks]]
+name = "pad"
+inst = "celestial_pad"
+kind = "chord"
+octave = 3
+vel = 0.42
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "halo"
+inst = "pad_super"
+kind = "chord"
+octave = 4
+vel = 0.62
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "choir"
+inst = "choir_space"
+kind = "chord"
+octave = 4
+vel = 0.42
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "horn"
+inst = "french_horn"
+kind = "melody"
+octave = 3
+vel = 0.42
+pan = -0.14
+gate = 0.96
+
+[[tracks]]
+name = "lead"
+inst = "lead_cs"
+kind = "melody"
+octave = 4
+vel = 0.66
+pan = 0.06
+gate = 0.98
+
+[[tracks]]
+name = "piano"
+inst = "felt_piano"
+kind = "melody"
+octave = 3
+vel = 0.6
+pan = -0.04
+gate = 1.0
+
+[[tracks]]
+name = "glass"
+inst = "crystal"
+kind = "melody"
+octave = 5
+vel = 0.62
+pan = -0.32
+gate = 1.0
+
+[[tracks]]
+name = "kick"
+inst = "kick_soft"
+kind = "drum"
+octave = 2
+vel = 0.4
+gate = 0.6
+
+[[tracks]]
+name = "tom"
+inst = "forge_drum"
+kind = "drum"
+octave = 2
+vel = 0.3
+pan = 0.12
+gate = 0.7
+
+[[tracks]]
+name = "hat"
+inst = "shaker"
+kind = "drum"
+octave = 4
+vel = 0.8
+pan = -0.24
+gate = 0.5
+
+[[tracks]]
+name = "dust"
+inst = "fm_chime"
+kind = "drift"
+octave = 5
+vel = 0.5
+pan = 0.4
+drift = { pool = "1 5 8 9", gap = [10, 22], len = [2, 4] }
+
+# Deorbit: a ping, a drone, and the motif from a long way off. The first call only reaches the fifth;
+# the second comes down the steps and stops on B. The arpeggio fades up underneath.
+[sections.Deorbit]
+bars = 8
+chords = "1s2 1s2 6 6 1 5s4 4 5s4"
+tempo = "96 96 97 98 98 99 100 100"
+[sections.Deorbit.play]
+ping = "9:e5 - . . . . . . . . . 8:e3 - . . . | . . . . . . . . 9:e4 - . . . . . . | 9:e5 - . . . . . . . . . 8:e3 - . . . | . . . . . . . . . . . . . . 9:e3 - | 9:e4 - . . . . . . . . . . . . . . | . . . . . . 9:e4 - . . . . . . . . | 9:e4 - . . . . 9:e3 - . . . . . . . . | 9:e4 - . . . . 9:e3 - . . 9:e4 - . . 9:e5 -"
+air = "1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -:e2 | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+drone = "1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 8 - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | 1:e5 - - - - - - - - - - - - - - - | 1:e5 - - - - - - - - - - - - - - -"
+horn = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 1:e3 - - - 5:e4 - - - - - - - -:e2 - . . | . . . . . . . . . . . . . . . . | 1:e4 - - - 5:e5 - - - - - 4:e4 - 3:e4 - - - | 2:e5 - - - - - - - -:e2 - - - . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+pad = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | o:e4 - - - - - - - -:e6 - - - - - - - | -:e4 - - - - - - - -:e3 - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - -:e5 - - - - - - - | x:e4 - - - - - - - -:e6 - - - - - - ."
+arp = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 1:e2 5:e1 8:e1 1:e2 5:e1 8:e1 1:e2 5:e1 1:e2 5:e1 8:e1 1:e2 5:e1 9:e2 8:e1 5:e1 | 1:e4 5:e2 8:e2 1:e4 5:e2 8:e2 1:e4 5:e2 1:e4 5:e2 8:e2 1:e4 5:e2 10:e4 8:e2 5:e2"
+
+# Braking: the burn. Arpeggio, bass and heartbeat all lock to 3+3+2. The horn sings the motif from A,
+# then a third higher, with two bars of glass between; the pulse breaks off at the suspended dominant.
+[sections.Braking]
+bars = 12
+chords = "1 1 1 7 6 6 3 4 4 7 5s4 5M"
+tempo = "100 - - - - - - - - - - 101"
+[sections.Braking.play]
+arp = "1:e4 5:e3 8:e3 1:e4 5:e3 8:e3 1:e4 5:e3 1:e4 5:e3 8:e3 1:e4 5:e3 9:e4 8:e3 5:e3 | 1:e5 5:e4 8:e4 1:e5 5:e4 8:e4 1:e5 5:e4 1:e5 5:e4 8:e4 1:e5 5:e4 9:e5 8:e4 5:e4 | 1:e5 5:e4 8:e4 1:e5 5:e4 8:e4 1:e5 5:e4 1:e5 5:e4 8:e4 1:e5 5:e4 9:e5 8:e4 5:e4 | 1:e5 5:e4 8:e4 1:e5 5:e4 8:e4 1:e5 5:e4 1:e5 5:e4 8:e4 1:e5 5:e4 9:e5 8:e4 5:e4 | 1:e5 5:e4 8:e4 1:e5 5:e4 8:e4 1:e5 5:e4 1:e5 5:e4 8:e4 1:e5 5:e4 9:e5 8:e4 5:e4 | 1:e5 5:e4 8:e4 1:e5 5:e4 8:e4 1:e5 5:e4 1:e5 5:e4 8:e4 1:e5 5:e4 9:e5 8:e4 5:e4 | 1:e5 5:e4 8:e4 1:e5 5:e4 8:e4 1:e5 5:e4 1:e5 5:e4 8:e4 1:e5 5:e4 9:e5 8:e4 5:e4 | 1:e5 5:e4 8:e4 1:e5 5:e4 8:e4 1:e5 5:e4 1:e5 5:e4 8:e4 1:e5 5:e4 9:e5 8:e4 5:e4 | 1:e6 5:e4 8:e4 1:e6 5:e4 8:e4 1:e6 5:e4 1:e6 5:e4 8:e4 1:e6 5:e4 9:e6 8:e4 5:e4 | 1:e6 5:e5 8:e5 1:e6 5:e5 8:e5 1:e6 5:e5 1:e6 5:e5 8:e5 1:e6 5:e5 9:e6 8:e5 5:e5 | 1:e6 5:e5 8:e5 1:e6 5:e5 8:e5 10:e6 8:e5 12:e6 10:e5 8:e5 12:e6 10:e5 8:e5 10:e6 5:e5 | 1:e7 5:e5 8:e5 1:e7 5:e5 8:e5 10:e7 8:e5 12:e7 10:e5 8:e5 12:e7 10:e5 8:e5 10:e7 5:e5"
+bass = ". . . . . . . . . . . . . . . . | 8:e4 . . 8:e4 . . 8:e4 . 8:e4 . . 8:e4 . . 5:e4 . | 8:e4 . . 8:e4 . . 8:e4 . 8:e4 . . 8:e4 . . 5:e4 . | 1:e5 . . 1:e5 . . 1:e5 . 1:e5 . . 1:e5 . . 8:e5 . | 1:e5 . . 1:e5 . . 1:e5 . 1:e5 . . 1:e5 . . 8:e5 . | 1:e5 . . 1:e5 . . 1:e5 . 1:e5 . . 1:e5 . . 5:e5 . | 1:e5 . . 1:e5 . . 1:e5 . 1:e5 . . 1:e5 . . 8:e5 . | 1:e5 . . 1:e5 . . 1:e5 . 1:e5 . . 1:e5 . . 8:e5 . | 1:e5 . . 1:e5 . . 1:e5 . 1:e5 . . 1:e5 . . 5:e5 . | 1:e5 . . 1:e5 . . 1:e5 . 1:e5 . . 1:e5 . . 8:e5 . | 1:e5 - - - - - - - 1:e4 - - - - - . . | 1:e6 - - - 1:e5 - - - 1:e6 - 5:e5 - 8:e6 - 5:e6 -"
+pad = "x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | -:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | -:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - -:e7 - - - - - - ."
+horn = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 1:e5 - - - 5:e6 - - - - - 4:e5 - 3:e5 - - - | 2:e5 - - - - - -:e4 - - - . . 7,:e4 - 2:e5 - | 3:e5 - -:e2 - - - . . . . . . . . . . | . . . . . . . . . . . . . . . . | 3:e5 - - - 7:e6 - - - - - 6:e5 - 5:e5 - - - | 4:e5 - - - - - -:e3 - - - - - . . . . | . . . . . . . . . . . . . . . . | 7:e5 - - - 9:e5 - - - 11:e6 - - - - - . . | 12:e5 - - - - - - - -:e6 - 8:e5 - - - - - | 9:e6 - - - - - - - #7:p3:e6 - - - -:e7 - - ."
+glass = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . 3:e5 - 5:e5 - 6:e6 - - - 5:e5 - 3:e4 - | 1:e4 - - - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 4:e5 - 6:e5 - 8:e5 - - - 6:e4 - 4:e4 - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+kick = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . o . . . . . | x . . . . . . . . . o . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . o . | x . . . . . o . x . . . . . . . | x . . . . . o . x . . . . . o . | x . . . . . . . . . . . . . . . | x . . . . . . . x . . . x . x ."
+hat = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . o . . . . . . . o . . . | . . . . o . . . . . . . o . . . | . . . . o . . . . . . . o . . . | . . . . o . . . . . . . o . o . | . . . . x . . . . . . . x . . . | . . . . x . . . . . . . x . o . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+ping = "9:e4 - . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 9:e4 - . . . . 9:e4 - . . . . . . . . | 9:e5 - . . . . 9:e5 - . . . . . . . ."
+
+# Terminal: the theme whole. The lead climbs by thirds while the bass walks down A G F D C and the horn
+# moves against it. The motif returns an octave up, holds E6 over the suspended dominant, and
+# everything stops on the last beat of bar 12.
+[sections.Terminal]
+bars = 12
+chords = "1 7 6 4 3 6 4 5s4/5M 6 7 5s4 5M"
+tempo = "101 - - - 101 - - - 102 - 102 104"
+[sections.Terminal.play]
+lead = "1:e6 - - - 5:e7:v34 - - - - - 4:e6 - 3:e6 - - - | 2:e6 - - - -:e7 - - - - - . . 7,:e5 - 2:e6 - | 3:e6 - - - 7:e7:v34 - - - - - 6:e6 - 5:e6 - - - | 4:e6 - - - -:e7 - - - - - . . 3:e5 - 4:e6 - | 5:e6 - - - 9:e7:v34 - - - - - 8:e6 - 7:e6 - - - | 8:e7 - - - -:e6 - 7:e6 - 6:e6 - - - . . . . | 6:e6 - - - 4:e6 - - - 6:e6 - - - 8:e7 - - - | 9:e7 - - - 8:e6 - - - #7:e7:v34 - - - - - . . | 8:e7 - - - 12:p2:e8:v35 - - - - - 11:e7 - 10:e7 - - - | 9:e7:v34 - - - - - - - 10:e7 - - - 11:e7 - - - | 12:p2:e7:v35 - - - - - - - -:e8 - - - - - - - | -:e8 - - - - - - - - - - - . . . ."
+horn = "5:e5 - - - - - - - 3:e5 - - - 5:e5 - - - | 4:e5 - - - - - - - 2:e5 - - - - - . . | 3:e5 - - - - - - - 1:e5 - - - - - - - | 4:e5 - - - - - - - 1:e5 - - - - - . . | 7,:e5 - - - - - - - 5,:e5 - - - - - - - | 6,:e5 - - - 1:e5 - - - 3:e6 - - - 5:e6 - - - | 4:e6 - - - - - - - 1:e5 - - - - - - - | 1:e6 - - - - - - - #7,:e6 - - - - - . . | 3:e6 - - - - - - - 1:e6 - - - - - - - | 2:e6 - - - - - - - 4:e6 - - - - - - - | 1:e6 - - - - - - - -:e7 - - - - - - - | #7,:e6 - - - - - - - -:e8 - - - . . . ."
+arp = "1:e6 5:e4 8:e4 1:e6 5:e4 8:e4 1:e6 5:e4 1:e6 5:e4 8:e4 1:e6 5:e4 9:e6 8:e4 5:e4 | 1:e6 5:e4 8:e4 1:e6 5:e4 8:e4 1:e6 5:e4 1:e6 5:e4 8:e4 1:e6 5:e4 9:e6 8:e4 5:e4 | 1:e6 5:e4 8:e4 1:e6 5:e4 8:e4 1:e6 5:e4 1:e6 5:e4 8:e4 1:e6 5:e4 9:e6 8:e4 5:e4 | 1:e6 5:e4 8:e4 1:e6 5:e4 8:e4 1:e6 5:e4 1:e6 5:e4 8:e4 1:e6 5:e4 10:e6 8:e4 5:e4 | 1:e6 5:e4 8:e4 1:e6 5:e4 8:e4 1:e6 5:e4 1:e6 5:e4 8:e4 1:e6 5:e4 9:e6 8:e4 5:e4 | 1:e6 5:e4 8:e4 1:e6 5:e4 8:e4 1:e6 5:e4 1:e6 5:e4 8:e4 1:e6 5:e4 9:e6 8:e4 5:e4 | 1:e6 5:e4 8:e4 1:e6 5:e4 8:e4 1:e6 5:e4 1:e6 5:e4 8:e4 1:e6 5:e4 9:e6 8:e4 5:e4 | 1:e6 5:e5 8:e5 1:e6 5:e5 8:e5 1:e6 5:e5 1:e6 5:e5 8:e5 1:e6 5:e5 10:e6 8:e5 5:e5 | 1:e6 5:e5 8:e5 1:e6 5:e5 8:e5 1:e6 5:e5 1:e6 5:e5 8:e5 1:e6 5:e5 9:e6 8:e5 5:e5 | 1:e6 5:e5 8:e5 1:e6 5:e5 8:e5 1:e6 5:e5 1:e6 5:e5 8:e5 1:e6 5:e5 9:e6 8:e5 5:e5 | 1:e7 5:e5 8:e5 1:e7 5:e5 8:e5 10:e7 8:e5 12:e7 10:e5 8:e5 12:e7 10:e5 8:e5 10:e7 5:e5 | 1:e8 5:e6 8:e6 1:e8 5:e6 8:e6 10:e8 8:e6 12:e8 10:e6 8:e6 12:e8 . . . ."
+arp2 = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 1:e4 . 12:e4 . 8:e4 . 10:e4 . 1:e4 . 12:e4 . 8:e4 . 10:e4 . | 1:e4 . 12:e4 . 8:e4 . 10:e4 . 1:e4 . 12:e4 . 8:e4 . 10:e4 . | 1:e4 . 12:e4 . 8:e4 . 10:e4 . 1:e4 . 12:e4 . 8:e4 . 10:e4 . | 1:e5 . 12:e5 . 8:e5 . 10:e5 . 1:e5 . 12:e5 . 8:e5 . 10:e5 . | 1:e5 . 12:e5 . 8:e5 . 10:e5 . 1:e5 . 12:e5 . 8:e5 . 10:e5 . | 1:e5 . 12:e5 . 8:e5 . 10:e5 . 1:e5 . 12:e5 . 8:e5 . 10:e5 . | 1:e5 . 12:e5 . 8:e5 . 10:e5 . 1:e5 . 12:e5 . 8:e5 . 10:e5 . | 1:e5 . 12:e6 . 8:e6 . 10:e6 . 1:e6 . 12:e7 . . . . ."
+bass = "8:e6 . 8:e5 8:e6 . 8:e5 8:e6 . 8:e6 . 8:e5 8:e6 . 8:e5 5:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 5:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 5:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 5:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 5:e6 . | 1,:e6 . 1,:e5 1,:e6 . 1,:e5 1,:e6 . 1,:e6 . 1,:e5 1,:e6 . 1,:e5 5,:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 5:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 8:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 5:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 5:e6 . | 1:e6 . 1:e5 1:e6 . 1:e5 1:e6 . 1:e6 . 1:e5 1:e6 . 1:e5 5:e6 . | 1:e6 1:e5 1:e6 1:e5 1:e6 1:e5 1:e7 1:e6 1:e7 1:e6 1:e7 1:e7 . . . ."
+halo = "x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - x:e5 - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - -:e6 - - - - - - - | x:e6 - - - - - - - - - - - . . . ."
+pad = "x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - x:e5 - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - . . . ."
+kick = "x . . o . . x . x . . o . . x . | x . . o . . x . x . . o . . x . | x . . o . . x . x . . o . . x . | x . . o . . x . x . o x . o x o | x . . o . . x . x . . o . . x . | x . . o . . x . x . . o . . x . | x . . o . . x . x . . o . . x . | x . . o . . x . x . x . x x x . | x . . o . . x . x . . o . . x . | x . . o . . x . x . . o . . x . | x . . . x . . . x . x . x . x . | x . x . x . x x x x x X . . . ."
+tom = "X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . o . o . x . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . o . x . x . X . | X . . . . . . . . . . . . . . . | . . . . . . o . . . . . . . x . | x . . . . . x . . . . . x . . . | x . . x . . x . x x X X . . . ."
+hat = "o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . o . x . o . x o | o . x . o . x . x x x x . . . ."
+
+# Contact: engines off. E major falls to F, not to A minor. The dust hisses down, one last ping, and
+# the felt piano tries the motif in C lydian, F sharp over a C pedal. The dominant comes back with no
+# third in it, so the mode of what follows stays open.
+[sections.Contact]
+bars = 8
+bpm = 78
+key = "C"
+mode = "lydian"
+chords = "b4 b4 1 2^7 1 2^7 3s4 3s4"
+tempo = "100 100 98 97 97 95 92 86+260"
+[sections.Contact.play]
+air = "1:e6 - - - -:e5 - - - - - - - - - - - | -:e3 - - - - - - - - - - - - - - - | -:e2 - - - - - - - - - - - - - - - | -:e1 - - - - - - - . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+drone = "1:e5 - - - - - - - - - - - - - - - | -:e4 - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | -:e3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | -:e2 - - - - - - - - - - - . . . ."
+pad = "x:e5 - - - - - - - - - - - - - - - | -:e5 - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | x:e4 - - - - - - - - - - - - - - - | -:e2 - - - - - - - - - - - . . . ."
+ping = ". . . . . . . . 6:e5 - . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+piano = ". . . . b4,,+1,+6,:e4 - - - - - - - - - - - | . . . . 5:e3 - - - 3':e3 - - - - - - - | 1':e5 - - - 5':e6 - - - - - 4':e5 - 3':e5 - - - | 2':e5 - - - - - 1,+6,:e3 - - - - - - - - - | 3':e5 - - - 7':e6 - - - - - 6':e5 - 5':e5 - - - | 4':e5 - - - - - 1,+6,+2:e3 - - - - - 3':e4 - 2':e4 - | 3':e5 - - - - - - - 6:e4 - - - 7:e4 - - - | 3,+7,+7:e4 - - - - - - - - - - - . . . ."
+glass = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . 5:e3 - - - | . . . . . . . . . . . . . . . . | . . . . . . . . 6:e3 - 4:e3 - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . 2:e3 - 6:e3 - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+dust = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | . . . . . . . . x . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . x . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+
+# Horizon: the hatch opens. The Terminal theme note for note in A major, the bass again walking down
+# beneath it (A G# F# D C# D B), glass answering in every held note. In bar 11 it lands on A.
+[sections.Horizon]
+bars = 12
+bpm = 90
+key = "A"
+mode = "major"
+chords = "1 5^3 6 4 1^3 4 2 5s4/5 4 5 1 1"
+tempo = "98 100 100 98 100 100 99 96+60 98 97 96 92"
+[sections.Horizon.play]
+lead = "1:e5 - - - 5:e6:v34 - - - - - 4:e5 - 3:e6 - - - | 2:e5 - - - -:e6 - - - - - . . 7,:e5 - 2:e5 - | 3:e6 - - - 7:e7:v34 - - - - - 6:e6 - 5:e6 - - - | 4:e6 - - - -:e7 - - - - - . . 3:e5 - 4:e6 - | 5:e6 - - - 9:e7:v34 - - - - - 8:e6 - 7:e6 - - - | 8:e7 - - - -:e6 - 7:e6 - 6:e6 - - - . . . . | 6:e6 - - - 4:e6 - - - 6:e6 - - - 8:e7 - - - | 9:e7 - - - 8:e6 - - - 7:e6:v34 - - - - - . . | 8:e7 - - - 12:p3:e8:v35 - - - - - 11:e7 - 10:e7 - - - | 9:e7:v34 - - - - - - - 10:e6 - 9:e6 - 7:e6 - - - | 8:e7:v34 - - - - - - - - - - - - - - - | -:e5 - - - - - - - -:e2 - - - - - . ."
+horn = "3:e5 - - - - - - - 1:e5 - - - - - - - | 7,:e5 - - - - - - - 2:e5 - - - - - . . | 1:e5 - - - - - - - 3:e5 - - - - - - - | 4:e6 - - - - - - - 1:e5 - - - - - . . | 3:e5 - - - - - - - 5,:e5 - - - - - - - | 1:e5 - - - - - - - 4:e6 - - - - - - - | 2:e6 - - - - - - - 4:e6 - - - - - - - | 1:e6 - - - - - - - 7,:e6 - - - - - . . | 4:e6 - - - - - - - 1:e6 - - - - - - - | 2:e6 - - - - - - - 7,:e5 - - - - - - - | 1:e5 - - - - - - - 2:e5 - - - 3:e5 - - - | -:e3 - - - - - - - - - - - . . . ."
+halo = "x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - -:e6 - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e5 - - - - - - - x:e6 - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | -:e2 - - - - - - - - - - - - - . ."
+choir = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | o:e5 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e4 - - - - - - - x:e5 - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - - - - - - - - - | -:e2 - - - - - - - - - - - - - . ."
+glass = ". . . . . . . . . . . . 5:e4 - - - | . . . . 2:e5 - 5:e5 - 7:e6 - 5:e5 - 2:e5 - - - | . . . . . . . . . . . . . . . . | . . . . 1:e5 - 4:e5 - 6:e6 - 4:e5 - 1:e5 - - - | . . . . . . . . . . . . . . . . | . . . . . . . . 1:e5 - 4:e5 - 6:e5 - 8:e6 - | . . . . . . . . . . . . . . . . | . . . . . . . . 2:e5 - 5:e5 - 7:e5 - 9:e6 - | . . . . . . . . . . . . . . . . | . . . . 2:e5 - 5:e5 - 7:e6 - - - . . . . | 1:e5 - 3:e5 - 5:e5 - 8:e6 - 9:e5 - - - - - - - | . . . . 5:e4 - 3:e4 - 2:e3 - - - - - - -"
+glide = "1:e5 . 5:e4 . 8:e4 . 10:e5 . 9:e4 . 8:e4 . 5:e4 . 3:e4 . | 1:e5 . 5:e4 . 8:e4 . 12:e5 . 10:e4 . 8:e4 . 5:e4 . 8:e4 . | 1:e5 . 5:e4 . 8:e4 . 10:e5 . 9:e4 . 8:e4 . 5:e4 . 3:e4 . | 1:e5 . 5:e4 . 8:e4 . 12:e5 . 10:e4 . 8:e4 . 5:e4 . 8:e4 . | 1:e5 . 5:e4 . 8:e4 . 10:e5 . 9:e4 . 8:e4 . 5:e4 . 3:e4 . | 1:e5 . 5:e4 . 8:e4 . 12:e5 . 10:e4 . 8:e4 . 5:e4 . 8:e4 . | 1:e5 . 5:e4 . 8:e4 . 10:e5 . 9:e4 . 8:e4 . 5:e4 . 3:e4 . | 1:e5 . 5:e4 . 8:e4 . 12:e5 . 10:e4 . 8:e4 . 5:e4 . 8:e4 . | 1:e5 . 5:e4 . 8:e4 . 12:e5 . 10:e4 . 8:e4 . 5:e4 . 8:e4 . | 1:e5 . 5:e4 . 8:e4 . 12:e5 . 10:e4 . 8:e4 . 5:e4 . 8:e4 . | 1:e5 . 5:e4 . 8:e4 . 10:e5 . 9:e4 . 8:e4 . 5:e4 . 3:e4 . | 1:e4 . 5:e4 . 8:e3 . 9:e3 . . . . . . . . ."
+bass = "8:e5 - - - - - - - - - - - 5:e4 - - - | 1:e5 - - - - - - - - - - - 5:e4 - - - | 1:e5 - - - - - - - - - - - 5:e4 - - - | 1:e5 - - - - - - - - - - - 8:e4 - - - | 1:e5 - - - - - - - - - - - 1:e4 - - - | 1:e5 - - - - - - - - - - - 5:e4 - - - | 1:e6 - - - - - - - - - - - 5:e4 - - - | 1:e6 - - - - - - - 1:e5 - - - - - - - | 1:e6 - - - - - - - - - - - 5:e5 - - - | 1:e6 - - - - - - - - - - - 5:e5 - - - | 1:e5 - - - - - - - - - - - - - - - | -:e3 - - - - - - - - - - - . . . ."
+kick = "x . . . . . . . . . . . . . . . | . . . . . . . . o . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . o . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . o . . . . . . . | x . . . . . . . o . . . . . . . | x . . . . . . . x . . . x . x . | X . . . . . . . o . . . . . . . | x . . . . . . . o . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+dust = "x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . . . . . . . . ."
+
+# Footprint: one pair of boots in the dust. The piano has the motif over an A pedal, then only its
+# opening leap, and stops on the ninth. The telemetry answers once, on the same note.
+[sections.Footprint]
+bars = 6
+bpm = 78
+key = "A"
+mode = "major"
+chords = "4^5 1 4^5 1s2 1s2 1s2"
+tempo = "98 96 94 90 84 76"
+[sections.Footprint.play]
+drone = "8:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | -:e3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 8:e3 - - - - - - - - - - - - - - - | -:e1 - - - - - - - - - - - . . . ."
+pad = "x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | -:e2 - - - - - - - - - - - - - - - | -:e1 - - - - - - - . . . . . . . ."
+piano = "1':e5 - - - 5':e5 - - - - - 4':e4 - 3':e4 - - - | 2':e5 - - - - - - - 1,+5,:e3 - - - - - - - | 1':e4 - - - 5':e4 - - - - - - - - - - - | . . . . . . . . 1+5:e3 - - - - - - - | 2':e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+glass = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . 8,:e3 - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."
+ping = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . 9:e4 - . . . . . . | . . . . . . . . . . . . . . . ."
+dust = ". . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . ."

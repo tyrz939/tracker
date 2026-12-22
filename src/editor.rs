@@ -75,7 +75,7 @@ pub fn expanded_tokens(
     let Some(sec) = song.sections.get(sec_name) else {
         return Vec::new();
     };
-    let total = (sec.bars * song.bar.max(1)) as usize;
+    let total = (sec.bars * song.sec_bar(sec).max(1)) as usize;
     let Some(pat) = sec.play.get(track_name) else {
         return vec![".".into(); total];
     };
@@ -115,7 +115,11 @@ pub fn set_cell(
     // Validate single token & effect syntax before mutating.
     pattern::parse(token, tr_kind)?;
     pattern::parse_fx(token)?;
-    let bar = song.bar.max(1);
+    let bar = song
+        .sections
+        .get(sec_name)
+        .map(|s| song.sec_bar(s).max(1))
+        .unwrap_or_else(|| song.bar.max(1));
     let mut toks = expanded_tokens(song, sec_name, track_name, alt_idx);
     if row >= toks.len() {
         return Err(format!("row {row} out of range"));
@@ -179,7 +183,11 @@ pub fn set_cell_fx(
 
 /// Updates a section's chord progression string after validating it matches `bars`.
 pub fn set_section_chords(song: &mut Song, sec_name: &str, chords: &str) -> Result<(), String> {
-    let mode = song.mode;
+    let mode = song
+        .sections
+        .get(sec_name)
+        .map(|s| song.sec_mode(s))
+        .unwrap_or(song.mode);
     let sec = song
         .sections
         .get_mut(sec_name)
@@ -196,10 +204,35 @@ pub fn set_section_chords(song: &mut Song, sec_name: &str, chords: &str) -> Resu
     Ok(())
 }
 
+/// Updates or clears a section's rubato/tempo lane after validating against `bars` and `bar`.
+pub fn set_section_tempo(song: &mut Song, sec_name: &str, text: &str) -> Result<(), String> {
+    let text = text.trim();
+    let sec_bar = song
+        .sections
+        .get(sec_name)
+        .map(|s| song.sec_bar(s).max(1))
+        .ok_or_else(|| format!("no section {sec_name}"))?;
+    let sec = song
+        .sections
+        .get_mut(sec_name)
+        .ok_or_else(|| format!("no section {sec_name}"))?;
+    if text.is_empty() {
+        sec.tempo = None;
+        return Ok(());
+    }
+    pattern::tempo(text, sec.bars, sec_bar)?;
+    sec.tempo = Some(text.to_string());
+    Ok(())
+}
+
 /// Resizes a section to `new_bars` (1..=32), padding or trimming chords & track patterns cleanly.
 pub fn resize_section_bars(song: &mut Song, sec_name: &str, new_bars: u32) -> Result<(), String> {
     let new_bars = new_bars.clamp(1, 32);
-    let bar = song.bar.max(1);
+    let bar = song
+        .sections
+        .get(sec_name)
+        .map(|s| song.sec_bar(s).max(1))
+        .unwrap_or_else(|| song.bar.max(1));
     let new_steps = (new_bars * bar) as usize;
     let sec = song
         .sections
@@ -301,6 +334,7 @@ pub fn add_blank_section(song: &mut Song, bars: u32) -> String {
             bars,
             chords,
             play: BTreeMap::new(),
+            ..Default::default()
         },
     );
     if let Some(f) = song.forms.first_mut() {
@@ -358,6 +392,7 @@ pub fn add_track(song: &mut Song, base_name: &str, inst: &str, kind: TrackKind) 
         voices: 4,
         gate: 0.9,
         drift: None,
+        ..Default::default()
     });
     song.tracks.len() - 1
 }
@@ -448,6 +483,7 @@ pub fn new_song_template(name: &str, inst_names: &[String]) -> Song {
             bars: 4,
             chords: "1 6 4 5M".into(),
             play: play_a,
+            ..Default::default()
         },
     );
 
@@ -476,6 +512,7 @@ pub fn new_song_template(name: &str, inst_names: &[String]) -> Song {
                 voices: 4,
                 gate: 0.92,
                 drift: None,
+                ..Default::default()
             },
             Track {
                 name: "arp".into(),
@@ -488,6 +525,7 @@ pub fn new_song_template(name: &str, inst_names: &[String]) -> Song {
                 voices: 4,
                 gate: 0.92,
                 drift: None,
+                ..Default::default()
             },
             Track {
                 name: "bass".into(),
@@ -500,6 +538,7 @@ pub fn new_song_template(name: &str, inst_names: &[String]) -> Song {
                 voices: 4,
                 gate: 0.78,
                 drift: None,
+                ..Default::default()
             },
             Track {
                 name: "kick".into(),
@@ -512,6 +551,7 @@ pub fn new_song_template(name: &str, inst_names: &[String]) -> Song {
                 voices: 4,
                 gate: 0.6,
                 drift: None,
+                ..Default::default()
             },
             Track {
                 name: "snare".into(),
@@ -524,6 +564,7 @@ pub fn new_song_template(name: &str, inst_names: &[String]) -> Song {
                 voices: 4,
                 gate: 0.6,
                 drift: None,
+                ..Default::default()
             },
             Track {
                 name: "hat".into(),
@@ -536,6 +577,7 @@ pub fn new_song_template(name: &str, inst_names: &[String]) -> Song {
                 voices: 4,
                 gate: 0.5,
                 drift: None,
+                ..Default::default()
             },
         ],
         sections,
@@ -547,6 +589,7 @@ pub fn new_song_template(name: &str, inst_names: &[String]) -> Song {
             echo_tone: 3600.0,
         },
         space: true,
+        ..Default::default()
     }
 }
 
@@ -624,9 +667,42 @@ pub fn song_to_toml(song: &Song) -> String {
     if song.humanize_ms > 0.0 {
         out.push_str(&format!("humanize_ms = {:.2}\n", song.humanize_ms));
     }
+    if let Some(b) = song.bpm {
+        out.push_str(&format!("bpm = {b}\n"))
+    }
+    if let Some(b) = song.beat {
+        out.push_str(&format!("beat = {b}\n"))
+    }
+    if let Some(cap) = song.polyphony {
+        out.push_str(&format!("polyphony = {cap}\n"));
+    }
     let forms: Vec<String> = song.forms.iter().map(|f| quote(f)).collect();
     out.push_str(&format!("forms = [{}]\n", forms.join(", ")));
 
+    if let Some(h) = &song.hall {
+        let st = h.stage;
+        out.push_str("\n[hall]\n");
+        if let Some(ir) = &h.ir {
+            out.push_str(&format!("ir = {}\n", quote(ir)))
+        }
+        for (k, v) in [
+            ("size", st.size),
+            ("early", st.early),
+            ("wet", st.wet),
+            ("predelay_ms", st.predelay_ms),
+            ("width", st.width),
+            ("damp_hz", st.damp_hz),
+            ("reverb_s", st.reverb_s),
+        ] {
+            out.push_str(&format!("{k} = {v}\n"))
+        }
+    }
+    if let Some(p) = song.perform {
+        out.push_str(&format!(
+            "\n[perform]\nlookahead = {}\nhuman = {}\n",
+            p.lookahead, p.human
+        ))
+    }
     if song.space {
         out.push_str("\n[fx]\n");
         out.push_str(&format!("reverb_s = {:.2}\n", song.fx.reverb_s));
@@ -635,10 +711,41 @@ pub fn song_to_toml(song: &Song) -> String {
         out.push_str(&format!("echo_tone = {:.1}\n", song.fx.echo_tone));
     }
 
+    if let Some(st) = song.stage {
+        let def = crate::model::Stage::default();
+        out.push_str("\n[stage]\n");
+        if (st.reverb_s - def.reverb_s).abs() > 1e-4 {
+            out.push_str(&format!("reverb_s = {:.2}\n", st.reverb_s));
+        }
+        if (st.size - def.size).abs() > 1e-4 {
+            out.push_str(&format!("size = {:.2}\n", st.size));
+        }
+        if (st.predelay_ms - def.predelay_ms).abs() > 1e-4 {
+            out.push_str(&format!("predelay_ms = {:.1}\n", st.predelay_ms));
+        }
+        if (st.early - def.early).abs() > 1e-4 {
+            out.push_str(&format!("early = {:.2}\n", st.early));
+        }
+        if (st.wet - def.wet).abs() > 1e-4 {
+            out.push_str(&format!("wet = {:.2}\n", st.wet));
+        }
+        if (st.damp_hz - def.damp_hz).abs() > 1e-4 {
+            out.push_str(&format!("damp_hz = {:.1}\n", st.damp_hz));
+        }
+        if (st.width - def.width).abs() > 1e-4 {
+            out.push_str(&format!("width = {:.2}\n", st.width));
+        }
+    }
+
     for tr in &song.tracks {
         out.push_str("\n[[tracks]]\n");
         out.push_str(&format!("name = {}\n", quote(&tr.name)));
         out.push_str(&format!("inst = {}\n", quote(&tr.inst)));
+        for (k, v) in [("bus", &tr.bus), ("art", &tr.art)] {
+            if let Some(v) = v {
+                out.push_str(&format!("{k} = {}\n", quote(v)))
+            }
+        }
         if !tr.alt.is_empty() {
             let alts: Vec<String> = tr.alt.iter().map(|a| quote(a)).collect();
             out.push_str(&format!("alt = [{}]\n", alts.join(", ")));
@@ -648,6 +755,15 @@ pub fn song_to_toml(song: &Song) -> String {
         out.push_str(&format!("vel = {:.3}\n", tr.vel));
         if tr.pan.abs() > 1e-4 {
             out.push_str(&format!("pan = {:.3}\n", tr.pan));
+        }
+        if tr.depth > 1e-4 {
+            out.push_str(&format!("depth = {:.3}\n", tr.depth));
+        }
+        if let Some(seat) = &tr.seat {
+            out.push_str(&format!("seat = {}\n", quote(seat)));
+        }
+        if tr.mono {
+            out.push_str("mono = true\n");
         }
         if tr.voices != 4 {
             out.push_str(&format!("voices = {}\n", tr.voices));
@@ -669,6 +785,27 @@ pub fn song_to_toml(song: &Song) -> String {
         let sk = key_ident(sec_name);
         out.push_str(&format!("\n[sections.{sk}]\n"));
         out.push_str(&format!("bars = {}\n", sec.bars));
+        if let Some(k) = &sec.key {
+            out.push_str(&format!("key = {}\n", quote(k)));
+        }
+        if let Some(m) = sec.mode {
+            out.push_str(&format!("mode = {}\n", quote(mode_toml(m))));
+        }
+        if let Some(b) = sec.bar {
+            out.push_str(&format!("bar = {b}\n"));
+        }
+        if let Some(b) = sec.bpm {
+            out.push_str(&format!("bpm = {b}\n"))
+        }
+        if let Some(b) = sec.beat {
+            out.push_str(&format!("beat = {b}\n"))
+        }
+        if let Some(st) = sec.step_ticks {
+            out.push_str(&format!("step_ticks = {st}\n"));
+        }
+        if let Some(t) = &sec.tempo {
+            out.push_str(&format!("tempo = {}\n", quote(t)));
+        }
         out.push_str(&format!("chords = {}\n", quote(&sec.chords)));
         out.push_str(&format!("[sections.{sk}.play]\n"));
         for (tr_name, pat) in &sec.play {
@@ -766,5 +903,33 @@ mod tests {
         let toml_text = song_to_toml(&song);
         let parsed = engine::read_song(&toml_text).unwrap();
         assert_eq!(parsed.sections["A"].bars, 8);
+    }
+
+    #[test]
+    fn the_showcase_keeps_its_new_fields_through_toml() {
+        let lib = engine::library();
+        let s = lib
+            .songs
+            .iter()
+            .find(|s| s.name == "orch-01-the-long-road-home")
+            .expect("showcase present");
+        let text = song_to_toml(s);
+        let parsed = engine::read_song(&text).expect("round-trip parse");
+        assert_eq!(parsed.stage, s.stage);
+        assert_eq!(parsed.polyphony, s.polyphony);
+        assert_eq!(parsed.tracks.len(), s.tracks.len());
+        for (a, b) in parsed.tracks.iter().zip(&s.tracks) {
+            assert_eq!(a.depth, b.depth, "depth for {}", b.name);
+            assert_eq!(a.seat, b.seat, "seat for {}", b.name);
+            assert_eq!(a.mono, b.mono, "mono for {}", b.name);
+        }
+        for (name, orig) in &s.sections {
+            let p = &parsed.sections[name];
+            assert_eq!(p.key, orig.key, "key for {name}");
+            assert_eq!(p.mode, orig.mode, "mode for {name}");
+            assert_eq!(p.bar, orig.bar, "bar for {name}");
+            assert_eq!(p.step_ticks, orig.step_ticks, "step_ticks for {name}");
+            assert_eq!(p.tempo, orig.tempo, "tempo for {name}");
+        }
     }
 }

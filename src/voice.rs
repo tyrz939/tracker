@@ -3,10 +3,52 @@
 //! analog oscillator, each through its own filter and envelope. A voice is one note; the sequencer starts it with a delay in samples, so a note
 //! lands on its sample, not on the block it falls in.
 
-use crate::dsp::{Adsr, Modal, Pink, Pluck, Rng, Svf, Tables, pan_gains, read_table, sin_cycles};
+use crate::dsp::{
+    Adsr, Modal, OnePole, Pink, Pluck, Rng, Svf, Tables, pan_gains, read_table, sin_cycles,
+};
 use crate::dx::DxVoice;
+use crate::ens::EnsVoice;
 use crate::model::{FilterKind, Instrument, VoiceKind};
 use crate::va::{VaVoice, Wave};
+
+/// Piecewise-linear dynamic expression curve (at most 8 points) across a note and its holds.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Curve {
+    pub n: u8,
+    pub at: [u32; 8],
+    pub to: [f32; 8],
+}
+
+impl Curve {
+    /// Evaluates the expression multiplier at sample offset `t`.
+    #[inline]
+    pub fn eval(&self, t: u32) -> f32 {
+        let n = self.n as usize;
+        if n == 0 {
+            return 1.0;
+        }
+        if n == 1 || t <= self.at[0] {
+            return self.to[0];
+        }
+        let last = n - 1;
+        if t >= self.at[last] {
+            return self.to[last];
+        }
+        for i in 0..last {
+            if t < self.at[i + 1] {
+                let dt = (self.at[i + 1] - self.at[i]).max(1) as f32;
+                let u = (t - self.at[i]) as f32 / dt;
+                let (a, b) = (self.to[i], self.to[i + 1]);
+                return if a > 0.0 && b > 0.0 {
+                    a * (b / a).powf(u)
+                } else {
+                    a + (b - a) * u
+                };
+            }
+        }
+        self.to[last]
+    }
+}
 
 /// What a tracker's effect column does to one note: the sequencer works it out from the
 /// pattern's `Fx`, in samples and semitones.
@@ -25,18 +67,21 @@ pub struct VoiceFx {
     /// Samples a swell from nothing (`vol_up`) or a fade to nothing takes (0: neither).
     pub vol_len: u32,
     pub vol_up: bool,
+    /// Dynamic expression hairpins (`:eN` on note and hold rows).
+    pub curve: Curve,
 }
 
 /// An instrument ready to play: its tables built.
 #[derive(Clone, Debug)]
 pub struct Prepared {
+    pub zones: Option<std::sync::Arc<[crate::pack::Zone]>>,
     pub inst: Instrument,
     tables: Option<Tables>,
 }
 
 impl Prepared {
     pub fn new(inst: Instrument) -> Prepared {
-        let tables = (inst.voice == VoiceKind::Table).then(|| {
+        let tables = matches!(inst.voice, VoiceKind::Table | VoiceKind::Ens).then(|| {
             let amps: Vec<f32> = if inst.harmonics.is_empty() {
                 (1..=inst.partials.clamp(1, 32))
                     .map(|h| {
@@ -52,7 +97,11 @@ impl Prepared {
             };
             Tables::new(&amps)
         });
-        Prepared { inst, tables }
+        Prepared {
+            inst,
+            tables,
+            zones: None,
+        }
     }
 }
 
@@ -61,6 +110,7 @@ const UNISON: usize = 7;
 
 #[derive(Clone, Debug)]
 enum Osc {
+    Sample,
     Fm {
         pc: f32,
         pm: f32,
@@ -87,6 +137,8 @@ enum Osc {
         strike: f32,
         strike_coef: f32,
         strike_f: Svf,
+        drop_bend: f32,
+        drop_coef: f32,
     },
     Drum {
         phase: f32,
@@ -112,11 +164,13 @@ enum Osc {
         slave: f32,
         formants: Vec<Svf>,
     },
+    Ens(Box<EnsVoice>),
 }
 
 /// One sounding note.
 #[derive(Clone, Debug)]
 pub struct Voice {
+    pub(crate) sample: Option<crate::smp::Sample>,
     /// Which instrument (its index in the engine's list).
     pub inst: usize,
     /// Which track spawned this voice (for per-channel VU metering).
@@ -138,6 +192,7 @@ pub struct Voice {
     fenv: f32,
     fenv_coef: f32,
     hz: f32,
+    vel: f32,
     amp: f32,
     gl: f32,
     gr: f32,
@@ -152,6 +207,24 @@ pub struct Voice {
     fx: Option<VoiceFx>,
     bend: f32,
     fx_vib: f32,
+    /// Slur pitch multiplier and log-domain glide state.
+    pitch: f32,
+    slide_from: f32,
+    slide_to: f32,
+    slide_len: u32,
+    slide_t: u32,
+    /// Dynamic expression level and per-sample smoothed gain multiplier.
+    x: f32,
+    xg: f32,
+    xg_target: f32,
+    xg_step: f32,
+    curve: Curve,
+    curve_t0: u32,
+    /// Stereo-preserving body resonance bands (empty unless instrument defines `body`).
+    body: Vec<[Svf; 2]>,
+    /// Distance air absorption and dry attenuation (inactive at depth 0).
+    air: Option<[OnePole; 2]>,
+    dry: f32,
 }
 
 impl Voice {
@@ -171,6 +244,49 @@ impl Voice {
         seed: u32,
         song_s: f32,
     ) -> Voice {
+        Self::attack(
+            prep,
+            inst,
+            born,
+            hz,
+            vel,
+            pan,
+            delay,
+            gate,
+            sr,
+            seed,
+            song_s,
+            Default::default(),
+        )
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn attack(
+        prep: &Prepared,
+        inst: usize,
+        born: u64,
+        hz: f32,
+        vel: f32,
+        pan: f32,
+        mut delay: u32,
+        gate: Option<u32>,
+        sr: f32,
+        seed: u32,
+        song_s: f32,
+        attack: crate::smp::Attack,
+    ) -> Voice {
+        let sample = if prep.zones.is_some() {
+            crate::smp::Sample::new(
+                prep,
+                (69. + 12. * (hz / 440.).log2()).round() as i32,
+                pan,
+                gate,
+                &mut delay,
+                sr,
+                attack,
+            )
+        } else {
+            None
+        };
         let i = &prep.inst;
         let mut rng = Rng::new(seed);
         let lfo_at = |rate: f32, rng: &mut Rng| {
@@ -182,6 +298,7 @@ impl Voice {
             }
         };
         let osc = match i.voice {
+            VoiceKind::Sample => Osc::Sample,
             VoiceKind::Fm => {
                 let c = crate::dsp::fall_coef(i.index_ms.max(1.0), sr);
                 let c2 = crate::dsp::fall_coef(i.mod2[2].max(1.0), sr);
@@ -251,12 +368,24 @@ impl Voice {
                     &mut rng,
                 )))
             }
-            VoiceKind::Bell => Osc::Bell {
-                modes: Box::new(Modal::new(hz, &i.modes, i.beat, sr, 1.0)),
-                strike: i.strike * vel,
-                strike_coef: crate::dsp::fall_coef(25.0, sr),
-                strike_f: Svf::new((hz * 6.0).min(9000.0), 1.2, sr),
-            },
+            VoiceKind::Bell => {
+                let mut modes = Box::new(Modal::new(hz, &i.modes, i.beat, sr, 1.0));
+                let (drop_bend, drop_coef) = if i.drop != 0.0 {
+                    let b = 2f32.powf(i.drop / 12.0) - 1.0;
+                    modes.bend(1.0 + b);
+                    (b, crate::dsp::fall_coef(i.drop_ms, sr))
+                } else {
+                    (0.0, 0.0)
+                };
+                Osc::Bell {
+                    modes,
+                    strike: i.strike * vel,
+                    strike_coef: crate::dsp::fall_coef(25.0, sr),
+                    strike_f: Svf::new((hz * 6.0).min(9000.0), 1.2, sr),
+                    drop_bend,
+                    drop_coef,
+                }
+            }
             VoiceKind::Drum => Osc::Drum {
                 phase: 0.0,
                 bend: 2f32.powf(i.drop / 12.0) - 1.0,
@@ -284,6 +413,15 @@ impl Voice {
                     .map(|f| Svf::new(f[0], f[1], sr))
                     .collect(),
             },
+            VoiceKind::Ens => Osc::Ens(Box::new(EnsVoice::new(i, hz, pan, sr, &mut rng))),
+        };
+        let body: Vec<[Svf; 2]> = if i.body.is_empty() {
+            Vec::new()
+        } else {
+            i.body
+                .iter()
+                .map(|b| [Svf::new(b[0], b[1], sr), Svf::new(b[0], b[1], sr)])
+                .collect()
         };
         let (gl, gr) = pan_gains(pan);
         let (filter, cutoff) = match &i.filter {
@@ -299,6 +437,7 @@ impl Voice {
             .filter
             .map_or(0.0, |f| crate::dsp::fall_coef(f.env_ms, sr));
         Voice {
+            sample,
             inst,
             track: 0,
             midi: 0,
@@ -313,6 +452,7 @@ impl Voice {
             fenv: 1.0,
             fenv_coef,
             hz,
+            vel,
             amp: vel.clamp(0.0, 1.5).powf(1.4) * i.gain,
             gl,
             gr,
@@ -335,16 +475,160 @@ impl Voice {
             fx: None,
             bend: 1.0,
             fx_vib: 0.0,
+            pitch: 1.0,
+            slide_from: 1.0,
+            slide_to: 1.0,
+            slide_len: 0,
+            slide_t: 0,
+            x: 1.0,
+            xg: 1.0,
+            xg_target: 1.0,
+            xg_step: 0.0,
+            curve: Curve::default(),
+            curve_t0: 0,
+            body,
+            air: None,
+            dry: 1.0,
         }
     }
 
     /// The same note with a tracker's effect on it.
     pub fn with_fx(mut self, fx: VoiceFx) -> Voice {
+        if fx.curve.n > 0 {
+            self.curve = fx.curve;
+            self.curve_t0 = 0;
+            self.x = fx.curve.to[0];
+            self.xg = self.x.max(0.0).powf(1.4);
+            self.xg_target = self.xg;
+            self.xg_step = 0.0;
+        }
         self.fx = Some(fx);
         self
     }
 
+    /// Applies stage depth: attenuates the dry/echo/chorus buses and adds air absorption while
+    /// keeping the reverberant send level full.
+    pub fn with_depth(mut self, depth: f32, sr: f32) -> Voice {
+        let d = depth.clamp(0.0, 1.0);
+        if d > 0.0 {
+            self.dry = 1.0 / (1.0 + 1.8 * d);
+            let cut = 20_000.0 * 0.25f32.powf(d);
+            self.air = Some([OnePole::new(cut, sr), OnePole::new(cut, sr)]);
+        }
+        self
+    }
+
+    /// Slurs a live voice to a new pitch without restarting its attack envelope.
+    #[allow(clippy::too_many_arguments)]
+    pub fn slur(
+        &mut self,
+        hz: f32,
+        glide: u32,
+        gate: u32,
+        curve: Curve,
+        carry_expr: bool,
+        vib: [f32; 2],
+        sr: f32,
+    ) -> bool {
+        if self.stolen || self.env.done() {
+            return false;
+        }
+        match &self.osc {
+            Osc::Pluck(_) | Osc::Bell { .. } | Osc::Noise { .. } => return false,
+            Osc::Dx(_) if self.released() => return false,
+            _ => {}
+        }
+        self.slide_from = self.pitch;
+        self.slide_to = hz / self.hz.max(1.0);
+        self.slide_len = glide;
+        self.slide_t = 0;
+        if glide == 0 {
+            self.pitch = self.slide_to;
+        }
+        self.gate = Some(gate);
+        self.env.regate();
+        if curve.n > 0 {
+            let mut c = curve;
+            if carry_expr {
+                c.to[0] = self.x;
+            } else {
+                // Smoothly ramp from current expression to the slurred note's dynamic mark over
+                // at least 20 ms (or the slur glide time) so neither amp nor tilt clicks.
+                let ramp = glide.max((0.020 * sr) as u32);
+                let target = c.to[0];
+                if (target - self.x).abs() > 1e-4 {
+                    if c.n == 1 {
+                        c.n = 2;
+                        c.at[0] = 0;
+                        c.to[0] = self.x;
+                        c.at[1] = ramp;
+                        c.to[1] = target;
+                    } else if (c.n as usize) < 8 {
+                        let reach = ramp.min(c.at[1].max(1));
+                        let old_n = c.n as usize;
+                        for k in (1..old_n).rev() {
+                            c.at[k + 1] = c.at[k];
+                            c.to[k + 1] = c.to[k];
+                        }
+                        c.at[0] = 0;
+                        c.to[0] = self.x;
+                        c.at[1] = reach;
+                        c.to[1] = target;
+                        c.n += 1;
+                    } else {
+                        c.to[0] = self.x;
+                    }
+                }
+            }
+            self.curve = c;
+            self.curve_t0 = self.t;
+        }
+        if vib[1] > 0.0 {
+            let fx = self.fx.get_or_insert_with(VoiceFx::default);
+            fx.vib_rate = vib[0];
+            fx.vib_depth = vib[1];
+        } else if let Some(fx) = &mut self.fx {
+            fx.vib_rate = 0.0;
+            fx.vib_depth = 0.0;
+        }
+        true
+    }
+
+    /// Chokes a voice on a monophonic track with a short smooth fade.
+    pub fn choke(&mut self, ms: f32, sr: f32) {
+        if let Some(s) = &mut self.sample {
+            s.fade(self.t, ms, false);
+            return;
+        }
+        self.gate = None;
+        self.env.release_in(ms, sr);
+    }
+
+    /// Whether the note has been let go and is in its release tail.
+    pub fn released(&self) -> bool {
+        if let Some(s) = &self.sample {
+            return s.released(self.t);
+        }
+        self.gate.is_none() && self.env.stage == crate::dsp::Stage::Release
+    }
+
+    /// How many samples this voice has been sounding.
+    pub fn age(&self) -> u32 {
+        self.t
+    }
+
     /// Tags the voice with its track index for per-channel metering.
+    pub(crate) fn transition(&mut self, delay: u32, leg: bool) {
+        if let Some(s) = &mut self.sample
+            && (leg || s.ring)
+        {
+            s.fade(
+                self.t + delay.saturating_sub(self.delay),
+                if leg { 65. } else { 80. },
+                leg,
+            );
+        }
+    }
     pub fn with_track(mut self, track: u16) -> Voice {
         self.track = track;
         self
@@ -362,6 +646,10 @@ impl Voice {
 
     /// Lets the note go now.
     pub fn release(&mut self) {
+        if let Some(s) = &mut self.sample {
+            s.fade(self.t, 120., false);
+            return;
+        }
         if self.delay > 0 {
             // Never started: it simply does not.
             self.env = Adsr::new(0.0, 0.0, 0.0, 0.0, 48_000.0);
@@ -381,17 +669,35 @@ impl Voice {
 
     /// Fades out in a few milliseconds (a voice taken for a newer note).
     pub fn steal(&mut self, sr: f32) {
+        if let Some(s) = &mut self.sample {
+            self.stolen = true;
+            s.fade(self.t, 8., false);
+            if self.delay > 0 {
+                s.done = true
+            }
+            return;
+        }
         self.stolen = true;
         self.gate = None;
         self.env.release_in(8.0, sr);
     }
 
     pub fn done(&self) -> bool {
+        if let Some(s) = &self.sample {
+            return s.done;
+        }
         self.delay == 0 && self.env.done()
     }
 
     pub fn level(&self) -> f32 {
-        self.env.level * self.amp
+        if let Some(s) = &self.sample {
+            return s.level * self.vel;
+        }
+        if self.curve.n > 0 {
+            self.env.level * self.amp * self.xg
+        } else {
+            self.env.level * self.amp
+        }
     }
 
     /// Adds the voice into the dry bus and the reverb, echo and chorus sends.
@@ -401,6 +707,30 @@ impl Voice {
         let [ol, or, sl, sr_, el, er, cl, cr] = outs;
         let n = ol.len();
         let mut peak = 0.0f32;
+        if let Some(s) = &mut self.sample {
+            for k in 0..n {
+                if self.delay > 0 {
+                    self.delay -= 1;
+                    continue;
+                }
+                let [mut l, mut r] = s.tick(self.t, self.curve);
+                if let Some([a, b]) = &mut self.air {
+                    l = a.lp(l) * self.dry;
+                    r = b.lp(r) * self.dry;
+                }
+                self.t += 1;
+                let g = self.vel * i.gain;
+                ol[k] += l * g;
+                or[k] += r * g;
+                sl[k] += l * g * i.send;
+                sr_[k] += r * g * i.send;
+                peak = peak.max(l.abs().max(r.abs()) * g);
+                if s.done {
+                    break;
+                }
+            }
+            return peak;
+        }
         let pwm_rate = i.pwm[0] / sr;
         let trem_rate = i.trem[0] / sr;
         let vib_rate = i.vibrato[0] / sr;
@@ -409,7 +739,13 @@ impl Voice {
         let ramp = (0.3 * sr) as u32;
         let inv_sr = 1.0 / sr;
         let lfo = i.filter.map_or([0.0, 0.0], |f| f.lfo);
-        let table_ix = prep.tables.as_ref().map(|t| t.for_hz(self.hz, sr));
+        let table_hz = if self.pitch != 1.0 || self.slide_to != 1.0 {
+            self.hz * self.slide_to.max(self.pitch)
+        } else {
+            self.hz
+        };
+        let table_ix = prep.tables.as_ref().map(|t| t.for_hz(table_hz, sr));
+        let is_ens = matches!(self.osc, Osc::Ens(_));
         for k in 0..n {
             if self.delay > 0 {
                 self.delay -= 1;
@@ -426,9 +762,37 @@ impl Voice {
             if self.env.done() {
                 break;
             }
-            // Vibrato, easing in after its delay.
+            // Dynamic expression curve update (no-op when no curve).
+            if self.curve.n > 0 {
+                if self.t.is_multiple_of(16) {
+                    let rel = self.t.saturating_sub(self.curve_t0);
+                    self.x = self.curve.eval(rel);
+                    self.xg_target = self.x.max(0.0).powf(1.4);
+                    self.xg_step = (self.xg_target - self.xg) / 16.0;
+                }
+                self.xg = (self.xg + self.xg_step).max(0.0);
+            }
+            let dyn_oct = if self.curve.n > 0 && i.dynamics != 0.0 {
+                i.dynamics * self.x.max(0.05).log2()
+            } else {
+                0.0
+            };
+            // Vibrato, easing in after its delay (skipped for Ens, whose players carry their own).
             let mut hz = self.hz;
-            if vib_depth > 0.0 && self.t > vib_delay {
+            if self.slide_t < self.slide_len {
+                if self.slide_t.is_multiple_of(8) {
+                    let u = (self.slide_t as f32 / self.slide_len as f32).min(1.0);
+                    self.pitch = self.slide_from * (self.slide_to / self.slide_from).powf(u);
+                }
+                self.slide_t += 1;
+                if self.slide_t >= self.slide_len {
+                    self.pitch = self.slide_to;
+                }
+            }
+            if self.pitch != 1.0 {
+                hz *= self.pitch;
+            }
+            if !is_ens && vib_depth > 0.0 && self.t > vib_delay {
                 let depth = vib_depth * ((self.t - vib_delay) as f32 / ramp as f32).min(1.0);
                 self.vib_phase += vib_rate;
                 hz *= 2f32.powf(depth * sin_cycles(self.vib_phase) / 12.0);
@@ -455,6 +819,7 @@ impl Voice {
             }
             let dt = hz * inv_sr;
             let (mut l, mut r) = match &mut self.osc {
+                Osc::Sample => (0., 0.),
                 Osc::Fm {
                     pc,
                     pm,
@@ -476,7 +841,12 @@ impl Voice {
                     } else {
                         0.0
                     };
-                    let s = sin_cycles(*pc + (m1 * *i1 + m2) / std::f32::consts::TAU);
+                    let idx_scale = if dyn_oct != 0.0 {
+                        2f32.powf(0.5 * dyn_oct)
+                    } else {
+                        1.0
+                    };
+                    let s = sin_cycles(*pc + (m1 * (*i1 * idx_scale) + m2) / std::f32::consts::TAU);
                     *i1 = *i1_floor + (*i1 - *i1_floor) * *i1_coef;
                     *i2 *= *i2_coef;
                     wrap(pc);
@@ -555,7 +925,19 @@ impl Voice {
                     strike,
                     strike_coef,
                     strike_f,
+                    drop_bend,
+                    drop_coef,
                 } => {
+                    if drop_bend.abs() > 1e-4 {
+                        if self.t.is_multiple_of(16) {
+                            modes.bend(1.0 + *drop_bend);
+                        }
+                        *drop_bend *= *drop_coef;
+                        if drop_bend.abs() <= 1e-4 {
+                            *drop_bend = 0.0;
+                            modes.bend(1.0);
+                        }
+                    }
                     let mut s = modes.tick();
                     if *strike > 1e-4 {
                         s += strike_f.tick(self.rng.bi()).1 * *strike;
@@ -633,11 +1015,36 @@ impl Voice {
                     }
                     (l, r)
                 }
+                Osc::Ens(ens) => {
+                    let t = table_ix.unwrap_or(&[]);
+                    let level = e * self.x * self.vel / 0.8;
+                    ens.tick(t, hz, dt, level)
+                }
             };
+            if !self.body.is_empty() {
+                let mix = i.body_mix;
+                let mono = !self.osc.stereo();
+                let (mut bl, mut br) = (0.0f32, 0.0f32);
+                for (pair, row) in self.body.iter_mut().zip(&i.body) {
+                    let scale = row[2] / row[1].max(0.1);
+                    let fl = pair[0].tick(l).1 * scale;
+                    bl += fl;
+                    if mono {
+                        br += fl;
+                    } else {
+                        br += pair[1].tick(r).1 * scale;
+                    }
+                }
+                l = l * (1.0 - mix) + bl * mix;
+                r = r * (1.0 - mix) + br * mix;
+            }
             if let Some((f, kind)) = &mut self.filter {
                 if self.t.is_multiple_of(16) {
                     let fi = i.filter.unwrap_or_default();
                     let mut c = self.cutoff * 2f32.powf(fi.env * self.fenv);
+                    if dyn_oct != 0.0 {
+                        c *= 2f32.powf(dyn_oct);
+                    }
                     if lfo[1] > 0.0 {
                         self.lfo_phase += lfo[0] * 16.0 * inv_sr;
                         c *= 2f32.powf(lfo[1] * sin_cycles(self.lfo_phase));
@@ -658,6 +1065,9 @@ impl Voice {
                 }
             }
             let mut g = e * self.amp;
+            if self.curve.n > 0 {
+                g *= self.xg;
+            }
             if i.trem[1] > 0.0 {
                 self.trem_phase += trem_rate;
                 wrap(&mut self.trem_phase);
@@ -669,24 +1079,46 @@ impl Voice {
                 let x = (self.t as f32 / fx.vol_len as f32).min(1.0);
                 g *= if fx.vol_up { x } else { 1.0 - x };
             }
-            // A table voice panned each of its unison voices already.
-            let (vl, vr) = if self.osc.stereo() {
+            // A table or ensemble voice panned each of its voices already.
+            let (mut vl, mut vr) = if self.osc.stereo() {
                 (l * g, r * g)
             } else {
                 (l * g * self.gl, r * g * self.gr)
             };
-            peak = peak.max(vl.abs()).max(vr.abs());
-            ol[k] += vl;
-            or[k] += vr;
-            sl[k] += vl * self.send;
-            sr_[k] += vr * self.send;
-            if i.echo > 0.0 {
-                el[k] += vl * i.echo;
-                er[k] += vr * i.echo;
+            if let Some(air) = &mut self.air {
+                vl = air[0].lp(vl);
+                vr = air[1].lp(vr);
             }
-            if i.chorus > 0.0 {
-                cl[k] += vl * i.chorus;
-                cr[k] += vr * i.chorus;
+            if self.dry < 1.0 {
+                let dl = vl * self.dry;
+                let dr = vr * self.dry;
+                peak = peak.max(dl.abs()).max(dr.abs());
+                ol[k] += dl;
+                or[k] += dr;
+                sl[k] += vl * self.send;
+                sr_[k] += vr * self.send;
+                if i.echo > 0.0 {
+                    el[k] += dl * i.echo;
+                    er[k] += dr * i.echo;
+                }
+                if i.chorus > 0.0 {
+                    cl[k] += dl * i.chorus;
+                    cr[k] += dr * i.chorus;
+                }
+            } else {
+                peak = peak.max(vl.abs()).max(vr.abs());
+                ol[k] += vl;
+                or[k] += vr;
+                sl[k] += vl * self.send;
+                sr_[k] += vr * self.send;
+                if i.echo > 0.0 {
+                    el[k] += vl * i.echo;
+                    er[k] += vr * i.echo;
+                }
+                if i.chorus > 0.0 {
+                    cl[k] += vl * i.chorus;
+                    cr[k] += vr * i.chorus;
+                }
             }
             self.t += 1;
         }
@@ -697,7 +1129,10 @@ impl Voice {
 impl Osc {
     /// The oscillator placed its own voices across the stereo field (the track's pan and all).
     fn stereo(&self) -> bool {
-        matches!(self, Osc::Table { .. } | Osc::Dx(_) | Osc::Va { .. })
+        matches!(
+            self,
+            Osc::Table { .. } | Osc::Dx(_) | Osc::Va { .. } | Osc::Ens(_)
+        )
     }
 }
 
@@ -705,5 +1140,173 @@ impl Osc {
 fn wrap(p: &mut f32) {
     if *p >= 1.0 {
         *p -= p.floor();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{Env, Instrument, VoiceKind};
+    use crate::render::{RATE, fft};
+
+    #[test]
+    fn a_body_keeps_the_stereo_field() {
+        let sr = RATE as f32;
+        let inst = Instrument {
+            name: "body_test".into(),
+            voice: VoiceKind::Table,
+            partials: 20,
+            unison: 2,
+            detune: 5.0,
+            spread: 0.0,
+            body: vec![[460.0, 5.0, 1.0], [1200.0, 3.0, 0.7], [2600.0, 3.0, 0.8]],
+            body_mix: 0.8,
+            env: Env {
+                a: 5.0,
+                d: 200.0,
+                s: 1.0,
+                r: 200.0,
+            },
+            ..Instrument::default()
+        };
+        let prep = Prepared::new(inst);
+        let mut v = Voice::new(&prep, 0, 0, 261.63, 1.0, -1.0, 0, None, sr, 5, 0.0);
+        let n = 8192usize;
+        let mut bufs = vec![vec![0.0f32; n]; 8];
+        {
+            let [a, b, c, d, e, f, g, h] = &mut bufs[..] else {
+                unreachable!()
+            };
+            v.render(&prep, sr, [a, b, c, d, e, f, g, h]);
+        }
+        let el: f64 = bufs[0].iter().map(|&x| f64::from(x).powi(2)).sum();
+        let er: f64 = bufs[1].iter().map(|&x| f64::from(x).powi(2)).sum();
+        let sep_db = 10.0 * (el / er.max(1e-30)).log10();
+        assert!(
+            sep_db > 10.0,
+            "expected >10 dB left separation, got {sep_db:.2} dB"
+        );
+    }
+
+    #[test]
+    fn depth_dulls_and_recedes() {
+        let sr = RATE as f32;
+        let inst = Instrument {
+            name: "depth_test".into(),
+            voice: VoiceKind::Table,
+            partials: 32,
+            rolloff: 0.8,
+            send: 0.5,
+            env: Env {
+                a: 5.0,
+                d: 200.0,
+                s: 1.0,
+                r: 200.0,
+            },
+            ..Instrument::default()
+        };
+        let prep = Prepared::new(inst);
+        let run = |depth: f32| {
+            let mut v = Voice::new(&prep, 0, 0, 440.0, 1.0, 0.0, 0, None, sr, 7, 0.0);
+            if depth > 0.0 {
+                v = v.with_depth(depth, sr);
+            }
+            let n = 16_384usize;
+            let mut bufs = vec![vec![0.0f32; n]; 8];
+            {
+                let [a, b, c, d, e, f, g, h] = &mut bufs[..] else {
+                    unreachable!()
+                };
+                v.render(&prep, sr, [a, b, c, d, e, f, g, h]);
+            }
+            (bufs[0].clone(), bufs[2].clone())
+        };
+        let (dry0, send0) = run(0.0);
+        let (dry1, send1) = run(1.0);
+        let rms = |x: &[f32]| -> f64 {
+            (x.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / x.len() as f64).sqrt()
+        };
+        let dry_drop_db = 20.0 * (rms(&dry0) / rms(&dry1).max(1e-12)).log10();
+        assert!(
+            (7.0..=11.0).contains(&dry_drop_db),
+            "expected dry drop 7..11 dB, got {dry_drop_db:.2} dB"
+        );
+        // Send should drop much less than dry (only air rolloff, not dry attenuation).
+        let send_drop_db = 20.0 * (rms(&send0) / rms(&send1).max(1e-12)).log10();
+        assert!(
+            send_drop_db < dry_drop_db - 4.0,
+            "send fell too much: dry={dry_drop_db:.2} dB, send={send_drop_db:.2} dB"
+        );
+
+        // Energy over 8 kHz drops even further than overall dry RMS.
+        let hi_ratio = |x: &[f32]| -> f64 {
+            let n = 8192usize;
+            let mut re: Vec<f64> = x[x.len() - n..].iter().map(|&v| f64::from(v)).collect();
+            let mut im = vec![0.0f64; n];
+            fft(&mut re, &mut im);
+            let cut = 8000 * n / RATE as usize;
+            let hi: f64 = (cut..n / 2).map(|k| re[k] * re[k] + im[k] * im[k]).sum();
+            let all: f64 = (1..n / 2).map(|k| re[k] * re[k] + im[k] * im[k]).sum();
+            hi / all.max(1e-30)
+        };
+        assert!(
+            hi_ratio(&dry1) < hi_ratio(&dry0) * 0.5,
+            "expected >8 kHz fraction to drop at depth 1: d0={}, d1={}",
+            hi_ratio(&dry0),
+            hi_ratio(&dry1)
+        );
+    }
+
+    #[test]
+    fn a_timpani_falls_into_its_pitch() {
+        let sr = RATE as f32;
+        let inst = Instrument {
+            name: "timp_test".into(),
+            voice: VoiceKind::Bell,
+            modes: vec![[1.0, 1.0, 2.4]],
+            drop: 1.2,
+            drop_ms: 90.0,
+            strike: 0.0,
+            env: Env {
+                a: 1.5,
+                d: 2400.0,
+                s: 0.0,
+                r: 500.0,
+            },
+            ..Instrument::default()
+        };
+        let prep = Prepared::new(inst);
+        let mut v = Voice::new(&prep, 0, 0, 110.0, 1.0, 0.0, 0, Some(RATE), sr, 3, 0.0);
+        let n = (0.4 * sr) as usize;
+        let mut bufs = vec![vec![0.0f32; n]; 8];
+        {
+            let [a, b, c, d, e, f, g, h] = &mut bufs[..] else {
+                unreachable!()
+            };
+            v.render(&prep, sr, [a, b, c, d, e, f, g, h]);
+        }
+        let zc_hz = |slice: &[f32]| -> f32 {
+            let xs: Vec<f32> = slice
+                .windows(2)
+                .enumerate()
+                .filter_map(|(i, w)| {
+                    if w[0] <= 0.0 && w[1] > 0.0 {
+                        let frac = -w[0] / (w[1] - w[0]).max(1e-12);
+                        Some(i as f32 + frac)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            assert!(xs.len() >= 2, "not enough cycles in window");
+            (xs.len() - 1) as f32 * sr / (xs[xs.len() - 1] - xs[0])
+        };
+        let n30 = (0.03 * sr) as usize;
+        let early_hz = zc_hz(&bufs[0][..n30]);
+        let late_hz = zc_hz(&bufs[0][(0.18 * sr) as usize..(0.35 * sr) as usize]);
+        assert!(
+            early_hz > late_hz + 1.5,
+            "expected timpani attack sharper than settled pitch: early={early_hz:.1} Hz, late={late_hz:.1} Hz"
+        );
     }
 }

@@ -22,6 +22,9 @@
 //! 5:v46    vibrato: 2 + 4 Hz, 6 twentieths of a semitone deep
 //! 5:s4     swells from nothing over 4 steps (`f4`: fades to nothing over 4)
 //! x:r3     struck 3 times a step for as long as it is held
+//! 5:e3     dynamic mark (0 niente .. 8 fff; 5 mf is neutral); on `-` holds, ramps as a hairpin
+//! 6:l      slur into this pitch with no new attack (`l4`: over 4 tenths of a step; `l0` instant)
+//! 5:g3     per-note gate in tenths of a step (1 to 10)
 //! ```
 //!
 //! Melody digits are degrees of the key; bass and arp digits are degrees above the chord's root
@@ -50,6 +53,9 @@ pub enum Step {
     },
 }
 
+/// Dynamic mark multipliers: 0 niente, 1 ppp, 2 pp, 3 p, 4 mp, 5 mf (neutral), 6 f, 7 ff, 8 fff.
+pub const DYNAMICS: [f32; 9] = [0.0, 0.25, 0.38, 0.55, 0.75, 1.0, 1.3, 1.65, 2.0];
+
 /// A chord as the progression names it, for half a bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Chord {
@@ -58,9 +64,17 @@ pub struct Chord {
     pub acc: i32,
     /// A forced third in semitones (3 minor, 4 major).
     pub third: Option<i32>,
+    /// A forced fifth in semitones (6 diminished, 8 augmented).
+    pub fifth: Option<i32>,
     pub seventh: bool,
+    /// A forced seventh in semitones (9 dim7, 10 minor 7, 11 major 7).
+    pub sev: Option<i32>,
+    /// Adds the ninth (`tone(mode, 8)`).
+    pub ninth: bool,
     /// 0, 2 or 4: a suspended second or fourth in place of the third.
     pub sus: i32,
+    /// Bass chord degree: 0 root, 2 third (`^3`), 4 fifth (`^5`), 6 seventh (`^7`).
+    pub bass: i32,
 }
 
 /// Semitones above the tonic of a degree (0-based, any octave) in `mode`.
@@ -70,6 +84,11 @@ pub fn degree(mode: Mode, deg: i32) -> i32 {
 }
 
 impl Chord {
+    /// Whether any chord tone was altered outside the diatonic mode.
+    pub fn altered(self) -> bool {
+        self.acc != 0 || self.third.is_some() || self.fifth.is_some() || self.sev.is_some()
+    }
+
     /// Semitones above the tonic of the chord's root.
     pub fn root(self, mode: Mode) -> i32 {
         degree(mode, self.deg) + self.acc
@@ -105,8 +124,16 @@ impl Chord {
                 _ if borrowed => 4,
                 _ => diatonic(2),
             },
-            4 if borrowed => 7,
-            6 if borrowed => 10,
+            4 => match self.fifth {
+                Some(f) => f,
+                None if borrowed => 7,
+                None => diatonic(4),
+            },
+            6 => match self.sev {
+                Some(s) => s,
+                None if borrowed => 10,
+                None => diatonic(6),
+            },
             1 if borrowed => 2,
             3 if borrowed => 5,
             5 if borrowed => 9,
@@ -115,11 +142,14 @@ impl Chord {
         root + semis + oct
     }
 
-    /// The chord's pitch classes above the tonic, root first: three, or four with its seventh.
+    /// The chord's pitch classes above the tonic, root first: three, plus seventh and/or ninth.
     pub fn tones(self, mode: Mode) -> Vec<i32> {
         let mut v = vec![self.tone(mode, 0), self.tone(mode, 2), self.tone(mode, 4)];
         if self.seventh {
             v.push(self.tone(mode, 6));
+        }
+        if self.ninth {
+            v.push(self.tone(mode, 8));
         }
         v
     }
@@ -128,6 +158,9 @@ impl Chord {
 /// What a step's note does while it sounds: a tracker's effect column.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Fx {
+    pub art: Option<&'static str>,
+    pub shift: f32,
+    pub ms: f32,
     /// The two offsets of an arpeggio, whether they are degrees (not semitones), and how many
     /// ticks each of its three notes lasts (0: none).
     pub arp: [i32; 2],
@@ -143,6 +176,12 @@ pub struct Fx {
     pub vol: f32,
     /// Strikes a step (0 and 1: the one).
     pub retrig: u32,
+    /// Dynamic mark index 0..=8 (`:eN`).
+    pub expr: Option<u8>,
+    /// Slur glide time in steps (`:l`, `:lN` tenths of a step).
+    pub slur: Option<f32>,
+    /// Per-note gate fraction 0.1..=1.0 (`:gN` tenths of a step).
+    pub gate: Option<f32>,
 }
 
 impl Fx {
@@ -210,11 +249,37 @@ pub fn expand(s: &str) -> Result<Vec<&str>, String> {
     Ok(out)
 }
 
+pub fn art(s: &str) -> Option<&'static str> {
+    [
+        "sus", "leg", "spic", "stac", "pizz", "trem", "mute", "marc", "sfz", "roll",
+    ]
+    .into_iter()
+    .find(|&a| a == s)
+}
+pub fn cell(tok: &str, kind: TrackKind) -> Result<Vec<Step>, String> {
+    let body = tok.split(':').next().unwrap();
+    if !body.contains(['+', '_']) {
+        return Ok(vec![token(body, kind)?]);
+    }
+    let notes = body.trim_end_matches(['!', '?', '~']);
+    let suffix = &body[notes.len()..];
+    let v = notes
+        .split(['+', '_'])
+        .map(|n| token(&format!("{n}{suffix}"), kind))
+        .collect::<Result<Vec<_>, _>>()?;
+    if v.len() > 16
+        || (body.contains('+') && body.contains('_'))
+        || v.iter().any(|n| !matches!(n, Step::Note { .. }))
+    {
+        return Err(format!("{tok}: expected a divisi or run of degrees"));
+    }
+    Ok(v)
+}
 /// Parses a pattern for a track of `kind` into its steps.
 pub fn parse(s: &str, kind: TrackKind) -> Result<Vec<Step>, String> {
     expand(s)?
         .into_iter()
-        .map(|tok| token(tok.split(':').next().unwrap_or(tok), kind))
+        .map(|tok| cell(tok, kind).map(|c| c[0]))
         .collect()
 }
 
@@ -253,6 +318,11 @@ fn fx(tok: &str) -> Result<Fx, String> {
                 out.arp_degrees = matches!(kind, 'k' | 'K');
                 out.arp_ticks = if kind.is_ascii_uppercase() { 2 } else { 1 };
             }
+            '@' => out.art = Some(art(rest).ok_or_else(|| format!("{tok}: unknown articulation"))?),
+            '<' | '>' if !rest.is_empty() && (0.0..=9.0).contains(&num(0.)?) => {
+                out.shift = num(0.)? * if kind == '<' { -0.1 } else { 0.1 }
+            }
+            't' if !rest.is_empty() && num(0.)?.abs() <= 100. => out.ms = num(0.)?,
             'p' => out.porta = num(5.0)? / 10.0,
             'u' => out.scoop = -num(2.0)?,
             'd' => out.scoop = num(2.0)?,
@@ -263,7 +333,41 @@ fn fx(tok: &str) -> Result<Fx, String> {
             's' => out.vol = num(2.0)?,
             'f' => out.vol = -num(2.0)?,
             'r' => out.retrig = num(2.0)? as u32,
-            _ => return Err(format!("{tok:?}: no effect {kind:?} (a k p u d v s f r)")),
+            'e' => {
+                let mut d = rest.chars();
+                let c = d
+                    .next()
+                    .ok_or_else(|| format!("{tok:?}: dynamic mark needs a digit 0 to 8"))?;
+                if d.next().is_some() || !('0'..='8').contains(&c) {
+                    return Err(format!("{tok:?}: dynamic mark is 0 to 8"));
+                }
+                out.expr = Some(c as u8 - b'0');
+            }
+            'l' => {
+                let v = num(1.0)? / 10.0;
+                if !(0.0..=4.0).contains(&v) {
+                    return Err(format!("{tok:?}: slur is 0 to 40 tenths of a step"));
+                }
+                out.slur = Some(v);
+            }
+            'g' => {
+                if rest.is_empty() {
+                    return Err(format!("{tok:?}: gate needs 1 to 10"));
+                }
+                let v = rest
+                    .parse::<f32>()
+                    .map_err(|_| format!("{tok:?}: {rest:?} is not a number"))?
+                    / 10.0;
+                if !(0.1..=1.0).contains(&v) {
+                    return Err(format!("{tok:?}: gate is 1 to 10 tenths of a step"));
+                }
+                out.gate = Some(v);
+            }
+            _ => {
+                return Err(format!(
+                    "{tok:?}: no effect {kind:?} (a k p u d v s f r e l g)"
+                ));
+            }
         }
     }
     if out.porta < 0.0 || out.porta > 16.0 || out.vol.abs() > 64.0 || out.retrig > 8 {
@@ -395,35 +499,158 @@ fn chord(tok: &str) -> Result<Chord, String> {
     }
     let mut rest = ch.as_str();
     let mut third = None;
+    let mut fifth = None;
+    let mut is_dim = false;
     if let Some(r) = rest.strip_prefix('m') {
         third = Some(3);
         rest = r;
     } else if let Some(r) = rest.strip_prefix('M') {
         third = Some(4);
         rest = r;
-    }
-    let mut seventh = false;
-    if let Some(r) = rest.strip_prefix('7') {
-        seventh = true;
+    } else if let Some(r) = rest.strip_prefix('o') {
+        third = Some(3);
+        fifth = Some(6);
+        is_dim = true;
+        rest = r;
+    } else if let Some(r) = rest.strip_prefix('+') {
+        third = Some(4);
+        fifth = Some(8);
         rest = r;
     }
-    let sus = match rest {
-        "" => 0,
-        "s2" => 2,
-        "s4" => 4,
-        _ => {
-            return Err(format!(
-                "chord {tok:?}: what is {rest:?}? (m, M, 7, s2, s4)"
-            ));
+    let mut seventh = false;
+    let mut sev = None;
+    if let Some(r) = rest.strip_prefix("7b") {
+        seventh = true;
+        sev = Some(10);
+        rest = r;
+    } else if let Some(r) = rest.strip_prefix("7#") {
+        seventh = true;
+        sev = Some(11);
+        rest = r;
+    } else if let Some(r) = rest.strip_prefix('7') {
+        seventh = true;
+        if is_dim {
+            sev = Some(9);
         }
+        rest = r;
+    }
+    let mut ninth = false;
+    if let Some(r) = rest.strip_prefix('9') {
+        ninth = true;
+        rest = r;
+    }
+    let sus = if let Some(r) = rest.strip_prefix("s2") {
+        rest = r;
+        2
+    } else if let Some(r) = rest.strip_prefix("s4") {
+        rest = r;
+        4
+    } else {
+        0
     };
+    let bass = if let Some(r) = rest.strip_prefix("^3") {
+        rest = r;
+        2
+    } else if let Some(r) = rest.strip_prefix("^5") {
+        rest = r;
+        4
+    } else if let Some(r) = rest.strip_prefix("^7") {
+        rest = r;
+        6
+    } else {
+        0
+    };
+    if !rest.is_empty() {
+        return Err(format!(
+            "chord {tok:?}: what is {rest:?}? (m, M, o, +, 7, 7b, 7#, 9, s2, s4, ^3, ^5, ^7)"
+        ));
+    }
     Ok(Chord {
         deg: d as i32 - 1,
         acc,
         third,
+        fifth,
         seventh,
+        sev,
+        ninth,
         sus,
+        bass,
     })
+}
+
+/// Parses a section's rubato/tempo lane into one tempo multiplier per step.
+/// One token a bar, or `a/b` for its halves (`92` ramp anchor, `-` carry through, `60!` jump).
+pub fn tempo(s: &str, bars: u32, bar: u32) -> Result<Vec<f32>, String> {
+    let toks = expand(s)?;
+    if toks.len() as u32 != bars {
+        return Err(format!(
+            "tempo lane has {} bars, section has {bars}",
+            toks.len()
+        ));
+    }
+    let bar = bar.max(1);
+    let total = (bars * bar) as usize;
+    if total == 0 {
+        return Ok(Vec::new());
+    }
+    let parse_anchor = |t: &str| -> Result<Option<(f32, bool)>, String> {
+        if t == "-" {
+            return Ok(None);
+        }
+        let (num_s, jump) = match t.strip_suffix('!') {
+            Some(r) => (r, true),
+            None => (t, false),
+        };
+        let pct: f32 = num_s
+            .parse()
+            .map_err(|_| format!("tempo {t:?}: expected percentage 20 to 300 or '-'"))?;
+        if !(20.0..=300.0).contains(&pct) {
+            return Err(format!("tempo {t:?}: percentage must be 20 to 300"));
+        }
+        Ok(Some((pct / 100.0, jump)))
+    };
+
+    let mut anchors: Vec<(usize, f32, bool)> = Vec::new();
+    for (b, tok) in toks.iter().enumerate() {
+        let step0 = b * bar as usize;
+        let count = tok.split('/').count();
+        if count > bar as usize {
+            return Err("more tempo anchors than steps".into());
+        }
+        for (i, anchor) in tok.split('/').enumerate() {
+            let (a, pause) = anchor.split_once('+').unwrap_or((anchor, "0"));
+            if pause.parse::<u16>().is_err() {
+                return Err(format!("bad breath {pause}"));
+            }
+            if let Some((v, jump)) = parse_anchor(a)? {
+                anchors.push((step0 + i * bar as usize / count, v, jump));
+            }
+        }
+    }
+    if anchors.first().is_none_or(|a| a.0 > 0) {
+        anchors.insert(0, (0, 1.0, false));
+    }
+
+    let mut out = vec![1.0f32; total];
+    for w in anchors.windows(2) {
+        let (k0, v0, _) = w[0];
+        let (k1, v1, jump) = w[1];
+        if jump || k1 <= k0 {
+            for slot in &mut out[k0..k1.min(total)] {
+                *slot = v0;
+            }
+        } else {
+            let span = (k1 - k0) as f32;
+            for (i, slot) in out[k0..k1.min(total)].iter_mut().enumerate() {
+                *slot = v0 + (v1 - v0) * (i as f32 / span);
+            }
+        }
+    }
+    let &(k_last, v_last, _) = anchors.last().unwrap();
+    for slot in &mut out[k_last.min(total)..total] {
+        *slot = v_last;
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -527,5 +754,103 @@ mod tests {
         assert_eq!(parse_fx("x:r3").unwrap()[0].retrig, 3);
         assert!(parse_fx("5:z").is_err());
         assert!(parse_fx("5:a4").is_err());
+    }
+
+    #[test]
+    fn dynamics_slurs_and_gates_read_as_written() {
+        let f = parse_fx("5:e3 -:e7 6:l 6:l4 5:g3 -:f2").unwrap();
+        assert_eq!(f[0].expr, Some(3));
+        assert_eq!(f[1].expr, Some(7));
+        assert_eq!(f[2].slur, Some(0.1));
+        assert_eq!(f[3].slur, Some(0.4));
+        assert_eq!(f[4].gate, Some(0.3));
+        assert_eq!(f[5].vol, -2.0);
+        assert!(parse_fx("5:e9").is_err());
+        assert!(parse_fx("5:e").is_err());
+        assert!(parse_fx("5:g0").is_err());
+        assert!(parse_fx("5:g").is_err());
+        assert!(parse_fx("5:l99").is_err());
+    }
+
+    #[test]
+    fn old_chords_parse_as_they_did() {
+        let lib = crate::engine::library();
+        for s in &lib.songs {
+            for sec in s.sections.values() {
+                if sec.key.is_some() || sec.mode.is_some() {
+                    continue;
+                }
+                if s.name.starts_with("orch-")
+                    || s.name.starts_with("orch2-")
+                    || s.name.starts_with("boot2-")
+                {
+                    continue;
+                }
+                let parsed = chords(&sec.chords, s.mode).unwrap();
+                for c in parsed {
+                    assert_eq!(c.fifth, None);
+                    assert_eq!(c.sev, None);
+                    assert!(!c.ninth);
+                    assert_eq!(c.bass, 0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn new_chords_spell_correctly() {
+        // C major: 0=C, 2=D, 4=E, 5=F, 7=G, 9=A, 11=B
+        let c = chords("7o7 2o7b 5+ 17b 47# 19 1^3", Mode::Major).unwrap();
+        // 7o7 -> B D F Ab (11, 14, 17, 20)
+        assert_eq!(c[0].tones(Mode::Major), vec![11, 14, 17, 20]);
+        // 2o7b -> D F Ab C (2, 5, 8, 12)
+        assert_eq!(c[2].tones(Mode::Major), vec![2, 5, 8, 12]);
+        // 5+ -> G B D# (7, 11, 15)
+        assert_eq!(c[4].tones(Mode::Major), vec![7, 11, 15]);
+        // 17b -> C E G Bb (0, 4, 7, 10)
+        assert_eq!(c[6].tones(Mode::Major), vec![0, 4, 7, 10]);
+        // 47# -> F A C E (5, 9, 12, 16)
+        assert_eq!(c[8].tones(Mode::Major), vec![5, 9, 12, 16]);
+        // 19 contains D (14)
+        assert!(c[10].tones(Mode::Major).contains(&14));
+        // 1^3 has bass == 2
+        assert_eq!(c[12].bass, 2);
+    }
+
+    #[test]
+    fn a_tempo_lane_ramps_holds_and_jumps() {
+        let t = tempo("100 - 80 80!", 4, 4).unwrap();
+        assert_eq!(t.len(), 16);
+        assert!((t[0] - 1.0).abs() < 1e-5);
+        assert!((t[4] - 0.9).abs() < 1e-5);
+        assert!((t[8] - 0.8).abs() < 1e-5);
+        assert!((t[12] - 0.8).abs() < 1e-5);
+        assert!((t[15] - 0.8).abs() < 1e-5);
+
+        let j = tempo("100 - 80 60!", 4, 4).unwrap();
+        assert!((j[8] - 0.8).abs() < 1e-5);
+        assert!((j[11] - 0.8).abs() < 1e-5);
+        assert!((j[12] - 0.6).abs() < 1e-5);
+
+        assert!(tempo("100 - 80", 4, 4).is_err());
+        assert!(tempo("10 - - -", 4, 4).is_err());
+    }
+
+    #[test]
+    fn expressive_cells() {
+        let s = "1+3+5':@spic:<2 1_2_3:t-18 - 5:>3:t+12";
+        let fx = parse_fx(s).unwrap();
+        assert_eq!(fx[0].art, Some("spic"));
+        assert_eq!(fx[0].shift, -0.2);
+        assert_eq!(fx[1].ms, -18.);
+        assert_eq!(fx[3].ms, 12.);
+        assert_eq!(parse(s, TrackKind::Melody).unwrap().len(), 4);
+        for bad in ["1+", "1_2+3", "1+.", "1_-"] {
+            assert!(parse(bad, TrackKind::Melody).is_err())
+        }
+        assert!(parse_fx("1:@unknown").is_err());
+        let t = tempo("100/98/96/92 - 88+60", 3, 16).unwrap();
+        assert_eq!(t[8], 0.96);
+        assert_eq!(t[32], 0.88);
     }
 }

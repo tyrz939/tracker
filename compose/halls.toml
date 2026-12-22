@@ -1,0 +1,53 @@
+# Named [hall] Acoustic Presets for RT Orchestra v2
+# Copy the matching [hall] block into a song TOML. All use the SHA-256 verified
+# Huddersfield 360° Concert Hall AmbiX IR (with automatic procedural fallback offline).
+
+[concert_hall]
+# Balanced symphonic hall (proven on orch2-01, orch2-03, orch2-04, orch2-06..09)
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 1.0
+predelay_ms = 15
+early = 0.47
+wet = 0.47
+width = 1.1
+damp_hz = 8200
+
+[lush_zone]
+# Slightly wider, airier WoW exploration space (proven on orch2-02-the-windward-vale)
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 1.0
+predelay_ms = 18
+early = 0.50
+wet = 0.50
+width = 1.12
+damp_hz = 8000
+
+[chamber_hall]
+# Cleaner, articulate classical chamber room (proven on orch2-05-evening-divertimento)
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 0.90
+predelay_ms = 12
+early = 0.44
+wet = 0.38
+width = 1.0
+damp_hz = 9000
+
+[wooden_tavern]
+# Warm, intimate wooden inn — close, clear, low reverb (proven on orch2-10, orch2-11)
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 0.70
+predelay_ms = 7
+early = 0.50
+wet = 0.26
+width = 0.92
+damp_hz = 6400
+
+[cathedral_epic]
+# Deep sacred / ancient ruins space — use sparingly with slower harmonic rhythm!
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 1.18
+predelay_ms = 24
+early = 0.42
+wet = 0.58
+width = 1.18
+damp_hz = 7200

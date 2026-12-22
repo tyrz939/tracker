@@ -1,0 +1,234 @@
+# Boot2 tune-up of `iron-and-apogee`. Ascent & orbit: breaking atmosphere from the mountain hold
+# into the black. C dorian in 6/8 (12 steps a bar, 2.6 s a bar): a breathing folk drone (now an
+# octave lower so the cello and choir sit clear above it), steel cittern and a solitary horn call
+# that swells and sings; bowed cello and forge drum build beneath the main theme; the dwarf
+# voices rise a register into clean triads for the call-and-response; at Max-Q the horn peaks
+# with real brassy weight through Ab - Bb - G into blazing C major; then the drums vanish at
+# MECO into weightless C lydian stardust, the clock leans back, and a last choral benediction
+# carries one distant echo of the horn call.
+#
+# intent: I lead=horn  energy=2 tension=3 withhold=choir,pad,arp,sub
+# intent: A lead=horn  energy=5 tension=4 withhold=choir,pad,arp
+# intent: B lead=horn  energy=6 tension=6 withhold=arp
+# intent: C lead=horn  energy=9 tension=7
+# intent: D lead=horn  energy=3 tension=2 withhold=drum,anvil,arp,drone
+# intent: E lead=choir energy=1 tension=1 withhold=drum,anvil,arp,cello
+name = "boot2-10-iron-and-apogee"
+mood = "Ascent & orbit: C dorian 6/8, a singing bronze horn, cello and dwarf choir climbing into weightless C lydian"
+scenes = ["ascent", "orbit"]
+gap_s = [110.0, 240.0]
+key = "C"
+mode = "dorian"
+step_ticks = 13
+bar = 12
+gain = 0.72
+looped = false
+humanize_ms = 6.0
+forms = ["I A B C D E", "I A B A C D E"]
+
+[fx]
+reverb_s = 7.5
+echo_steps = 3.0
+echo_feedback = 0.44
+echo_tone = 3000.0
+
+[[tracks]]
+name = "drone"
+inst = "hurdy_drone"
+kind = "bass"
+octave = 1
+vel = 0.42
+gate = 1.0
+
+[[tracks]]
+name = "sub"
+inst = "sub_drone"
+kind = "bass"
+octave = 1
+vel = 0.36
+gate = 1.0
+
+[[tracks]]
+name = "pad"
+inst = "celestial_pad"
+kind = "chord"
+octave = 4
+vel = 0.40
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "choir"
+inst = "dwarf_choir"
+kind = "chord"
+octave = 4
+vel = 0.4
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "cello"
+inst = "cello_bow"
+kind = "melody"
+octave = 3
+vel = 0.60
+pan = -0.22
+gate = 0.95
+
+[[tracks]]
+name = "horn"
+inst = "french_horn"
+kind = "melody"
+octave = 4
+vel = 0.66
+pan = 0.14
+gate = 0.94
+
+[[tracks]]
+name = "cittern"
+inst = "cittern"
+kind = "arp"
+octave = 4
+vel = 0.5
+pan = -0.34
+gate = 0.82
+
+[[tracks]]
+name = "arp"
+inst = "arp_saw"
+kind = "arp"
+octave = 3
+vel = 0.4
+pan = 0.30
+gate = 0.62
+
+[[tracks]]
+name = "drum"
+inst = "forge_drum"
+kind = "drum"
+vel = 0.72
+gate = 0.65
+
+[[tracks]]
+name = "anvil"
+inst = "bronze_anvil"
+kind = "drum"
+octave = 4
+vel = 0.44
+pan = -0.44
+gate = 0.6
+
+[[tracks]]
+name = "bells"
+inst = "fm_bell"
+kind = "drift"
+octave = 5
+vel = 0.48
+pan = 0.38
+drift = { pool = "1 5 8 9 12", gap = [8, 20], len = [3, 6] }
+
+[[tracks]]
+name = "glint"
+inst = "crystal"
+kind = "drift"
+octave = 6
+vel = 0.4
+pan = -0.42
+drift = { pool = "1 5 8 9", gap = [12, 28], len = [2, 4] }
+
+# I — The Hold at Dawn: folk drone, steel cittern, a distant drum, and a solitary horn call.
+[sections.I]
+bars = 4
+chords = "1s2 1s2 4 1s2"
+[sections.I.play]
+drone = "1 - - - - - - - - - - - | - - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - -"
+cittern = [
+  "1 . 5 8 . 5 9 . 5 8 5 . | 1 . 5 8 . 9 10 . 9 8 5 . | 1 . 5 8 . 5 9 . 8 5 3 . | 1 . 5 8 . 5 9 - - . . .",
+  "1 . 5 9 . 5 8 . 5 9 5 . | 1 . 5 8 . 5 12 . 9 8 5 . | 1 . 5 8 . 5 9 . 8 5 3 . | 1 . 5 9 . 5 8 - - . . .",
+]
+horn = ". . . . . . . . . . . . | 5?:e3 - - -:e5 - - 8:v34 - - 7 - 5 | 6!:e5 - - - -:e6 - 5 - - 4 - 3 | 2:e4 - - 5:l - - 5:v34 - -:e5 -:e3 . ."
+drum = ". . . . . . . . . . . . | . . . . . . . . . . . . | o . . . . . . . . o . . | x . . . . o x . . o . ."
+bells = "x . . . . . . . . . . . | . . . . . . x . . . . . | . . . . . . . . . . . . | x . . . . . . . . . . ."
+
+# A — Iron and Timber: the noble 6/8 horn theme with contrapuntal cello and forge pulse.
+[sections.A]
+bars = 8
+chords = "1 7 4 1 3 7 4 5s4/5"
+[sections.A.play]
+drone = "1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - 1 - - - - -"
+cittern = [
+  "1 . 5 8 . 5 9 . 5 8 5 . | 1 . 5 8 . 5 9 . 5 8 5 . | 1 . 5 8 . 5 9 . 8 5 3 . | 1 . 5 8 . 9 10 . 9 8 5 . | 1 . 5 8 . 5 9 . 5 8 5 . | 1 . 5 8 . 5 10 . 9 8 5 . | 1 . 5 8 . 5 9 . 8 5 3 . | 1 . 5 8 5 3 1 . 5 8 . .",
+  "1 . 5 8 . 9 8 . 5 3 5 . | 1 . 5 8 . 9 8 . 5 3 5 . | 1 . 5 8 . 9 10 . 8 5 3 . | 1 . 5 8 . 5 9 . 8 5 3 . | 1 . 5 8 . 9 8 . 5 3 5 . | 1 . 5 8 . 9 12 . 9 8 5 . | 1 . 5 8 . 9 10 . 8 5 3 . | 1 . 5 8 5 3 1 . 5 8 . .",
+]
+cello = "1:e3 - - - - -:e5 3 - - 5 - - | 7,:e4 - - - - -:e5 2 - 4 5 - 4 | 4:e4 - - - - -:e5 6 - - 4 - - | 1 - - 5 - - 3 - 2 1 - 2 | 3:e4 - - - - -:e5 5 - - 7 - - | 7,:e5 - - - - -:e6 2 - 4 5 - 6 | 4:e5 - - - - -:e6 6 - - 8 - 6 | 5 - - 4 - - 5:e5 - -:e3 2 - ."
+horn = "5:e4 - - 8 - - 7 - 5 3 - 4 | 5 - - 2 - - 2:v34 - -:e5 -:e3 . . | 4:e4 - - 6! - - 8:v34 - 6 5 - 4 | 5:e5 - - -:e3 - - 3? - - . . . | 7:e5 - - 10! - - 9 - 7 8 - 7 | 9:e6 - - 5 - - 5 - - 7 - 8 | 6!:e6 - - 8 - - 9 - 8 6 - 5 | 4:e5 - - 5:l - - 5:v34 - -:e6 -:e3 . ."
+drum = "X . . . . o x . . o . . | X . . . . o x . . . o . | X . . . . o x . . o . . | X . . o . o x . o x o . | X . . . . o x . . o . . | X . . . . o x . . . o . | X . . . . o x . . o . . | X . . o . o X . . x o ."
+anvil = ". . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . 5? . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . 5 . ."
+
+# B — Deep Voices in the Hold: dwarf male choir enters; horn and cello trade phrases, then unite
+# as Ab -> Bb -> F -> G major opens the sky and the celestial pad fades in.
+[sections.B]
+bars = 8
+chords = "3 7 4 1 b6 7 4 5M"
+[sections.B.play]
+drone = "1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - -"
+sub = ". . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - -"
+choir = "o:e3 - - - - - - - - - -:e4 - | o:e4 - - - - - - - - - -:e4 - | x:e4 - - - - - - - - - -:e5 - | x:e5 - - - - - - - - - -:e4 - | x:e4 - - - - - - - - - -:e5 - | x:e5 - - - - - - - - - -:e5 - | X:e5 - - - - - - - - - -:e6 - | X:e6 - - - - - - - - - -:e5 -"
+pad = ". . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | o:e2 - - - - - - - - - -:e4 - | o:e4 - - - - - - - - - -:e5 - | x:e5 - - - - - - - - - -:e5 - | x:e5 - - - - - - - - - -:e6 -"
+cello = "3 - - - - - 5 - - - - - | 7, - - - - - 2 - - 4 - - | 6! - - 8 - - 6 - 5 4 - 3 | 5 - - 3 - - 1 - - 2 - 3 | b6, - - 1 - - 3 - - 1 - - | 7, - - 2 - - 4 - - 2 - - | 4 - - 6 - - 8 - - 6 - - | 5 - - #7, - - 2 - 4 5 - ."
+horn = "7:e4 - - 8 - - 5:v34 - -:e5 -:e3 . . | 9:e4 - - 7 - - 5:v34 - -:e5 -:e3 . . | . . . . . . . . . . . . | . . . . . . . . . 5?:e3 - 7:e4 | b6!:e5 - - 8 - - 10 - 8 7 - b6 | 7:e5 - - 9! - - 11 - 9 7 - 9 | 8!:e6 - - 11 - - 10 - 8 6 - 8 | #7!:e5 - - - -:e6 - 9 - - #7 - 8"
+cittern = "1 . 5 8 . 5 9 . 5 8 5 . | 1 . 5 8 . 5 9 . 5 8 5 . | 1 . 5 8 . 5 9 . 8 5 3 . | 1 . 5 8 . 5 9 . 5 8 5 . | 1 . 5 8 . 5 10 . 8 5 3 . | 1 . 5 8 . 5 10 . 8 5 3 . | 1 . 5 8 . 5 10 . 8 5 3 . | 1 . 5 8 . 5 10 . 8 5 3 ."
+drum = "x . . . . . o . . . . . | x . . . . . o . . . . . | x . . . . o x . . o . . | x . . . . o x . . o . . | X . . . . o x . . o . . | X . . o . o x . . o . . | X . . o . o X . . x . o | X . o x . o X . o X x o"
+anvil = ". . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . 1? . . . . . | . . . . . . 1? . . . . . | . . . . . . 5 . . . . . | . . . . . . 5! . . . . ."
+bells = "x . . . . . . . . . . . | x . . . . . . . . . . . | x . . . . . . . . . . . | x . . . . . . . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . ."
+
+# C — Max-Q / Breaking the Sky: full dwarf-and-space climax; synth telemetry sweeps under horn,
+# cello and choir, bursting through Ab -> Bb -> F/G into blazing C major on bar 8.
+[sections.C]
+bars = 8
+chords = "1 3/7 4 1 b6 7 4/5M 1M"
+[sections.C.play]
+drone = "1 - - - - - - - - - - - | 1 - - - - - 1 - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - 1 - - - - - | 1 - - - - - - - - - - -"
+sub = "1 - - - - - - - - - - - | 1 - - - - - 1 - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - 1 - - - - - | 1 - - - - - - - - - - -"
+pad = "o:e3 - - - - - - - - - - - | o:e3 - - - - - o:e4 - - - - - | o:e4 - - - - - - - - - - - | o:e4 - - - - - - - - - -:e5 - | x:e4 - - - - - - - - - - - | x:e4 - - - - - - - - - -:e5 - | x:e5 - - - - - x:e5 - - - - - | x:e5 - - - - - - - - - - -"
+choir = "o:e3 - - - - - - - - - - - | o:e3 - - - - - o:e4 - - - - - | o:e4 - - - - - - - - - - - | o:e4 - - - - - - - - - -:e5 - | x:e5 - - - - - - - - - - - | x:e5 - - - - - - - - - -:e6 - | x:e5 - - - - - x:e5 - - - - - | x:e6 - - - - - - - - - -:e5 -"
+arp = [
+  "1 5 8 5 1 5 1 5 8 10 8 5 | 1 5 8 5 1 5 1 5 8 5 1 5 | 1 5 8 5 1 5 1 5 8 10 8 5 | 1 5 8 5 1 5 1 5 8 9 8 5 | 1 5 8 5 1 5 1 5 8 10 8 5 | 1 5 8 5 1 5 1 5 8 10 8 5 | 1 5 8 5 1 5 1 5 8 10 8 5 | 1 5 8 10 12 10 8 5 1 . . .",
+  "1 5 8 10 8 5 1 5 8 12 8 5 | 1 5 8 5 1 5 1 5 8 5 1 5 | 1 5 8 10 8 5 1 5 8 12 8 5 | 1 5 8 9 8 5 1 5 8 9 8 5 | 1 5 8 10 8 5 1 5 8 12 8 5 | 1 5 8 10 8 5 1 5 8 12 8 5 | 1 5 8 5 1 5 1 5 8 10 8 5 | 1 5 8 10 12 10 8 5 1 . . .",
+]
+cittern = "1 . 5 8 . 10 9 . 8 5 3 . | 1 . 5 8 . 5 1 . 5 8 . 5 | 1 . 5 8 . 10 9 . 8 5 3 . | 1 . 5 8 . 9 10 . 9 8 5 . | 1 . 5 8 . 10 12 . 10 8 5 . | 1 . 5 8 . 10 12 . 10 8 5 . | 1 . 5 8 . 5 1 . 5 8 . 5 | 1 . 5 8 . 10 12 - - . . ."
+cello = "1 - - 3 - - 5 - - 3 - 4 | 3 - - 5 - - 7 - - 5 - 4 | 4 - - 6 - - 8 - - 6 - 5 | 5 - - 3 - - 1 - - 2 - 3 | b6, - - 1 - - 3 - - 5 - 3 | 7, - - 2 - - 4 - - 7 - 5 | 4 - - 6 - - 5 - - #7 - - | 8! - - - - - #3 - - 5 - -"
+horn = "8!:e6 - - 12! - - 10 - 8 7 - 8 | 10:e5 - - 9 - - 7 - - 5 - 7 | 8!:e6 - - 11 - - 10 - 8 6 - 4 | 5:e5 - - - -:e4 - 8:e5 - - 7 - 5 | b6!:e6 - - 10! - - 12 - 10 8 - b6 | 9!:e6 - - 11! - - 12 - 11 9 - 7 | 8!:e6 - - 11 - - #7!:e6 - - 12!:e6 - - | #10!:e6:v35 - - - - -:e6 8:e6 - - - -:e4 -"
+drum = "X . . o . o X . . x . o | X . . o . o X . . x . o | X . . o . o X . . x . o | X . o x . o X . o x o . | X . . o . o X . . x . o | X . . o . o X . . x . o | X . o x . o X . o X x o | X! . . . . . . . . . . ."
+anvil = ". . . . . . 1 . . . . . | . . . . . . 5 . . . . . | . . . . . . 1 . . . . . | . . . . . . 5 . . . . . | . . . . . . 1 . . . . . | . . . . . . 5 . . . . . | . . . 1 . . . . . 5! . . | 8! . . . . . . . . . . ."
+bells = "x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . x . . x . . . . ."
+glint = "x . . . . . . . . . . . | . . . . . . . . . . . . | x . . . . . . . . . . . | . . . . . . . . . . . . | x . . . . . . . . . . . | x . . . . . . . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . ."
+
+# D — MECO / Weightless Over Hearth: drums and engines vanish; pure C lydian (C -> D major)
+# pad, stardust bells, cittern harmonics, and a tender floating horn & cello duet.
+[sections.D]
+bars = 6
+chords = "1M 2M 1M 2M 4 1s2"
+tempo = "100 - - - 98 94+90"
+[sections.D.play]
+sub = "1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - - | 1 - - - - - - - - - - -"
+pad = "x - - - - - - - - - - - | x - - - - - - - - - - - | x - - - - - - - - - - - | x - - - - - - - - - - - | x - - - - - - - - - - - | o - - - - - - - - - - -"
+cittern = "1 . 5 . 8 . 9 . 12 . 8 . | 1 . 5 . 8 . 10 . 8 . 5 . | 1 . 5 . 8 . 9 . 12 . 8 . | 1 . 5 . 8 . 10 . 8 . 5 . | 1 . 5 . 8 . 9 . 8 . 5 . | 1 . 5 . 8 . 9 - - . . ."
+cello = "#3?:e3 - - - - -:e4 5 - - - - - | #4:e4 - - - - - 6:e4 - - - -:e3 - | 5:e3 - - - - - #3 - - 2:l - - | #4:e4 - - - - - 2 - - - . . | 4:e4 - - - - - 6 - - 5 - 4 | 5:e4 - - - - - 1:e3 - - -:e2 . ."
+horn = "5?:e3 - - - -:e4 - 8:v34 - - 9 - 8 | #4:e4 - - - - - 6:v34 - -:e5 -:e3 . . | 8:e4 - - - - - 9:l - - #10:v35 - 9 | #4:e4 - - 6 - - 9:v34 - -:e5 -:e3 . . | 8:e4 - - - - - 6 - - 5:l - - | 5?:e4:v34 - - - - - -:e3 - -:e2 . . ."
+bells = "x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . ."
+glint = "x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . x . . . . . | x . . . . . . . . . . . | x . . . . . . . . . . ."
+
+# E — Apogee Benediction: one last quiet choral hum, a final upward cittern ripple, then space.
+[sections.E]
+bars = 4
+chords = "1M 1s2 1s2 1s2"
+tempo = "96 - 90 84+200"
+[sections.E.play]
+sub = "1 - - - - - - - - - - - | - - - - - - - - - - - - | - - - - - - - - - - - - | - - - - - - - - - - - ."
+pad = "o:e4 - - - - - - - - - - - | o:e4 - - - - - - - - - - - | - - - - - -:e2 - - - - - . | . . . . . . . . . . . ."
+choir = "x:e4 - - - - -:e6 - - - - - - | x:e5 - - - - - - - - - - - | - - - - - -:e2 - - - - - . | . . . . . . . . . . . ."
+horn = ". . . . . . . . . . . . | . . . . . . 5?:e2 - - 8?:l - - | -:e1 - - - - . . . . . . . | . . . . . . . . . . . ."
+cittern = ". . . . . . . . . . . . | . . . . . . . . . . . . | 1? . 5? . 8? . 9? . 12? - - . | . . . . . . . . . . . ."
+bells = "x . . . . . . . . . . . | x . . . . . . . . . . . | x . . . . . . . . . . . | . . . . . . . . . . . ."
+glint = "x . . . . . . . . . . . | x . . . . . . . . . . . | . . . . . . . . . . . . | . . . . . . . . . . . ."
