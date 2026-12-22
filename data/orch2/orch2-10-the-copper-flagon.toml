@@ -1,5 +1,5 @@
 # RT Orchestra v2, piece 10: The Copper Flagon. An original fantasy tavern jig in 6/8, D mixolydian.
-# A small band in a wooden room: fiddle-like violins and a nimble flute on the tune, oboe and clarinet
+# A small band in a wooden room: a solo fiddle and a nimble flute on the tune, oboe and clarinet
 # trading the high part, the harp strumming like a lute, pizzicato low strings and staccato bassoon for
 # the bounce, and a hand-drum pulse from soft bass-drum and timpani taps. Intro, A A (fiddle, then flute),
 # B B (oboe and clarinet trade, then flute and fiddle), a B minor middle for clarinet and oboe, a turn on
@@ -30,13 +30,15 @@ forms = ["Intro A A2 B B2 M Turn A3 B3 A4 Coda"]
 [perform]
 human = 0.75
 lookahead = true
+phrase = 0.8
+vibrato = true
 
 [hall]
 ir = "orch2/ir/huddersfield_c6m.wav"
 size = 0.7
 predelay_ms = 7
 early = 0.5
-wet = 0.26
+wet = 0.36
 width = 0.92
 damp_hz = 6400
 
@@ -105,7 +107,7 @@ vel = 0.64
 
 [[tracks]]
 name = "vln1"
-inst = "o2_violins"
+inst = "o2_violin_solo"
 seat = "vln1"
 kind = "melody"
 octave = 4

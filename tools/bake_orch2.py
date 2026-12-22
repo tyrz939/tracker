@@ -395,7 +395,7 @@ def manifest(rows):
         report.append(f"{name} | {art} | {min(z['lo'] for z in zones)}-{max(z['hi'] for z in zones)} | {len(roots)} | {span(map(len,layers.values()))} | {span(n for l in layers.values() for n in l.values())}")
     report.extend(['', '## Sparse mappings', '',
                    'Prefer other registers on the following MIDI keys. The closest root is more than two semitones away.',
-                   'Neighbour alternates are restricted to two semitones.', ''])
+                   'A soloist borrows neighbour alternates within two semitones, a section within five.', ''])
     for (name, art), zones in sorted(groups.items()):
         wide = {k: z['root'] for z in zones if not z.get('unpitched')
                 for k in range(z['lo'], z['hi'] + 1) if abs(k - z['root']) > 2}
@@ -405,7 +405,7 @@ def manifest(rows):
     report.extend(['', 'The o2_horn_solo and o2_horns instruments share horns. '
                    'The choir patch is female and choir_men is male. '
                    'Marcato and sforzando use shaped sustains.'])
-    (OUT/'COVERAGE.md').write_text('\n'.join(report)+'\n\nLegato uses scripted sustain transitions. A held note ends with its own recorded ending.\n')
+    (OUT/'COVERAGE.md').write_text('\n'.join(report)+'\n\nLegato uses scripted sustain transitions. A held note ends with its own recorded ending, except in the choirs, which have none.\n')
     (OUT/'LICENSES.md').write_text(f"""# Local recordings and modifications
 
 Versilian Studios, VSCO 2 Community Edition, CC0 1.0

@@ -148,8 +148,14 @@ pub fn shape(n: &Note, amount: f32, sound: Sound, chance: f32) -> Shape {
     } else {
         ((seconds - 0.5) / 1.5).clamp(0., 1.) * 1.6
     };
-    let last = end >= to && !joined;
-    let close = if last && !marked { 2.5 * (seconds / 1.2).min(1.) } else { 0. };
+    // A phrase settles as it ends, and a little before every breath on the way.
+    let breath = n.pat.get(end) == Some(&Step::Rest);
+    let close = match (marked || joined, end >= to) {
+        (true, _) => 0.,
+        (_, true) => 2.5,
+        _ if breath => 1.8,
+        _ => 0.,
+    } * (seconds / 1.2).min(1.);
     let db = [
         start - 0.5 * swell,
         base + arc((n.step + end) as f32 * 0.5) + 0.6 * swell,
@@ -203,5 +209,29 @@ mod tests {
             assert!(of(s).db.iter().all(|d| d.abs() < 7.));
         }
         assert_eq!(shape(&at(&p, 0), 0., sound, 1.).db, [0.; 3]);
+    }
+
+    #[test]
+    fn a_breath_lets_the_note_settle() {
+        let sound = Sound {
+            len: 48000,
+            seconds: 1.,
+            held: true,
+            marked: false,
+            joined: false,
+        };
+        let fall = |line_: &str, sound: Sound| {
+            let p = line(line_);
+            let s = shape(&at(&p, 4), 1., sound, 0.);
+            s.db[1] - s.db[2]
+        };
+        // The same note going on, breathing, and ending the phrase.
+        let on = fall("1 - 2 - 3 - - - | 4 - 3 - 2 - 1 -", sound);
+        let breath = fall("1 - 2 - 3 - - . | 4 - 3 - 2 - 1 -", sound);
+        let end = fall("1 - 2 - 3 - - - | . . 3 - 2 - 1 -", sound);
+        assert!(breath > on + 1. && end > breath, "{on} {breath} {end}");
+        // A hairpin in the score is left alone.
+        let marked = Sound { marked: true, ..sound };
+        assert!(fall("1 - 2 - 3 - - . | 4 - 3 - 2 - 1 -", marked) < 0.5);
     }
 }
