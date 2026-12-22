@@ -25,7 +25,7 @@ Generated from `data/` by `tools/gen_exemplars.py`. Study these passing scores w
 | Original | Re-orchestration | Lesson |
 |---|---|---|
 | `orch-01..04` (procedural `ens` + FDN `[stage]`) | `orch2-01..04` (sampled `o2_*` + Huddersfield `[hall]`) | Compare static wavetable/pad writing against real independent string/wind/brass parts. |
-| `1-hearthlight`, `3-max-q`, `10-iron-and-apogee`, `14-the-small-blue-window` | `orch2-06..09` | Study how synth arpeggios, dotted echoes, and pads translate into acoustic articulations and harp/glock gestures. |
+| `1-hearthlight`, `3-max-q`, `10-iron-and-apogee`, `boot2-14-the-small-blue-window` | `orch2-06..09` | Study how synth arpeggios, dotted echoes, and pads translate into acoustic articulations and harp/glock gestures. |
 
 ## RT Orchestra v2 (`data/orch2`) (14 songs)
 
@@ -76,16 +76,13 @@ Generated from `data/` by `tools/gen_exemplars.py`. Study these passing scores w
 | `orch-03-the-high-bastion` | Bb major | 20 | Herald, March, Procession, Cloister, Lift, Finale, Coda |
 | `orch-04-throne-of-the-drowned-king` | C harmonic | 20 | Omen, PhaseOne, PhaseTwo, Eye, Enrage, FinalPhase, Fall |
 
-## Project Bootstrap (`data/music`) (14 songs)
+## Project Bootstrap (`data/music`) (11 songs)
 
 | Song | Key / Mode | Tracks | Sections |
 |---|---|---:|---|
 | `hearthlight` | D lydian | 7 | I, A, B, C |
 | `iron-and-apogee` | C dorian | 12 | I, A, B, C, D, E |
 | `foundry-shift` | G minor | 12 | I, A, B, C, D, E |
-| `ratchet-seven` | D dorian | 10 | Wind, Teeth, Spring, Bridge, Flywheel, Stop |
-| `gravity-turn` | C minor | 11 | Ignition, Roll, Pitch, Cut, Burn, Horizon, Coast |
-| `the-small-blue-window` | F lydian | 9 | Glass, Home, Distance, Shadow, Return, After |
 | `assembly-hall` | A dorian | 8 | A, B, C, D |
 | `max-q` | E minor | 7 | A, B, C, D, E |
 | `terminator` | F lydian | 8 | S, A, B, C |

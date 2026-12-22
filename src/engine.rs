@@ -44,9 +44,6 @@ const MUSIC_SONGS: &[&str] = &[
     include_str!("../data/music/9-night-side.toml"),
     include_str!("../data/music/10-iron-and-apogee.toml"),
     include_str!("../data/music/11-foundry-shift.toml"),
-    include_str!("../data/music/12-ratchet-seven.toml"),
-    include_str!("../data/music/13-gravity-turn.toml"),
-    include_str!("../data/music/14-the-small-blue-window.toml"),
 ];
 
 const BOOT2_INST: &str = "";
@@ -1062,9 +1059,6 @@ mod tests {
         assert!(lib.songs.iter().any(|s| s.name == "night-side"));
         assert!(lib.songs.iter().any(|s| s.name == "iron-and-apogee"));
         assert!(lib.songs.iter().any(|s| s.name == "foundry-shift"));
-        assert!(lib.songs.iter().any(|s| s.name == "ratchet-seven"));
-        assert!(lib.songs.iter().any(|s| s.name == "gravity-turn"));
-        assert!(lib.songs.iter().any(|s| s.name == "the-small-blue-window"));
         for i in 0..lib.songs.len() {
             let mut e = Engine::new(&lib, 48_000.0, 1);
             e.play(i);

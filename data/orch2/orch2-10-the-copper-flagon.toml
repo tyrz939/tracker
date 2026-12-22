@@ -165,7 +165,7 @@ vla = ". . . . . . | . . . . . . | . . . . . . | . . 5:@pizz:e3 . . 5"
 vc = ". . . . . . | . . . . . . | . . 2':@pizz:e3 . . 2' | . . 3' . . 3'"
 cb = "1:@pizz:e4 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
 
-# A: the tune on the fiddles, bowed on the long notes and off the string on the quavers.
+# A: the tune on the fiddle, bowed on the long notes and off the string on the quavers.
 [sections.A]
 bars = 8
 key = "D"
@@ -181,7 +181,7 @@ vla = ". . 5:@pizz:e3 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 4 . . 4 | . . 5 . 
 vc = ". . 3':@pizz:e3 . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 2' . . 2' | . . 3' . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 3' . . 3'"
 cb = "1:@pizz:e4 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 7, . . 4, . . | 1 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
 
-# A2: the flute takes the tune, the fiddles an octave under; the bassoon joins the bass.
+# A2: the flute takes the tune, the fiddle an octave under; the bassoon joins the bass.
 [sections.A2]
 bars = 8
 key = "D"
@@ -218,7 +218,7 @@ vla = ". . 1':@pizz:e3 . . 1' | . . 1' . . 1' | . . 5 . . 5 | . . 5 . . 5 | . . 
 vc = ". . 6':@pizz:e3 . . 6' | . . 6' . . 6' | . . 3' . . 3' | . . 3' . . 3' | . . 6' . . 6' | . . 6' . . 6' | . . 2' . . 2' | . . 3' . . 3'"
 cb = "4,:@pizz:e4 . . 1 . . | 4, . . 1 . . | 1 . . 5, . . | 1 . . 5, . . | 4, . . 1 . . | 4, . . 1 . . | 7, . . 4, . . | 1 . . 5, . ."
 
-# B2: flute and fiddles together on the high part, the oboe a third under them.
+# B2: flute and fiddle together on the high part, the oboe a third under them.
 [sections.B2]
 bars = 8
 key = "D"
@@ -238,7 +238,7 @@ vc = ". . 6':@pizz:e3 . . 6' | . . 6' . . 6' | . . 3' . . 3' | . . 3' . . 3' | .
 cb = "4,:@pizz:e4 . . 1 . . | 4, . . 1 . . | 1 . . 5, . . | 1 . . 5, . . | 4, . . 1 . . | 4, . . 1 . . | 7, . . 4, . . | 1 . . 5, . ."
 
 # M: B minor, the room quietens. The clarinet sings the middle tune in its chalumeau over the harp,
-# then the oboe takes it with the clarinet a third under and the fiddles holding long notes.
+# then the oboe takes it with the clarinet a third under and the fiddle holding long notes.
 [sections.M]
 bars = 16
 key = "B"
@@ -258,7 +258,7 @@ vla = ". . 5:@pizz:e2 . . 5 | . . 5 . . 5 | . . 3' . . 3' | . . 4 . . 4 | . . 5 
 vc = ". . 3'':@pizz:e2 . . 3'' | . . 3'' . . 3'' | . . 1'' . . 1'' | . . 2'' . . 2'' | . . 3'' . . 3'' | . . 6' . . 6' | . . #7' . . #7' | . . 3'' . . 3'' | . . 3'' . . 3'' | . . 3'' . . 3'' | . . 1'' . . 1'' | . . 2'' . . 2'' | . . 3'' . . 3'' | . . 6' . . 6' | . . #7' . . #7' | . . 3'' . . 3''"
 cb = "1:@pizz:e3 . . 5, . . | 1 . . 5, . . | 6, . . 3 . . | 7, . . 4 . . | 1 . . 5, . . | 4 . . 1 . . | 5 . . 2 . . | 1 . . 5, . . | 1 . . 5, . . | 1 . . 5, . . | 6, . . 3 . . | 7, . . 4 . . | 1 . . 5, . . | 4 . . 1 . . | 5 . . 2 . . | 1 . . 5, . ."
 
-# Turn: A major. A harp run and a timpani roll; the fiddles' pickup leads back to D.
+# Turn: A major. A harp run and a timpani roll; the fiddle's pickup leads back to D.
 [sections.Turn]
 bars = 2
 key = "D"
@@ -274,7 +274,7 @@ vln2 = "2:@spic:e4 . 3 5 . 5 | 6:@sus - - 5:@spic 4 2"
 vc = ". . #7':@pizz:e3 . . #7' | . . #7' . . #7'"
 cb = "5,:@pizz:e4 . . 5, . . | 5, . . 2 . ."
 
-# A3: the whole band. Flute and fiddles in octaves, oboe a third under, clarinet in its middle,
+# A3: the whole band. Flute and fiddle in octaves, oboe a third under, clarinet in its middle,
 # second violins chopping, bassoon walking, the drum a little bolder.
 [sections.A3]
 bars = 8
@@ -296,7 +296,7 @@ vla = ". . 5:@pizz:e4 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 4 . . 4 | . . 5 . 
 vc = ". . 3':@pizz:e4 . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 2' . . 2' | . . 3' . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 3' . . 3'"
 cb = "1:@pizz:e5 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 7, . . 4, . . | 1 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
 
-# B3: the high part for everyone, oboe and clarinet trading under flute and fiddles.
+# B3: the high part for everyone, oboe and clarinet trading under flute and fiddle.
 [sections.B3]
 bars = 8
 key = "D"
@@ -317,7 +317,7 @@ vla = ". . 1':@pizz:e4 . . 1' | . . 1' . . 1' | . . 5 . . 5 | . . 5 . . 5 | . . 
 vc = ". . 6':@pizz:e4 . . 6' | . . 6' . . 6' | . . 3' . . 3' | . . 3' . . 3' | . . 6' . . 6' | . . 6' . . 6' | . . 2' . . 2' | . . 3' . . 3'"
 cb = "4,:@pizz:e5 . . 1 . . | 4, . . 1 . . | 1 . . 5, . . | 1 . . 5, . . | 4, . . 1 . . | 4, . . 1 . . | 7, . . 4, . . | 1 . . 5, . ."
 
-# A4: the tune one last time, loudest, the fiddles doubled by the clarinet an octave under.
+# A4: the tune one last time, loudest, the fiddle doubled by the clarinet an octave under.
 [sections.A4]
 bars = 8
 key = "D"
@@ -338,7 +338,7 @@ vla = ". . 5:@pizz:e5 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 4 . . 4 | . . 5 . 
 vc = ". . 3':@pizz:e5 . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 2' . . 2' | . . 3' . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 3' . . 3'"
 cb = "1:@pizz:e6 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 7, . . 4, . . | 1 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
 
-# Coda: a quick tag, a run up from the fiddles, and three short D chords from the whole band.
+# Coda: a quick tag, a run up from the fiddle, and three short D chords from the whole band.
 [sections.Coda]
 bars = 4
 key = "D"
