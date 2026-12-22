@@ -10,8 +10,9 @@ target/release/tracker.exe render orch2-04-throne-of-the-drowned-king target/orc
 target/release/tracker.exe qa orch2-00-throne-bench
 ```
 
-The baker needs Python 3.13, NumPy and SciPy. Every recording is tuned (two pitch methods must agree),
-levelled against its neighbours, and looped without its natural ending being lost. It caches source WAVs by Git blob
+The baker needs Python 3.13, NumPy and SciPy. Pitched recordings are tuned where two pitch
+methods agree (bells and a few unclear takes keep their label), levelled against their neighbours, and held
+notes are looped with their natural ending kept. The choir recordings have no usable ending. It caches source WAVs by Git blob
 ID in `target/bake`, verifies the C6m recording by SHA-256 and writes about
 1.5 GB to `samples/orch2`. The archive reader requests only the ZIP directory
 and the selected AmbiX member. The tracker never downloads assets.
@@ -64,8 +65,9 @@ and orchestral editions.
 * `phrase = 0.8` in `[perform]` shapes each line the way players do: an arch over the phrase, a
   swell in a long note, a little more on high notes and strong beats, a taper at the end. A beat of rest
   ends a phrase. `vibrato = true` gives long flute, oboe, bassoon, trumpet and trombone notes their
-  recorded vibrato. `@vib` and `@nv` choose for one passage.
+  recorded vibrato. `@vib` and `@nv` choose by hand and stay on until the next articulation.
 * A held note loops until its gate and then plays the ending the player recorded, joined in phase.
+  The choirs have no recorded ending and die away over about 0.7 s.
 * Try `1:@spic:e4 3 5 8:@sus - -:e7 7:@leg 6`. Articulations and dynamics
   carry through unmarked notes until the next section. The track's `art`
   overrides the instrument's `default_art` at section start.
@@ -77,8 +79,8 @@ and orchestral editions.
   uses female voices and the lower choir uses male voices. Marcato and
   sforzando use accented sustains. Legato uses a scripted crossfade.
   Sources have uneven sampling intervals. Neighbour alternates use recordings
-  within two semitones when available. Section players may share a recording
-  in sparse zones.
+  within two semitones when available. Section players never share a recording:
+  where there are too few, fewer players sound. A section plays all straight or all with vibrato.
 * The optional `[hall]` table enables seat reflections, six section buses
   and a mono send to a stereo convolution return. Use `bus` on a track to
   override seat routing with strings, winds, brass, choir, perc or aux.

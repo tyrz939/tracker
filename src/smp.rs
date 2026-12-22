@@ -156,20 +156,28 @@ impl Sample {
         if players > 1 {
             // Every player of a section needs a recording of their own. Two copies of one
             // recording a few milliseconds apart are a chorus effect, not two players.
-            let near = (primary.root - midi).abs().max(4);
-            for z in zones.iter().filter(|z| {
-                (z.art == key || held && matches!(z.art.as_str(), "sus" | "vib"))
-                    && z.layer == 0
-                    && (z.root - midi).abs() <= near
-            }) {
-                let n = takes
-                    .iter()
-                    .filter(|t| t.0 == z.art.as_str() && t.1 == z.root)
-                    .count();
-                takes.push((z.art.as_str(), z.root, n))
+            // Straight and vibrato takes never mix: the whole section plays one way.
+            let near = (primary.root - midi).abs().max(5);
+            let count = |root: i32, layer: usize| {
+                let of = |z: &&Zone| z.art == key && z.root == root && z.layer == layer;
+                zones.iter().filter(of).count()
+            };
+            for z in zones
+                .iter()
+                .filter(|z| z.art == key && z.layer == 0 && (z.root - midi).abs() <= near)
+            {
+                let n = takes.iter().filter(|t| t.1 == z.root).count();
+                // A louder layer with fewer alternates has to go round as well.
+                let own = (0..).map(|l| count(z.root, l)).take_while(|&c| c > 0).min();
+                if own.is_some_and(|own| n < own) {
+                    takes.push((key, z.root, n))
+                }
             }
             takes.sort_by_key(|&(_, root, n)| ((root - midi).abs(), n));
             takes.truncate(players + 2);
+            // Each time round, the alternates left over get their turn.
+            let round = a.rr as usize / takes.len().max(1);
+            takes.iter_mut().for_each(|t| t.2 += round);
         } else {
             let real = zones
                 .iter()
@@ -632,8 +640,41 @@ onset_ms=12"#,
                 },
             )
             .unwrap();
-            // Two alternates below, one shared louder layer above.
-            assert_eq!(of(&s), [0, 1, 2, 2]);
+            // The louder layer has one recording, so one player takes both alternates in turn.
+            assert_eq!(of(&s), [rr as usize % 2, 2]);
+        }
+        let mut z = p.zones.as_ref().unwrap().to_vec();
+        z.push(z[2].clone());
+        p.zones = Some(z.into());
+        let s = Sample::new(&p, 60, 0., None, &mut 0, 48000., Attack::default()).unwrap();
+        assert_eq!(of(&s), [0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn a_section_plays_all_straight_or_all_with_vibrato() {
+        let mut p = patch("loop");
+        p.inst.sample.as_mut().unwrap().players = 2;
+        let straight = p.zones.as_ref().unwrap()[0].clone();
+        let zones = [("sus", 60), ("sus", 64), ("vib", 60), ("vib", 64)].map(|(art, root)| {
+            let mut z = straight.clone();
+            z.art = art.to_owned();
+            z.root = root;
+            z.lo = root - 2;
+            z.hi = root + 1;
+            z
+        });
+        p.zones = Some(zones.to_vec().into());
+        for (vibrato, want) in [(false, "sus"), (true, "vib")] {
+            for rr in 0..4 {
+                let a = Attack {
+                    rr,
+                    vibrato,
+                    ..Default::default()
+                };
+                let s = Sample::new(&p, 60, 0., None, &mut 0, 48000., a).unwrap();
+                assert_eq!(s.cursors.len(), 2);
+                assert!(s.cursors.iter().all(|c| s.zones[c.zone].art == want));
+            }
         }
     }
 }

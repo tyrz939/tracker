@@ -1084,10 +1084,10 @@ fn abrupt_endings(x: &[f32]) -> Vec<(f64, f64)> {
         .map(|c| c.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / c.len() as f64)
         .collect();
     let mean = |a: usize, b: usize| level[a..b].iter().sum::<f64>() / (b - a) as f64;
-    let mut drops: Vec<(usize, f64)> = (5..level.len().saturating_sub(15))
+    let mut drops: Vec<(usize, f64)> = (5..level.len().saturating_sub(10))
         .filter_map(|i| {
             let before = 10. * mean(i - 5, i).max(1e-12).log10();
-            let after = 10. * mean(i + 10, i + 15).max(1e-12).log10();
+            let after = 10. * mean(i + 5, i + 10).max(1e-12).log10();
             (before > -48. && before - after >= 8.).then_some((i, before - after))
         })
         .collect();
@@ -1631,6 +1631,24 @@ pub fn main(mut args: Vec<String>) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_steady_decay_is_measured_over_a_fifth_of_a_second() {
+        let decay = |per_second: f64| -> Vec<f32> {
+            (0..RATE as usize * 2)
+                .flat_map(|i| {
+                    let t = i as f64 / f64::from(RATE);
+                    let level = 0.5 * 10f64.powf(-per_second * (t - 0.5).max(0.) / 20.);
+                    let s = (std::f64::consts::TAU * 1000. * t).sin() * level;
+                    [s as f32; 2]
+                })
+                .collect()
+        };
+        // 30 dB a second is 6 dB in 0.2 s, and 60 dB a second is 12.
+        assert!(abrupt_endings(&decay(30.)).is_empty());
+        let steep = abrupt_endings(&decay(60.));
+        assert!((steep[0].1 - 12.).abs() < 0.2, "{steep:?}");
+    }
 
     #[test]
     fn a_full_scale_sine_measures_as_the_standard_says() {
