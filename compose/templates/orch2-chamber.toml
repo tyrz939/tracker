@@ -1,0 +1,129 @@
+# Starter template: Classical Chamber Orchestra (RT Orchestra v2)
+# Drier hall, no choir or cinematic percussion.
+# intent: A lead=vln1 energy=4 tension=3
+name = "draft-orch2-chamber"
+mood = "Draft classical chamber sketch"
+key = "G"
+mode = "major"
+bar = 16
+bpm = 104
+beat = 4
+gain = 0.82
+looped = false
+polyphony = 120
+forms = ["A"]
+
+[perform]
+human = 0.70
+lookahead = true
+phrase = 0.8
+vibrato = true
+
+[hall]
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 0.90
+predelay_ms = 12
+early = 0.44
+wet = 0.50
+width = 1.0
+damp_hz = 9000
+
+[[tracks]]
+name = "fl"
+inst = "o2_flute"
+seat = "fl"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.95
+
+[[tracks]]
+name = "ob"
+inst = "o2_oboe"
+seat = "ob"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.80
+
+[[tracks]]
+name = "cl"
+inst = "o2_clarinet"
+seat = "cl"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.92
+
+[[tracks]]
+name = "bn"
+inst = "o2_bassoon"
+seat = "bn"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.88
+
+[[tracks]]
+name = "hns"
+inst = "o2_horns"
+seat = "hn"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.78
+
+[[tracks]]
+name = "vln1"
+inst = "o2_violins"
+seat = "vln1"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.74
+
+[[tracks]]
+name = "vln2"
+inst = "o2_violins"
+seat = "vln2"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.66
+
+[[tracks]]
+name = "vla"
+inst = "o2_violas"
+seat = "vla"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.64
+
+[[tracks]]
+name = "vc"
+inst = "o2_celli"
+seat = "vc"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.68
+
+[[tracks]]
+name = "cb"
+inst = "o2_basses"
+seat = "cb"
+kind = "melody"
+octave = 1
+gate = 0.98
+vel = 0.52
+
+[sections.A]
+bars = 2
+bpm = 104
+chords = "1 57"
+tempo = "100 97+60"
+[sections.A.play]
+vln1 = "5:@sus:e4 - - - 3 - 5 - 8 - - - 7 - 8 - | 9 - - - 7 - - - 5 - - - . . . ."
+vln2 = "3:@spic:e2 . 5 . 3 . 5 . 3 . 5 . 3 . 5 . | 4 . 6 . 4 . 6 . 2 . 4 . . . . ."
+vc   = "1:@pizz:e3 . . . 5, . . . 1 . . . 5, . . . | 5, . . . 2 . . . 5, . . . . . . ."

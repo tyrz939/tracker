@@ -1,0 +1,120 @@
+# Starter template: Cozy Fantasy Tavern (6/8 Jig in Wooden Inn Acoustic)
+# No choir, no brass fanfares, no cymbal crashes.
+# intent: A lead=vln1 energy=6 tension=3
+name = "draft-tavern"
+mood = "Draft lively wooden-inn tavern jig"
+key = "D"
+mode = "mixolydian"
+bar = 6
+bpm = 118
+beat = 3
+gain = 0.82
+looped = false
+polyphony = 96
+forms = ["A"]
+
+[perform]
+human = 0.72
+lookahead = true
+phrase = 0.8
+vibrato = true
+
+[hall]
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 0.70
+predelay_ms = 7
+early = 0.50
+wet = 0.36
+width = 0.92
+damp_hz = 6400
+
+[[tracks]]
+name = "fl"
+inst = "o2_flute"
+seat = "fl"
+kind = "melody"
+octave = 5
+gate = 0.98
+vel = 0.90
+
+[[tracks]]
+name = "ob"
+inst = "o2_oboe"
+seat = "ob"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.78
+
+[[tracks]]
+name = "cl"
+inst = "o2_clarinet"
+seat = "cl"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.88
+
+[[tracks]]
+name = "bn"
+inst = "o2_bassoon"
+seat = "bn"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.86
+
+[[tracks]]
+name = "harp"
+inst = "o2_harp"
+seat = "harp"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.72
+
+[[tracks]]
+name = "vln1"
+inst = "o2_violins"
+seat = "vln1"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.78
+
+[[tracks]]
+name = "vla"
+inst = "o2_violas"
+seat = "vla"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.62
+
+[[tracks]]
+name = "vc"
+inst = "o2_celli"
+seat = "vc"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.66
+
+[[tracks]]
+name = "gc"
+inst = "o2_gran_cassa"
+seat = "perc"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.42
+
+[sections.A]
+bars = 2
+bpm = 118
+chords = "1 7"
+[sections.A.play]
+vln1 = "8:@sus:e5 - 5:@spic 3:@sus - 5:@spic | 7:@sus - 5:@spic 4:@sus - 5:@spic"
+harp = "1,:e4 - 5, 1_3_5 - 5, | 7,, - 4, 7,_2_4 - 4,"
+vc   = "1:@pizz:e4 . . 5 . . | 7, . . 4 . ."
+gc   = "1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . ."

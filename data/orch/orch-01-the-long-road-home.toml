@@ -1,0 +1,307 @@
+# Orchestral 1: The Long Road Home.
+# Six connected movements in D major (with an F major tutti banner and a D harmonic minor 12/8
+# northern march), built around the Kindle motif (`5, 1 2 3 5`) in a concert hall (`[stage]`).
+name = "orch-01-the-long-road-home"
+mood = "Orchestral: dawn flute and harp, heroic French horns, rising spiccato into an F-major tutti banner, a dark 12/8 northern march, and a quiet plagal return"
+scenes = ["overworld", "citadel"]
+gap_s = [60.0, 180.0]
+key = "D"
+mode = "major"
+step_ticks = 13
+bar = 16
+gain = 1.05
+looped = false
+humanize_ms = 9.0
+polyphony = 96
+forms = ["Dawn Road Ascent Banner North Home"]
+
+[stage]
+reverb_s = 2.8
+size = 1.3
+early = 0.55
+width = 0.72
+
+[[tracks]]
+name = "flute"
+inst = "orch_flute"
+kind = "melody"
+octave = 5
+vel = 0.74
+seat = "fl"
+mono = true
+gate = 0.94
+
+[[tracks]]
+name = "oboe"
+inst = "orch_oboe"
+kind = "melody"
+octave = 4
+vel = 0.56
+seat = "ob"
+mono = true
+gate = 0.94
+
+[[tracks]]
+name = "clar"
+inst = "orch_clarinet"
+kind = "melody"
+octave = 4
+vel = 0.76
+seat = "cl"
+mono = true
+gate = 0.94
+
+[[tracks]]
+name = "horns"
+inst = "orch_horns"
+kind = "melody"
+octave = 3
+vel = 0.80
+seat = "hn"
+gate = 0.95
+
+[[tracks]]
+name = "horn"
+inst = "orch_horn_solo"
+kind = "melody"
+octave = 3
+vel = 0.72
+seat = "hn"
+mono = true
+gate = 0.95
+
+[[tracks]]
+name = "tpts"
+inst = "orch_trumpets"
+kind = "melody"
+octave = 4
+vel = 0.62
+seat = "tpt"
+gate = 0.92
+
+[[tracks]]
+name = "tbns"
+inst = "orch_trombones"
+kind = "chord"
+octave = 2
+vel = 0.62
+seat = "tbn"
+voices = 3
+gate = 0.95
+
+[[tracks]]
+name = "vln1"
+inst = "orch_violins"
+kind = "melody"
+octave = 5
+vel = 0.74
+seat = "vln1"
+gate = 0.96
+
+[[tracks]]
+name = "vln2"
+inst = "orch_violins"
+kind = "melody"
+octave = 4
+vel = 0.60
+seat = "vln2"
+gate = 0.96
+
+[[tracks]]
+name = "spicc"
+inst = "orch_spiccato"
+kind = "arp"
+octave = 4
+vel = 0.66
+seat = "vln1"
+gate = 0.5
+
+[[tracks]]
+name = "vla"
+inst = "orch_violas"
+kind = "chord"
+octave = 3
+vel = 0.52
+seat = "vla"
+voices = 3
+gate = 0.98
+
+[[tracks]]
+name = "vc"
+inst = "orch_celli"
+kind = "melody"
+octave = 3
+vel = 0.68
+seat = "vc"
+gate = 0.96
+
+[[tracks]]
+name = "cb"
+inst = "orch_basses"
+kind = "bass"
+octave = 1
+vel = 0.66
+seat = "cb"
+gate = 0.96
+
+[[tracks]]
+name = "pizz"
+inst = "orch_pizz"
+kind = "arp"
+octave = 3
+vel = 0.56
+seat = "vc"
+gate = 0.7
+
+[[tracks]]
+name = "harp"
+inst = "orch_harp"
+kind = "arp"
+octave = 3
+vel = 0.56
+seat = "harp"
+gate = 0.95
+
+[[tracks]]
+name = "choir"
+inst = "orch_choir"
+kind = "chord"
+octave = 4
+vel = 0.50
+seat = "choir"
+voices = 4
+gate = 0.98
+
+[[tracks]]
+name = "choir_men"
+inst = "orch_choir_men"
+kind = "chord"
+octave = 3
+vel = 0.44
+seat = "choir"
+voices = 3
+gate = 0.98
+
+[[tracks]]
+name = "timp"
+inst = "orch_timpani"
+kind = "bass"
+octave = 2
+vel = 0.72
+seat = "timp"
+gate = 0.85
+
+[[tracks]]
+name = "cassa"
+inst = "orch_gran_cassa"
+kind = "drum"
+octave = 2
+vel = 0.80
+seat = "perc"
+gate = 0.8
+
+[[tracks]]
+name = "swell"
+inst = "orch_cymbal_swell"
+kind = "drum"
+octave = 4
+vel = 0.72
+seat = "perc"
+gate = 0.98
+
+[[tracks]]
+name = "crash"
+inst = "orch_piatti"
+kind = "drum"
+octave = 4
+vel = 0.74
+seat = "perc"
+gate = 0.9
+
+# 1. Dawn — misty valley opening: harp ripples, pianissimo strings, solo flute slurs the first half.
+[sections.Dawn]
+bars = 8
+tempo = "88 - 100 - - - - 92"
+chords = "1 19 4^5 1 6 4 1^3 5s4"
+[sections.Dawn.play]
+harp = "1 . 5 . 8 . 5 . 9 . 8 . 5 . 3 . | 1 . 5 . 9 . 8 . 5 . 9 . 10 . 8 . | 1 . 5 . 8 . 5 . 10 . 8 . 5 . 3 . | 1 . 5 . 8 . 5 . 9 . 8 . 5 . . . | 1 . 5 . 8 . 5 . 10 . 8 . 5 . 3 . | 1 . 5 . 8 . 5 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 5 . 10 . 8 . 5 . 3 . | 1 . 4 . 5 . 8 . 9 . 8 . 5 . . ."
+vla  = "x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - -:e2 - - - - - - - | x:e2 - - - - - - - -:e3 - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e2 - - - - - - -"
+vc   = "1:e3 - - - - - - - - - - - - - - - | 1:e3 - - - - - - - - - - - - - - - | 1:e3 - - - - - - - 2:l - - - - - - - | 1:l - - - - - - - - - - - - - - - | 6,:e3 - - - - - - - - - - - - - - - | 4,:l - - - - - - - - - - - - - - - | 3,:l - - - - - - - - - - - - - - - | 5,:l - - - - - - - -:e2 - - - - - - -"
+flute = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 5,:e3 - - - 1:l - 2:l - 3:l - - - 5:l:e4 - - - | 6:l - - 5:l 3:l - - - 2:l:e3 - - - - - . . | 1:e3 - 2:l - 3:l - 5:l:e4 - 8:l - - - 7:l - 6:l - | 5:l:e4 - - - - - - - -:e2 - - - . . . ."
+
+# 2. Road — French horns take the full 8-bar theme mp->f over celli and pizzicato; oboe answers.
+[sections.Road]
+bars = 8
+chords = "1 5^3 6 4 1^5 4 2m7 5"
+[sections.Road.play]
+horns = "5,:e4 - - - 1:l - 2:l - 3:l - - - 5:l:e5 - - - | 6:l - - 5:l 3:l - - - 2:l:e4 - - - - - . . | 1:e4 - 2:l - 3:l - 5:l:e5 - 8:l:e6 - - - 7:l - 6:l - | 5:l:e6 - - - - - - - -:e4 - - - . . . . | 6:e5 - - - 8:l - - - 9:l:e6 - 8:l - 6:l - - - | 5:l - - 3:l 2:l - - - 1:l:e5 - - - 2:l - - - | 3:e5 - 5:l - 8:l:e6 - - - 9:l - - - 7:l - - - | 8:l:e6 - - - - - - - -:e4 - - - - . . ."
+oboe  = "{ . . . . . . . . . . . . . . . . }*3 | . . . . . . . . 5:e4 - 6:l - 7:l - 8:l - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . 5:e4 - 6:l - 5:l - 3:l ."
+vla   = "x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | x:e5 - - - - - - - - - - - - - - - | x:e5 - - - - - - - -:e6 - - - - - - - | x:e5 - - - - - - - -:e4 - - - - - - -"
+vln2  = "3:e3 - - - - - - - 5:l - - - - - - - | 5:l - - - - - - - 4:l - - - - - - - | 3:e4 - - - - - - - 6:l - - - - - - - | 4:l - - - - - - - 5:l - - - - - - - | 5:e4 - - - - - - - 8:l - - - - - - - | 6:l - - - - - - - 5:l - - - - - - - | 6:e5 - - - - - - - 5:l - - - - - - - | 5:l - - - - - - - -:e4 - - - - - - -"
+vc    = "1:e4 - - - - - - - 3:l - - - 5:l - - - | 7,:l - - - - - - - 2:l - - - - - - - | 6,:e4 - - - - - - - 3:l - - - - - - - | 4,:l - - - - - - - 6,:l - - - - - - - | 5,:e5 - - - - - - - 1:l - - - - - - - | 4,:l - - - - - - - 6,:l - - - - - - - | 2,:e5 - - - - - - - 4,:l - - - - - - - | 5,:l - - - - - - - -:e4 - - - - - - -"
+cb    = "1:e4 - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | 1:e5 - - - - - - - - - - - - - - - | 1:e5 - - - - - - - - - - - - - - - | 1:e5 - - - - - - - - - - - - - - - | 1:e5 - - - - - - - - - - - - - - -"
+pizz  = "{ 1 . 5 . 3 . 5 . 1 . 5 . 8 . 5 . }*8"
+harp  = "{ 1 . . . 5 . . . 8 . . . 5 . . . }*8"
+
+# 3. Ascent — driving spiccato ostinato, crescendo timpani roll & suspended cymbal into F major.
+[sections.Ascent]
+bars = 4
+tempo = "100 - 108 112"
+chords = "b6 b7 b6 b6/57b"
+[sections.Ascent.play]
+spicc = "1:g3:e3 5:g3 8:g3 5:g3 1:g3 5:g3 8:g3 5:g3 1:g3:e4 5:g3 8:g3 5:g3 1:g3 5:g3 8:g3 5:g3 | 1:g3:e4 5:g3 8:g3 5:g3 1:g3 5:g3 8:g3 5:g3 1:g3:e5 5:g3 8:g3 5:g3 1:g3 5:g3 8:g3 5:g3 | 1:g3:e5 5:g3 8:g3 5:g3 1:g3 5:g3 8:g3 5:g3 1:g3:e6 5:g3 8:g3 5:g3 1:g3 5:g3 8:g3 5:g3 | 1:g3:e6 5:g3 8:g3 5:g3 1:g3 5:g3 8:g3 5:g3 1:g3:e7 5:g3 8:g3 5:g3 8:g3 10:g3 12:g3 15:g3"
+tbns  = "x:e3 - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | x:e5 - - - - - - - -:e6 - - - - - - - | x:e6 - - - - - - - x:e7 - - - - - - -"
+horns = "b6,:e4 - - - - - - - -:e5 - - - - - - - | b7,:l:e5 - - - - - - - -:e6 - - - - - - - | 1:l:e6 - - - - - - - 2:l - - - - - - - | 3:l:e7 - - - - - - - 5:l - - - - - - -"
+cb    = "1:e4 - - - - - - - - - - - - - - - | 1:e5 - - - - - - - - - - - - - - - | 1:e6 - - - - - - - - - - - - - - - | 1:e6 - - - - - - - 1:e7 - - - - - - -"
+timp  = "1:e4 . . . 1:e4 . . . 1:e5 . . . 1:e5 . 1:e5 . | 1:e5 . . . 1:e5 . . . 1:e6 . . . 1:e6 . 1:e6 . | 1:r6:e3 - - - - - - - -:e5 - - - - - - - | 1:r6:e5 - - - - - - - -:e7 - - - - - - -"
+swell = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x:e1 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e8 - - - - - - ."
+
+# 4. Banner — heroic F major tutti: violins & trumpets in octaves, horns countermelody, full choir.
+[sections.Banner]
+bars = 8
+key = "F"
+step_ticks = 12
+chords = "1 5 6m 4 1^3 4 5s4 5"
+[sections.Banner.play]
+vln1  = "5,:e7 - - - 1:l - 2:l - 3:l - - - 5:l - - - | 6:l - - 5:l 3:l - - - 2:l - - - - - . . | 1:e7 - 2:l - 3:l - 5:l - 8:l:e8 - - - 7:l - 6:l - | 5:l:e7 - - - - - - - - - - - . . . . | 6:e7 - - - 8:l - - - 9:l:e8 - 8:l - 6:l - - - | 5:l - - 3:l 2:l - - - 1:l - - - 2:l - - - | 3:e7 - 5:l - 8:l:e8 - - - 9:l - - - 7:l - - - | 8:l:e8 - - - - - - - - - - - -:e6 . . ."
+tpts  = "5,:e7 - - - 1:l - 2:l - 3:l - - - 5:l - - - | 6:l - - 5:l 3:l - - - 2:l - - - - - . . | 1:e7 - 2:l - 3:l - 5:l - 8:l:e8 - - - 7:l - 6:l - | 5:l:e7 - - - - - - - - - - - . . . . | 6:e7 - - - 8:l - - - 9:l:e8 - 8:l - 6:l - - - | 5:l - - 3:l 2:l - - - 1:l - - - 2:l - - - | 3:e7 - 5:l - 8:l:e8 - - - 9:l - - - 7:l - - - | 8:l:e8 - - - - - - - - - - - -:e6 . . ."
+vln2  = "3:e6 - - - 5:l - - - 8:l - - - 5:l - - - | 4:l - - - 2:l - - - 7,:l - - - - - - - | 3:e6 - - - 6:l - - - 8:l - - - 6:l - - - | 4:l - - - 6:l - - - 8:l - - - - - - - | 5:e7 - - - 8:l - - - 10:l - - - 8:l - - - | 6:l - - - 8:l - - - 6:l - - - 4:l - - - | 5:e7 - - - 8:l - - - 7:l - - - 5:l - - - | 5:l - - - 7:l - - - 8:l - - - - - - -"
+horns = "1:e7 - - - 3:l - 5:l - 8:l - - - 7:l - - - | 5:l - - - 7:l - - - 9:l - - - 7:l - - - | 6:e7 - - - 8:l - - - 6:l - - - 5:l - - - | 4:l - - - 6:l - - - 8:l - - - 7:l - - - | 8:e7 - - - 6:l - - - 5:l - - - 3:l - - - | 4:l - - - 6:l - - - 8:l - - - 6:l - - - | 5:e7 - - - 4:l - - - 5:l - - - 7:l - - - | 8:l - - - 5:l - - - 5:l - - - - - - -"
+tbns  = "x:e6 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e7 - - - - - - - -:e5 - - - - - - -"
+vla   = "x:e6 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - -"
+vc    = "1:e7 - - - - - - - 5:l - - - - - - - | 5:l - - - - - - - 2:l - - - - - - - | 6,:e7 - - - - - - - 3:l - - - - - - - | 4,:l - - - - - - - 1:l - - - - - - - | 3:e7 - - - - - - - 5:l - - - - - - - | 4:l - - - - - - - 6:l - - - - - - - | 5:e7 - - - - - - - 4:l - - - - - - - | 5:l - - - - - - - 5,:l - - - - - - -"
+cb    = "1:e7 - - - - - - - - - - - - - - - | 1:e7 - - - - - - - - - - - - - - - | 1:e7 - - - - - - - - - - - - - - - | 1:e7 - - - - - - - - - - - - - - - | 1:e7 - - - - - - - - - - - - - - - | 1:e7 - - - - - - - - - - - - - - - | 1:e7 - - - - - - - - - - - - - - - | 1:e7 - - - - - - - - - - - - - - -"
+choir = "x:e6 - - - - - - - - - - - - - - - | x:e6 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e7 - - - - - - - - - - - - - - - | x:e8 - - - - - - - - - - - - - - - | x:e7 - - - - - - - -:e5 - - - - - - -"
+timp  = "1:e7 . . . . . . . 5:e6 . . . 1:e6 . . . | 1:e7 . . . . . . . 5:e6 . . . . . . . | 1:e7 . . . . . . . 1:e6 . . . 5:e6 . . . | 1:e7 . . . . . . . 1:e6 . . . 1:e6 . . . | 1:e7 . . . . . . . 5:e6 . . . 1:e6 . . . | 1:e7 . . . . . . . 5:e6 . . . . . . . | 1:e7 . . . 1:e6 . . . 1:r6:e5 - - - -:e7 - - - | 1:e8 . . . . . . . . . . . . . . ."
+cassa = "X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | X . . . . . . . . . . . . . . ."
+crash = "X . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | X . . . . . . . . . . . . . . ."
+
+# 5. North — dark 12/8 march in D harmonic minor: men's choir, low trombones, cello theme, solo horn.
+[sections.North]
+bars = 8
+key = "D"
+mode = "harmonic"
+bar = 12
+step_ticks = 16
+chords = "1 6 4 5M 1 b2 5+ 5M7b"
+[sections.North.play]
+choir_men = "x:e4 - - - - - - - - - - - | x:e4 - - - - - - - - - - - | x:e5 - - - - - - - - - - - | x:e5 - - - - - - - - - - - | x:e5 - - - - - - - - - - - | x:e6 - - - - - - - - - - - | x:e6 - - - - - - - - - - - | x:e5 - - - - - - - -:e3 - - -"
+tbns      = "x:e4 - - - - - - - - - - - | x:e4 - - - - - - - - - - - | x:e4 - - - - - - - - - - - | x:e5 - - - - - - - - - - - | x:e5 - - - - - - - - - - - | x:e5 - - - - - - - - - - - | x:e6 - - - - - - - - - - - | x:e5 - - - - - - - -:e3 - - -"
+vc        = "5,:e5 - - 1:l - - 2:l - - 3:l - - | 6:l - - 5:l - - 3:l - - 2:l - - | 4:e5 - - 3:l - - 2:l - - 1:l - - | 7,:l:e6 - - - - - 5,:l - - . . . | 1:e5 - - 3:l - - 5:l - - 6:l - - | b2':l:e6 - - 8:l - - 6:l - - 5:l - - | #2':l:e6 - - 7:l - - 5:l - - #4:l - - | 5:l:e5 - - - - - -:e3 - - . . ."
+horn      = ". . . . . . . . . . . . | . . . . . . 5:e4 - - 6:l - - | 4:l - - - - - . . . . . . | . . . . . . 5:e5 - - 7:l - - | 8:l - - - - - . . . . . . | . . . . . . b2':e5 - - 8:l - - | 7:l - - - - - . . . . . . | . . . . . . 5:e4 - - 3:l:e3 - -"
+cb        = "1:e5 - - - - - 1:e4 - - - - - | 1:e5 - - - - - 1:e4 - - - - - | 1:e5 - - - - - 1:e4 - - - - - | 1:e5 - - - - - 5,:e5 - - - - - | 1:e5 - - - - - 1:e4 - - - - - | 1:e6 - - - - - 1:e5 - - - - - | 1:e6 - - - - - 1:e5 - - - - - | 1:e5 - - - - - -:e3 - - - - -"
+timp      = "1:e4 . . . . . 1:e3 . . 1:e4 . . | 1:e4 . . . . . 1:e3 . . . . . | 1:e4 . . . . . 1:e4 . . 1:e4 . . | 1:e5 . . . . . 1:r4:e3 - - -:e5 - - | 1:e5 . . . . . 1:e4 . . 1:e4 . . | 1:e5 . . . . . 1:e4 . . . . . | 1:e6 . . . . . 1:r4:e4 - - -:e6 - - | 1:e5 . . . . . . . . . . ."
+
+# 6. Home — strings, harp and solo clarinet return to D major with a ritardando and plagal fade to niente.
+[sections.Home]
+bars = 6
+tempo = "92 - 84 - 70/58 50"
+chords = "4 1^3 2m9 5s4 4 19"
+[sections.Home.play]
+harp = "1 . 5 . 8 . 5 . 9 . 8 . 5 . 3 . | 1 . 5 . 8 . 5 . 10 . 8 . 5 . 3 . | 1 . 5 . 8 . 9 . 5 . 8 . 5 . 3 . | 1 . 4 . 5 . 8 . 9 . 8 . 5 . . . | 1:e3 . 5 . 8 . 5 . 9:e2 . . . . . . . | 1:e1 . 5 . 8 . . . . . . . . . . ."
+vln1 = "6:e4 - - - - - - - 5:l - - - - - - - | 5:l - - - - - - - 3:l - - - - - - - | 4:l:e3 - - - - - - - 3:l - - - 2:l - - - | 2:l - - - - - - - 1:l - - - - - - - | 4:e2 - - - - - - - 3:l - - - 2:l - - - | 1:l:e2 - - - -:e1 - - - -:e0 - - - . . . ."
+vln2 = "4:e3 - - - - - - - - - - - - - - - | 3:l - - - - - - - - - - - - - - - | 2:l - - - - - - - - - - - - - - - | 1:l - - - - - - - 7,:l - - - - - - - | 1:e2 - - - - - - - - - - - - - - - | 1:l:e2 - - - -:e1 - - - -:e0 - - - . . . ."
+vla  = "x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - -:e2 - - - - - - - | x:e2 - - - - - - - -:e1 - - - - - - - | x:e1 - - - - - - - -:e0 - - - . . . ."
+vc   = "4,:e3 - - - - - - - - - - - - - - - | 3,:l - - - - - - - - - - - - - - - | 2,:l - - - - - - - - - - - - - - - | 5,:l - - - - - - - - - - - - - - - | 4,:e2 - - - - - - - - - - - - - - - | 1,:l:e1 - - - - - - - -:e0 - - - . . . ."
+cb   = "1:e3 - - - - - - - - - - - - - - - | 1:e3 - - - - - - - - - - - - - - - | 1:e3 - - - - - - - - - - - - - - - | 1:e3 - - - - - - - - - - - - - - - | 1:e2 - - - - - - - - - - - - - - - | 1:e1 - - - - - - - -:e0 - - - . . . ."
+clar = "6:e4 - - - 8:l - - - 9:l - 8:l - 6:l - - - | 5:l - - 3:l 2:l - - - 1:l - - - 2:l - - - | 3:e4 - 5:l - 8:l - - - 9:l - - - 7:l - - - | 8:l:e3 - - - - - - - - - - - . . . . | 6:e2 - - - 5:l - - - 4:l - - - 3:l - - - | 5:l:e2 - - - -:e1 - - - -:e0 - - - . . . ."

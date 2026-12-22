@@ -1,0 +1,168 @@
+# Main menu (boot2 tune-up): Hearth from orbit, the first look. D lydian at 60 a minute (a bar
+# is four seconds): a supersaw pad swells open on D, then E major over D's bass-free air, the
+# raised fourth that sounds like light coming over the limb. A glass pluck arpeggio rings into a
+# dotted echo, a sub holds the floor, FM bells drift in from the seed, and a singing lead takes
+# the tune in the B section with a glass counterline answering in its breaths. The C section
+# thins to bells and air, an FM glass quotes the tune once, and the last bar breathes before
+# it loops. Loops while the menu is up.
+#
+# boot2: the arpeggio and lead are the foreground now (the sub and pad sat on top of every
+# section); the pad and lead swell and taper; the B tune gets vibrato, glides and a counterline;
+# the arpeggio varies its eighth bar; C carries a remembered fragment of the tune.
+#
+# intent: I  lead=pad       energy=2 tension=2 withhold=arp,lead,counter
+# intent: A  lead=arp       energy=4 tension=3 withhold=lead,counter
+# intent: B  lead=lead      energy=6 tension=4
+# lint: ok HARMONIC_CLASH C:4
+# intent: C  lead=memory    energy=2 tension=5 withhold=arp,lead
+name = "boot2-01-hearthlight"
+mood = "Main menu: D lydian, a supersaw swell, a glass arpeggio ringing into the echo, a singing lead with a glass answer; wonder"
+scenes = ["menu"]
+gap_s = [4.0, 8.0]
+key = "D"
+mode = "lydian"
+step_ticks = 15
+bar = 16
+gain = 2.12
+looped = true
+humanize_ms = 6.0
+polyphony = 96
+forms = ["I A B C A B", "I A A B C B"]
+
+[fx]
+reverb_s = 7.5
+echo_steps = 3.0
+echo_feedback = 0.5
+echo_tone = 3400.0
+
+[[tracks]]
+name = "pad"
+inst = "pad_super"
+alt = ["pad_pwm"]
+kind = "chord"
+octave = 4
+vel = 0.4
+voices = 4
+gate = 1.0
+
+[[tracks]]
+name = "air"
+inst = "air"
+kind = "melody"
+octave = 5
+vel = 0.5
+gate = 1.0
+
+[[tracks]]
+name = "arp"
+inst = "pluck_glass"
+kind = "arp"
+octave = 4
+vel = 0.74
+pan = -0.25
+gate = 0.8
+
+[[tracks]]
+name = "lead"
+inst = "lead_cs"
+alt = ["lead_sine"]
+kind = "melody"
+octave = 5
+vel = 0.5
+pan = 0.15
+gate = 0.95
+
+[[tracks]]
+name = "counter"
+inst = "dx_glass"
+kind = "melody"
+octave = 5
+vel = 0.3
+pan = -0.35
+gate = 1.0
+
+[[tracks]]
+name = "memory"
+inst = "dx_glass"
+kind = "melody"
+octave = 5
+vel = 0.42
+pan = 0.3
+gate = 1.0
+
+[[tracks]]
+name = "bass"
+inst = "sub_drone"
+kind = "bass"
+octave = 2
+vel = 0.44
+gate = 1.0
+
+[[tracks]]
+name = "bells"
+inst = "fm_bell"
+kind = "drift"
+octave = 5
+vel = 0.4
+pan = 0.35
+drift = { pool = "1 5 8 9 12", gap = [10, 26], len = [4, 8] }
+
+[[tracks]]
+name = "glint"
+inst = "crystal"
+kind = "drift"
+octave = 6
+vel = 0.3
+pan = -0.4
+drift = { pool = "1 5 8 9", gap = [16, 40], len = [3, 6] }
+
+# The swell: pad and air, the bells far off. The pad opens from nothing.
+[sections.I]
+bars = 4
+chords = "1s2 1s2 2 2"
+[sections.I.play]
+pad = "x:e2 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e5 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e6 - - - - - - -"
+air = "5:e3 - - - - - - - -:e5 - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e3 - - - - - - -"
+bass = "1:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - -:e5 - - - - - - -"
+bells = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."
+
+# The arpeggio comes in; the pad holds two bars a chord and breathes on each change.
+[sections.A]
+bars = 8
+chords = "1 1 2 2 1 1 6 5"
+[sections.A.play]
+pad = "x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | x:e5 - - - - - - - -:e6 - - - - - - -"
+arp = [
+  "1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 12 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 8 . 9 . 10 . . . 12 . . .",
+  "1 . 5 . 8 . 9 . 5 . 8 . 10 . 12 . | 1 . 5 . 8 . 9 . 5 . 8 . 10 . 12 . | 1 . 5 . 8 . 9 . 5 . 8 . 10 . 12 . | 1 . 5 . 8 . 9 . 5 . 8 . 10 . 9 . | 1 . 5 . 8 . 9 . 5 . 8 . 10 . 12 . | 1 . 5 . 8 . 9 . 5 . 8 . 10 . 12 . | 1 . 5 . 8 . 9 . 5 . 8 . 10 . 12 . | 1 . 5 . 8 . 9 . 10 . . . . . . .",
+]
+bass = "1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - -"
+bells = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."
+glint = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . ."
+
+# The tune: long notes, the lydian fourth over E; it swells into each note and lets it go.
+# A glass answers in the tune's breaths, never on top of it.
+[sections.B]
+bars = 8
+chords = "1 2 7 6 1 2 5 5"
+[sections.B.play]
+pad = "x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - - - - - - - - - | x:e3 - - - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - - - - - - - - - | x:e4 - - - - - - - -:e5 - - - - - - - | - - - - - - - - -:e3 - - - - - - -"
+arp = "1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . 5 . 9 . 8 . | 1 . 5 . 9 . 5 . 10 . . . 12 . . ."
+lead = "5:e4:v34 - - - -:e5 - - - - - - - 6:p3 - - - | 4:e5:v34 - - - - - - - - - - -:e4 2 - - - | 2:e4 - - - - - - - 3 - - - 4:p2 - - - | 6:e5:v35 - - - -:e6 - - - - - - -:e4 - - . . | 8:e5:v34 - - - - - - - 7:l2 - - - 5 - - - | 6:e6:v34 - - - - - - - 4:p3 - - - -:e4 - - - | 5:e5 - - - - - - - 3 - - - 2 - - - | 2:e5:v34 - - - - - - - -:e3 - - - - - . ."
+counter = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . 9 8 5 | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . 9 - 8 -"
+bass = "1 - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | 1 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+bells = "x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . . | x . . . . . . . . . . . . . . ."
+
+# A breath: no arpeggio, bells and glass in the space left, and the tune remembered once on FM
+# glass, far off. The last bar slows and breathes before the menu loops.
+[sections.C]
+bars = 8
+chords = "6 6 3 3 2 2 1s2 1s2"
+tempo = "100 100 100 100 100 100 98 92+120"
+[sections.C.play]
+pad = "x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e3 - - - - - - - | x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e3 - - - - - - - | x:e3 - - - - - - - -:e4 - - - - - - - | - - - - - - - - -:e3 - - - - - - - | x:e3 - - - - - - - - - - - - - - - | - - - - - - - - -:e2 - - - - - - -"
+air = "3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 3 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -"
+memory = ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 5 - - - - - - - 6 - - - - - - - | 4 - - - - - - - - - - - . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | 5 - - - - - - - 3 - - - 2 - - - | - - - - - - - - - - - - . . . ."
+bass = "1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 1:e4 - - - - - - - - - - - - - - - | - - - - - - - - -:e3 - - - - - - -"
+bells = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."
+glint = "x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . . | x . . . . . . . x . . . . . . ."

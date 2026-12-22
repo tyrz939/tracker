@@ -1,0 +1,358 @@
+# RT Orchestra v2, piece 10: The Copper Flagon. An original fantasy tavern jig in 6/8, D mixolydian.
+# A small band in a wooden room: fiddle-like violins and a nimble flute on the tune, oboe and clarinet
+# trading the high part, the harp strumming like a lute, pizzicato low strings and staccato bassoon for
+# the bounce, and a hand-drum pulse from soft bass-drum and timpani taps. Intro, A A (fiddle, then flute),
+# B B (oboe and clarinet trade, then flute and fiddle), a B minor middle for clarinet and oboe, a turn on
+# A major, the whole band for A B A, and a quick upbeat tag. No choir, no brass, no crashes.
+# intent: Intro lead=harp          energy=2 tension=1 withhold=fl,ob,cl,bn,vln1,vln2
+# intent: A     lead=vln1          energy=4 tension=2 withhold=fl,ob,cl,bn
+# intent: A2    lead=fl            energy=5 tension=2 withhold=ob,cl
+# intent: B     lead=ob,cl         energy=5 tension=3
+# intent: B2    lead=fl,vln1       energy=6 tension=3
+# intent: M     lead=cl,ob         energy=3 tension=5
+# intent: Turn  lead=vln1          energy=5 tension=6
+# intent: A3    lead=fl,vln1       energy=8 tension=3
+# intent: B3    lead=fl,vln1       energy=8 tension=4
+# intent: A4    lead=fl,vln1,ob    energy=9 tension=3
+# intent: Coda  lead=vln1,fl       energy=9 tension=2
+name = "orch2-10-the-copper-flagon"
+mood = "Lively fantasy tavern jig in 6/8: D mixolydian fiddle and flute tune over a strummed harp, pizzicato bass, staccato bassoon and soft hand-drum taps; a B minor middle for clarinet and oboe; the whole band to finish"
+key = "D"
+mode = "mixolydian"
+bar = 6
+bpm = 92
+beat = 3
+gain = 0.8
+looped = false
+polyphony = 128
+forms = ["Intro A A2 B B2 M Turn A3 B3 A4 Coda"]
+
+[perform]
+human = 0.75
+lookahead = true
+
+[hall]
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 0.7
+predelay_ms = 7
+early = 0.5
+wet = 0.26
+width = 0.92
+damp_hz = 6400
+
+[[tracks]]
+name = "fl"
+inst = "o2_flute"
+seat = "fl"
+kind = "melody"
+octave = 5
+gate = 0.98
+vel = 0.86
+
+[[tracks]]
+name = "ob"
+inst = "o2_oboe"
+seat = "ob"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.74
+
+[[tracks]]
+name = "cl"
+inst = "o2_clarinet"
+seat = "cl"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.86
+
+[[tracks]]
+name = "bn"
+inst = "o2_bassoon"
+seat = "bn"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.8
+
+[[tracks]]
+name = "timp"
+inst = "o2_timpani"
+seat = "timp"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.42
+
+[[tracks]]
+name = "gc"
+inst = "o2_gran_cassa"
+seat = "perc"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.4
+
+[[tracks]]
+name = "harp"
+inst = "o2_harp"
+seat = "harp"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.64
+
+[[tracks]]
+name = "vln1"
+inst = "o2_violins"
+seat = "vln1"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.74
+
+[[tracks]]
+name = "vln2"
+inst = "o2_violins"
+seat = "vln2"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.62
+
+[[tracks]]
+name = "vla"
+inst = "o2_violas"
+seat = "vla"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.6
+
+[[tracks]]
+name = "vc"
+inst = "o2_celli"
+seat = "vc"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.62
+
+[[tracks]]
+name = "cb"
+inst = "o2_basses"
+seat = "cb"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.56
+
+# Intro: the harp strums D and C, the drum taps start, and pizzicato basses set the bounce.
+[sections.Intro]
+bars = 4
+key = "D"
+mode = "mixolydian"
+chords = "1 1 7 1"
+tempo = "96 100 100 100"
+[sections.Intro.play]
+timp = ". . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 7,:e2 . . 4,:e1 | . 1:e1 1:e2 . 5,:e1 1:e2"
+gc = "1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1"
+harp = "1,:e4 - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5,"
+vla = ". . . . . . | . . . . . . | . . . . . . | . . 5:@pizz:e3 . . 5"
+vc = ". . . . . . | . . . . . . | . . 2':@pizz:e3 . . 2' | . . 3' . . 3'"
+cb = "1:@pizz:e4 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
+
+# A: the tune on the fiddles, bowed on the long notes and off the string on the quavers.
+[sections.A]
+bars = 8
+key = "D"
+mode = "mixolydian"
+chords = "1 1 7 7 1 1 7 1"
+tempo = "100 - - - - - - 100"
+[sections.A.play]
+timp = ". . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 7,:e2 . . 4,:e1 | . 7,:e1 7,:e2 . 4,:e1 7,:e2 | . . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 7,:e2 . . 4,:e1 | . 1:e1 1:e2 . 5,:e1 1:e2"
+gc = "1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1 | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1"
+harp = "1,:e4 - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5,"
+vln1 = "8:@sus:e5 - 5:@spic 3:@sus - 5:@spic | 6:@sus - 5:@spic 8:@sus - 9:@spic | 9:@sus - 8:@spic 7:@sus - 5:@spic | 4 5 4 2:@sus - - | 8 - 5:@spic 3:@sus - 5:@spic | 6:@sus - 5:@spic 8:@sus - 9:@spic | 11:@sus - 9:@spic 7 8 9 | 8:@sus - 5:@spic 8:@sus - ."
+vla = ". . 5:@pizz:e3 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 4 . . 4 | . . 5 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 5 . . 5"
+vc = ". . 3':@pizz:e3 . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 2' . . 2' | . . 3' . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 3' . . 3'"
+cb = "1:@pizz:e4 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 7, . . 4, . . | 1 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
+
+# A2: the flute takes the tune, the fiddles an octave under; the bassoon joins the bass.
+[sections.A2]
+bars = 8
+key = "D"
+mode = "mixolydian"
+chords = "1 1 7 7 1 1 7 1"
+tempo = "100 - - - - - - 100"
+[sections.A2.play]
+fl = "8:@sus:e5 - 5:@stac 3:@sus - 5:@stac | 6:@sus - 5:@stac 8:@sus - 9:@stac | 9:@sus - 8:@stac 7:@sus - 5:@stac | 4 5 4 2:@sus - . | 8 - 5:@stac 3:@sus - 5:@stac | 6:@sus - 5:@stac 8:@sus - 9:@stac | 11:@sus - 9:@stac 7 8 9 | 8:@sus - 5:@stac 8:@sus - ."
+bn = "1:@stac:e4 . . 5 . . | 1 . . 5 . . | 7, . . 4 . . | 7, . . 4 . . | 1 . . 5 . . | 1 . . 5 . . | 7, . . 4 . . | 1 . . 5 . ."
+timp = ". . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 7,:e2 . . 4,:e1 | . 7,:e1 7,:e2 . 4,:e1 7,:e2 | . . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 7,:e2 . . 4,:e1 | . 1:e1 1:e2 . 5,:e1 1:e2"
+gc = "1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1 | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1"
+harp = "1,:e4 - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5,"
+vln1 = "8:@sus:e4 - 5:@spic 3:@sus - 5:@spic | 6:@sus - 5:@spic 8:@sus - 9:@spic | 9:@sus - 8:@spic 7:@sus - 5:@spic | 4 5 4 2:@sus - - | 8 - 5:@spic 3:@sus - 5:@spic | 6:@sus - 5:@spic 8:@sus - 9:@spic | 11:@sus - 9:@spic 7 8 9 | 8:@sus - 5:@spic 8:@sus - ."
+vla = ". . 5:@pizz:e3 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 4 . . 4 | . . 5 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 5 . . 5"
+vc = ". . 3':@pizz:e3 . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 2' . . 2' | . . 3' . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 3' . . 3'"
+cb = "1:@pizz:e4 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 7, . . 4, . . | 1 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
+
+# B: the high part. Oboe and clarinet trade it two bars at a time; second violins chop the offbeats.
+[sections.B]
+bars = 8
+key = "D"
+mode = "mixolydian"
+chords = "4 4 1 1 4 4 7 1"
+tempo = "100 - - - - - - 100"
+[sections.B.play]
+ob = "11:@sus:e5 - 9:@stac 8:@sus - 6:@stac | 8:@sus - 6:@stac 4:@sus - 6:@stac | . . . . . . | . . . . . . | 11:@sus:e5 - 9:@stac 8:@sus - 6:@stac | 8 9 11 12:@sus - 11:@stac | . . . . . . | . . . . . ."
+cl = ". . . . . . | . . . . . . | 1:@sus:e5 - 3:@stac 5:@sus - 3:@stac | 2:@sus - 1:@stac 3:@sus - 2:@stac | . . . . . . | . . . . . . | 7,:@sus:e5 - 2:@stac 4:@sus - 2:@stac | 1:@sus - 5,:@stac 1:@sus - ."
+bn = "4:@stac:e4 . . 1 . . | 4 . . 1 . . | 1 . . 5 . . | 1 . . 5 . . | 4 . . 1 . . | 4 . . 1 . . | 7, . . 4 . . | 1 . . 5 . ."
+timp = ". . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . 1:e1 1:e2 . 5,:e1 1:e2 | . . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 7,:e2 . . 4,:e1 | . 1:e1 1:e2 . 5,:e1 1:e2"
+gc = "1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1 | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1"
+harp = "4,:e4 - 1 4_6_1' - 1 | 4, - 1 4_6_1' - 1 | 1, - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 4, - 1 4_6_1' - 1 | 4, - 1 4_6_1' - 1 | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5,"
+vln2 = ". 6:@spic:e3 . . 6 . | . 6 . . 6 . | . 5 . . 5 . | . 5 . . 5 . | . 6 . . 6 . | . 6 . . 6 . | . 4 . . 4 . | . 5 . . 5 ."
+vla = ". . 1':@pizz:e3 . . 1' | . . 1' . . 1' | . . 5 . . 5 | . . 5 . . 5 | . . 1' . . 1' | . . 1' . . 1' | . . 4 . . 4 | . . 5 . . 5"
+vc = ". . 6':@pizz:e3 . . 6' | . . 6' . . 6' | . . 3' . . 3' | . . 3' . . 3' | . . 6' . . 6' | . . 6' . . 6' | . . 2' . . 2' | . . 3' . . 3'"
+cb = "4,:@pizz:e4 . . 1 . . | 4, . . 1 . . | 1 . . 5, . . | 1 . . 5, . . | 4, . . 1 . . | 4, . . 1 . . | 7, . . 4, . . | 1 . . 5, . ."
+
+# B2: flute and fiddles together on the high part, the oboe a third under them.
+[sections.B2]
+bars = 8
+key = "D"
+mode = "mixolydian"
+chords = "4 4 1 1 4 4 7 1"
+tempo = "100 - - - - - - 99"
+[sections.B2.play]
+fl = "4:@sus:e5 - 2:@stac 1:@sus - 6,:@stac | 1:@sus - 6,:@stac 4,:@sus - 6,:@stac | 1:@sus - 3:@stac 5:@sus - 3:@stac | 2:@sus - 1:@stac 3:@sus . 2:@stac | 4:@sus - 2:@stac 1:@sus - 6,:@stac | 1 2 4 5:@sus - 4:@stac | 7,:@sus - 2:@stac 4:@sus - 2:@stac | 1:@sus - 5,:@stac 1:@sus - ."
+ob = "2':@sus:e4 - 7:@stac 6:@sus - 4:@stac | 6:@sus - 4:@stac 2:@sus - 4:@stac | 6:@sus - 1':@stac 3':@sus - 1':@stac | 7:@sus - 6:@stac 1':@sus . 7:@stac | 2':@sus - 7:@stac 6:@sus - 4:@stac | 6 7 2' 3':@sus - 2':@stac | 5:@sus - 7:@stac 2':@sus - 7:@stac | 6:@sus - 3:@stac 6:@sus - ."
+bn = "4:@stac:e4 . 4 1 . 1 | 4 . 4 1 . 1 | 1 . 1 5 . 5 | 1 . 1 5 . 5 | 4 . 4 1 . 1 | 4 . 4 1 . 1 | 7, . 7, 4 . 4 | 1 . 1 5 . 5"
+timp = ". . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . 1:e1 1:e2 . 5,:e1 1:e2 | . . 1:e2 . . 5,:e1 | . . 1:e2 . . 5,:e1 | . . 7,:e2 . . 4,:e1 | . 1:e1 1:e2 . 5,:e1 1:e2"
+gc = "1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1 | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . . | 1:e3 . . 1:e2 . 1:e1"
+harp = "4,:e4 - 1 4_6_1' - 1 | 4, - 1 4_6_1' - 1 | 1, - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 4, - 1 4_6_1' - 1 | 4, - 1 4_6_1' - 1 | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5,"
+vln1 = "11:@sus:e5 - 9:@spic 8:@sus - 6:@spic | 8:@sus - 6:@spic 4:@sus - 6:@spic | 8:@sus - 10:@spic 12:@sus - 10:@spic | 9:@sus - 8:@spic 10:@sus - 9:@spic | 11:@sus - 9:@spic 8:@sus - 6:@spic | 8 9 11 12:@sus - 11:@spic | 7:@sus - 9:@spic 11:@sus - 9:@spic | 8:@sus - 5:@spic 8:@sus - ."
+vla = ". . 1':@pizz:e3 . . 1' | . . 1' . . 1' | . . 5 . . 5 | . . 5 . . 5 | . . 1' . . 1' | . . 1' . . 1' | . . 4 . . 4 | . . 5 . . 5"
+vc = ". . 6':@pizz:e3 . . 6' | . . 6' . . 6' | . . 3' . . 3' | . . 3' . . 3' | . . 6' . . 6' | . . 6' . . 6' | . . 2' . . 2' | . . 3' . . 3'"
+cb = "4,:@pizz:e4 . . 1 . . | 4, . . 1 . . | 1 . . 5, . . | 1 . . 5, . . | 4, . . 1 . . | 4, . . 1 . . | 7, . . 4, . . | 1 . . 5, . ."
+
+# M: B minor, the room quietens. The clarinet sings the middle tune in its chalumeau over the harp,
+# then the oboe takes it with the clarinet a third under and the fiddles holding long notes.
+[sections.M]
+bars = 16
+key = "B"
+mode = "minor"
+chords = "1 1 6 7 1 4 5M 1 1 1 6 7 1 4 5M 1"
+tempo = "96 - - - - - - 94+60 96 - - - - - - 92+120"
+[sections.M.play]
+fl = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 8:@sus:e2 - - - - - | 8 - - - - - | 7 - - - - - | 8 - - - - ."
+ob = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 5':e4 - - 4' 3' 2' | 1' - 2' 3' - 5' | 6' - 5' 4' - 3' | 2' - - 7 - . | 5' - - 4' 3' 2' | 4' - 5' 6' - 1'' | 5' - 4' 3' - 2' | 1' - - 1' - ."
+cl = "5:e4 - - 4 3 2 | 1 - 2 3 - 5 | 6 - 5 4 - 3 | 2 - - 7, - . | 5 - - 4 3 2 | 4 - 5 6 - 8 | 5 - 4 3 - 2 | 1 - - 1 - . | 3:e3 - - 2 1 7, | 6, - 7, 1 - 3 | 4 - 3 2 - 1 | 7, - - 5, - . | 3 - - 2 1 7, | 2 - 3 4 - 6 | 3 - 2 1 - #7, | 6, - - 6, - ."
+timp = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . ."
+gc = "1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . 1:e0 | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . 1:e0 | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . 1:e0 | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . . | 1:e2 . . 1:e1 . 1:e0"
+harp = "1:e2 - 5 1'_3'_5' - 5 | 1 - 5 1'_3'_5' - 5 | 6, - 3 6_1'_3' - 3 | 7, - 4 7_2'_4' - 4 | 1 - 5 1'_3'_5' - 5 | 4, - 1 4_6_1' - 1 | 5, - 2 5_#7_2' - 2 | 1 - 5 1'_3'_5' - 5 | 1 - 5 1'_3'_5' - 5 | 1 - 5 1'_3'_5' - 5 | 6, - 3 6_1'_3' - 3 | 7, - 4 7_2'_4' - 4 | 1 - 5 1'_3'_5' - 5 | 4, - 1 4_6_1' - 1 | 5, - 2 5_#7_2' - 2 | 1 - 5 1'_3'_5' - 5"
+vln1 = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 3':@sus:e2 - - - - - | 3' - - - - - | 2' - - - - - | 2' - - - - - | 3' - - - - - | 2' - - - - - | 2' - - - - - | 3' - - - - ."
+vln2 = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 8:@sus:e2 - - - - - | 8 - - - - - | 8 - - - - - | 7 - - - - - | 8 - - - - - | 8 - - - - - | #7 - - - - - | 8 - - - - ."
+vla = ". . 5:@pizz:e2 . . 5 | . . 5 . . 5 | . . 3' . . 3' | . . 4 . . 4 | . . 5 . . 5 | . . 1' . . 1' | . . 2' . . 2' | . . 5 . . 5 | . . 5 . . 5 | . . 5 . . 5 | . . 3' . . 3' | . . 4 . . 4 | . . 5 . . 5 | . . 1' . . 1' | . . 2' . . 2' | . . 5 . . 5"
+vc = ". . 3'':@pizz:e2 . . 3'' | . . 3'' . . 3'' | . . 1'' . . 1'' | . . 2'' . . 2'' | . . 3'' . . 3'' | . . 6' . . 6' | . . #7' . . #7' | . . 3'' . . 3'' | . . 3'' . . 3'' | . . 3'' . . 3'' | . . 1'' . . 1'' | . . 2'' . . 2'' | . . 3'' . . 3'' | . . 6' . . 6' | . . #7' . . #7' | . . 3'' . . 3''"
+cb = "1:@pizz:e3 . . 5, . . | 1 . . 5, . . | 6, . . 3 . . | 7, . . 4 . . | 1 . . 5, . . | 4 . . 1 . . | 5 . . 2 . . | 1 . . 5, . . | 1 . . 5, . . | 1 . . 5, . . | 6, . . 3 . . | 7, . . 4 . . | 1 . . 5, . . | 4 . . 1 . . | 5 . . 2 . . | 1 . . 5, . ."
+
+# Turn: A major. A harp run and a timpani roll; the fiddles' pickup leads back to D.
+[sections.Turn]
+bars = 2
+key = "D"
+mode = "mixolydian"
+chords = "5M 5M"
+tempo = "98 102"
+[sections.Turn.play]
+fl = ". . . . . . | 9:@sus:e4 - - #7:@stac 6 5"
+timp = "5,:@roll:e2 - - - - - | - - - - -:e4 ."
+harp = "5,_6,_#7,_1_2_3:e4 - - - - - | 4_5_6_#7_8_9 - - - - -"
+vln1 = "5:@spic:e5 . 6 #7 . 8 | 9:@sus - - #7:@spic 6 5"
+vln2 = "2:@spic:e4 . 3 5 . 5 | 6:@sus - - 5:@spic 4 2"
+vc = ". . #7':@pizz:e3 . . #7' | . . #7' . . #7'"
+cb = "5,:@pizz:e4 . . 5, . . | 5, . . 2 . ."
+
+# A3: the whole band. Flute and fiddles in octaves, oboe a third under, clarinet in its middle,
+# second violins chopping, bassoon walking, the drum a little bolder.
+[sections.A3]
+bars = 8
+key = "D"
+mode = "mixolydian"
+chords = "1 1 7 7 1 1 7 1"
+tempo = "100 - - - - - - 100"
+[sections.A3.play]
+fl = "8:@sus:e6 - 5:@stac 3:@sus - 5:@stac | 6:@sus - 5:@stac 8:@sus - 9:@stac | 9:@sus - 8:@stac 7:@sus - 5:@stac | 4 5 4 2:@sus - . | 8 - 5:@stac 3:@sus - 5:@stac | 6:@sus - 5:@stac 8:@sus - 9:@stac | 11:@sus - 9:@stac 7 8 9 | 8:@sus - 5:@stac 8:@sus - ."
+ob = "6:@sus:e5 - 3:@stac 1:@sus - 3:@stac | 4:@sus - 3:@stac 6:@sus - 7:@stac | 7:@sus - 6:@stac 5:@sus - 3:@stac | 2 3 2 7,:@sus - . | 6 - 3:@stac 1:@sus - 3:@stac | 4:@sus - 3:@stac 6:@sus - 7:@stac | 2':@sus - 7:@stac 5 6 7 | 6:@sus - 3:@stac 6:@sus - ."
+cl = "6,:@sus:e5 - 3,:@stac 1,:@sus - 3,:@stac | 4,:@sus - 3,:@stac 6,:@sus - 7,:@stac | 7,:@sus - 6,:@stac 5,:@sus - 3,:@stac | 2, 3, 2, 7,,:@sus - . | 6, - 3,:@stac 1,:@sus - 3,:@stac | 4,:@sus - 3,:@stac 6,:@sus - 7,:@stac | 2:@sus - 7,:@stac 5, 6, 7, | 6,:@sus - 3,:@stac 6,:@sus - ."
+bn = "1:@stac:e5 . 1 5 . 5 | 1 . 1 5 . 5 | 7, . 7, 4 . 4 | 7, . 7, 4 . 4 | 1 . 1 5 . 5 | 1 . 1 5 . 5 | 7, . 7, 4 . 4 | 1 . 1 5 . 5"
+timp = ". . 1:e3 . . 5,:e2 | . . 1:e3 . . 5,:e2 | . . 7,:e3 . . 4,:e2 | . 7,:e2 7,:e3 . 4,:e2 7,:e3 | . . 1:e3 . . 5,:e2 | . . 1:e3 . . 5,:e2 | . . 7,:e3 . . 4,:e2 | . 1:e2 1:e3 . 5,:e2 1:e3"
+gc = "1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . 1:e2 | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . 1:e2"
+harp = "1,:e5 - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5,"
+vln1 = "8:@sus:e6 - 5:@spic 3:@sus - 5:@spic | 6:@sus - 5:@spic 8:@sus - 9:@spic | 9:@sus - 8:@spic 7:@sus - 5:@spic | 4 5 4 2:@sus - - | 8 - 5:@spic 3:@sus - 5:@spic | 6:@sus - 5:@spic 8:@sus - 9:@spic | 11:@sus - 9:@spic 7 8 9 | 8:@sus - 5:@spic 8:@sus - ."
+vln2 = ". 3:@spic:e4 . . 3 . | . 3 . . 3 . | . 2 . . 2 . | . 2 . . 2 . | . 3 . . 3 . | . 3 . . 3 . | . 2 . . 2 . | . 3 . . 3 ."
+vla = ". . 5:@pizz:e4 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 4 . . 4 | . . 5 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 5 . . 5"
+vc = ". . 3':@pizz:e4 . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 2' . . 2' | . . 3' . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 3' . . 3'"
+cb = "1:@pizz:e5 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 7, . . 4, . . | 1 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
+
+# B3: the high part for everyone, oboe and clarinet trading under flute and fiddles.
+[sections.B3]
+bars = 8
+key = "D"
+mode = "mixolydian"
+chords = "4 4 1 1 4 4 7 1"
+tempo = "100 - - - - - - 100"
+[sections.B3.play]
+fl = "4:@sus:e6 - 2:@stac 1:@sus - 6,:@stac | 1:@sus - 6,:@stac 4,:@sus - 6,:@stac | 1:@sus - 3:@stac 5:@sus - 3:@stac | 2:@sus - 1:@stac 3:@sus . 2:@stac | 4:@sus - 2:@stac 1:@sus - 6,:@stac | 1 2 4 5:@sus - 4:@stac | 7,:@sus - 2:@stac 4:@sus - 2:@stac | 1:@sus - 5,:@stac 1:@sus - ."
+ob = "2':@sus:e5 - 7:@stac 6:@sus - 4:@stac | 6:@sus - 4:@stac 2:@sus - 4:@stac | 6:@sus - 1':@stac 3':@sus - 1':@stac | 7:@sus - 6:@stac 1':@sus - 7:@stac | . . . . . . | . . . . . . | . . . . . . | . . . . . ."
+cl = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | 2:@sus:e5 - 7,:@stac 6,:@sus - 4,:@stac | 6, 7, 2 3:@sus - 2:@stac | 5,:@sus - 7,:@stac 2:@sus - 7,:@stac | 6,:@sus - 3,:@stac 6,:@sus - ."
+bn = "4:@stac:e5 . 4 1 . 1 | 4 . 4 1 . 1 | 1 . 1 5 . 5 | 1 . 1 5 . 5 | 4 . 4 1 . 1 | 4 . 4 1 . 1 | 7, . 7, 4 . 4 | 1 . 1 5 . 5"
+timp = ". . 1:e3 . . 5,:e2 | . . 1:e3 . . 5,:e2 | . . 1:e3 . . 5,:e2 | . 1:e2 1:e3 . 5,:e2 1:e3 | . . 1:e3 . . 5,:e2 | . . 1:e3 . . 5,:e2 | . . 7,:e3 . . 4,:e2 | . 1:e2 1:e3 . 5,:e2 1:e3"
+gc = "1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . 1:e2 | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . 1:e2"
+harp = "4,:e5 - 1 4_6_1' - 1 | 4, - 1 4_6_1' - 1 | 1, - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 4, - 1 4_6_1' - 1 | 4, - 1 4_6_1' - 1 | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5,"
+vln1 = "11:@sus:e6 - 9:@spic 8:@sus - 6:@spic | 8:@sus - 6:@spic 4:@sus - 6:@spic | 8:@sus - 10:@spic 12:@sus - 10:@spic | 9:@sus - 8:@spic 10:@sus - 9:@spic | 11:@sus - 9:@spic 8:@sus - 6:@spic | 8 9 11 12:@sus - 11:@spic | 7:@sus - 9:@spic 11:@sus - 9:@spic | 8:@sus - 5:@spic 8:@sus - ."
+vln2 = ". 6:@spic:e4 . . 6 . | . 6 . . 6 . | . 5 . . 5 . | . 5 . . 5 . | . 6 . . 6 . | . 6 . . 6 . | . 4 . . 4 . | . 5 . . 5 ."
+vla = ". . 1':@pizz:e4 . . 1' | . . 1' . . 1' | . . 5 . . 5 | . . 5 . . 5 | . . 1' . . 1' | . . 1' . . 1' | . . 4 . . 4 | . . 5 . . 5"
+vc = ". . 6':@pizz:e4 . . 6' | . . 6' . . 6' | . . 3' . . 3' | . . 3' . . 3' | . . 6' . . 6' | . . 6' . . 6' | . . 2' . . 2' | . . 3' . . 3'"
+cb = "4,:@pizz:e5 . . 1 . . | 4, . . 1 . . | 1 . . 5, . . | 1 . . 5, . . | 4, . . 1 . . | 4, . . 1 . . | 7, . . 4, . . | 1 . . 5, . ."
+
+# A4: the tune one last time, loudest, the fiddles doubled by the clarinet an octave under.
+[sections.A4]
+bars = 8
+key = "D"
+mode = "mixolydian"
+chords = "1 1 7 7 1 1 7 1"
+tempo = "100 - - - - 101 101 99"
+[sections.A4.play]
+fl = "8:@sus:e6 - 5:@stac 3:@sus - 5:@stac | 6:@sus - 5:@stac 8:@sus - 9:@stac | 9:@sus - 8:@stac 7:@sus - 5:@stac | 4 5 4 2:@sus - . | 8 - 5:@stac 3:@sus - 5:@stac | 6:@sus - 5:@stac 8:@sus - 9:@stac | 11:@sus - 9:@stac 7 8 9 | 8:@sus - 5:@stac 8:@sus - ."
+ob = "6:@sus:e6 - 3:@stac 1:@sus - 3:@stac | 4:@sus - 3:@stac 6:@sus - 7:@stac | 7:@sus - 6:@stac 5:@sus - 3:@stac | 2 3 2 7,:@sus - . | 6 - 3:@stac 1:@sus - 3:@stac | 4:@sus - 3:@stac 6:@sus - 7:@stac | 2':@sus - 7:@stac 5 6 7 | 6:@sus - 3:@stac 6:@sus - ."
+cl = "1:@sus:e5 - 5,:@stac 3,:@sus - 5,:@stac | 6,:@sus - 5,:@stac 1:@sus - 2:@stac | 2:@sus - 1:@stac 7,:@sus - 5,:@stac | 4, 5, 4, 2,:@sus - . | 1 - 5,:@stac 3,:@sus - 5,:@stac | 6,:@sus - 5,:@stac 1:@sus - 2:@stac | 4:@sus - 2:@stac 7, 1 2 | 1:@sus - 5,:@stac 1:@sus - ."
+bn = "1:@stac:e6 . 1 5 . 5 | 1 . 1 5 . 5 | 7, . 7, 4 . 4 | 7, . 7, 4 . 4 | 1 . 1 5 . 5 | 1 . 1 5 . 5 | 7, . 7, 4 . 4 | 1 . 1 5 . 5"
+timp = ". . 1:e3 . . 5,:e2 | . . 1:e3 . . 5,:e2 | . . 7,:e3 . . 4,:e2 | . 7,:e2 7,:e3 . 4,:e2 7,:e3 | . . 1:e3 . . 5,:e2 | . . 1:e3 . . 5,:e2 | . . 7,:e3 . . 4,:e2 | . 1:e2 1:e3 . 5,:e2 1:e3"
+gc = "1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . 1:e2 | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . 1:e2"
+harp = "1,:e5 - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5, | 1, - 5, 1_3_5 - 5, | 7,, - 4, 7_2'_4' - 4, | 1, - 5, 1_3_5 - 5,"
+vln1 = "8:@sus:e6 - 5:@spic 3:@sus - 5:@spic | 6:@sus - 5:@spic 8:@sus - 9:@spic | 9:@sus - 8:@spic 7:@sus - 5:@spic | 4 5 4 2:@sus - - | 8 - 5:@spic 3:@sus - 5:@spic | 6:@sus - 5:@spic 8:@sus - 9:@spic | 11:@sus - 9:@spic 7 8 9 | 8:@sus - 5:@spic 8:@sus - ."
+vln2 = "6:@sus:e5 - 3:@spic 1:@sus - 3:@spic | 4:@sus - 3:@spic 6:@sus - 7:@spic | 7:@sus - 6:@spic 5:@sus - 3:@spic | 2 3 2 7,:@sus - - | 6 - 3:@spic 1:@sus - 3:@spic | 4:@sus - 3:@spic 6:@sus - 7:@spic | 2':@sus - 7:@spic 5 6 7 | 6:@sus - 3:@spic 6:@sus - ."
+vla = ". . 5:@pizz:e5 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 4 . . 4 | . . 5 . . 5 | . . 5 . . 5 | . . 4 . . 4 | . . 5 . . 5"
+vc = ". . 3':@pizz:e5 . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 2' . . 2' | . . 3' . . 3' | . . 3' . . 3' | . . 2' . . 2' | . . 3' . . 3'"
+cb = "1:@pizz:e6 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 7, . . 4, . . | 1 . . 5, . . | 1 . . 5, . . | 7, . . 4, . . | 1 . . 5, . ."
+
+# Coda: a quick tag, a run up from the fiddles, and three short D chords from the whole band.
+[sections.Coda]
+bars = 4
+key = "D"
+mode = "mixolydian"
+chords = "1 7 1 1"
+tempo = "100 100 98 96"
+[sections.Coda.play]
+fl = "1:@sus:e6 - 5,:@stac 3,:@sus - 5,:@stac | 7,:@sus - 2:@stac 4:@sus - 2:@stac | 1 5, 6, 7, #7, 1 | 1:e6 . . 1 . ."
+ob = "5:@stac:e5 . . 5 . . | 4 . . 4 . . | 5 . . 5 . . | 5:e6 . . 5 . ."
+cl = "3:@stac:e5 . . 3 . . | 2 . . 2 . . | 3 . . 3 . . | 1+3:e6 . . 1+3 . ."
+bn = "1:@stac:e5 . . 5, . . | 7, . . 4 . . | 1' . 2' 3' 4' 5' | 1:e6 . . 1 . ."
+timp = ". . 1:e3 . . 5,:e2 | . . 7,:e3 . . 4,:e2 | . 1:e2 1:e3 5,:e2 5,:e3 5,:e4 | 1:e5 . . 1:e5 . ."
+gc = "1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . . | 1:e4 . . 1:e3 . 1:e3 | 1:e5 . . 1:e5 . ."
+harp = "1,_5,_1_3:e5 - - - - - | 7,,_4,_7,_2 - - - - - | 1,_5,_1_3_5_8 - - - - - | 1,_5,_1_3_5:e6 . . 1,_5,_1_3_5 . ."
+vln1 = "8:@sus:e6 - 5:@spic 3:@sus - 5:@spic | 7:@sus - 9:@spic 11:@sus - 9:@spic | 8 5 6 7 #7 8' | 8:@spic:e7 . . 8 . ."
+vln2 = "3:@spic:e5 . 3 5 . 5 | 4 . 4 4 . 4 | 5 3 4 5 6 7 | 3+5:e6 . . 3+5 . ."
+vla = ". . 5:@pizz:e4 . . 5 | . . 4 . . 4 | . . 5 . . 5 | 5:@spic:e6 . . 5 . ."
+vc = ". . 3':@pizz:e4 . . 3' | . . 2' . . 2' | . . 3' . . 3' | 1':@spic:e6 . . 1' . ."
+cb = "1:@pizz:e5 . . 5, . . | 7, . . 4, . . | 1 . . 5, . . | 1:e6 . . 1 . ."

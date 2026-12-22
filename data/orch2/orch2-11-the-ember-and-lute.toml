@@ -1,0 +1,230 @@
+# RT Orchestra v2, piece 11: The Ember and the Lute. An original fireside tavern ballad, a 3/4 waltz
+# in D dorian and F major, late in the evening in a small wooden inn. The harp plays the lute's waltz
+# (a low root and a broken chord), a tender flute and a chalumeau clarinet trade the tune, the oboe
+# adds rustic answers, a soft solo horn warms the F major refrain with the clarinet a third above it,
+# pizzicato and bowed low strings hold the drone, and the glockenspiel glows on the cadences like embers.
+# Intro, A (flute, then clarinet), B (horn refrain, then flute and violins), A2, and a slowing coda.
+# intent: Intro lead=harp     energy=2 tension=2 withhold=fl,cl,solo,vln1,cb
+# intent: A     lead=fl,cl    energy=4 tension=3 withhold=solo,vln1,cb
+# intent: B     lead=solo,fl  energy=7 tension=5 withhold=ob
+# intent: A2    lead=fl,cl    energy=5 tension=3 withhold=vln2
+# intent: Coda  lead=fl,harp  energy=1 tension=1 withhold=solo,vln1,vln2,cb
+name = "orch2-11-the-ember-and-lute"
+mood = "Cozy fireside tavern waltz in 3/4: D dorian tune on flute and chalumeau clarinet over a lute-like harp, rustic oboe answers, a soft horn refrain in F major, pizzicato and bowed low strings, glockenspiel embers, and a slow fade by the hearth"
+key = "D"
+mode = "dorian"
+bar = 6
+bpm = 84
+beat = 2
+gain = 0.82
+looped = false
+polyphony = 128
+forms = ["Intro A B A2 Coda"]
+
+[perform]
+human = 0.95
+lookahead = true
+
+[hall]
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 0.72
+predelay_ms = 7
+early = 0.52
+wet = 0.28
+width = 0.92
+damp_hz = 6300
+
+[[tracks]]
+name = "fl"
+inst = "o2_flute"
+seat = "fl"
+kind = "melody"
+octave = 5
+gate = 0.98
+vel = 1.05
+
+[[tracks]]
+name = "ob"
+inst = "o2_oboe"
+seat = "ob"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.9
+
+[[tracks]]
+name = "cl"
+inst = "o2_clarinet"
+seat = "cl"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.95
+
+[[tracks]]
+name = "solo"
+inst = "o2_horn_solo"
+seat = "hn"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 1.1
+
+[[tracks]]
+name = "glock"
+inst = "o2_glock"
+seat = "perc"
+kind = "melody"
+octave = 6
+gate = 0.98
+vel = 0.7
+
+[[tracks]]
+name = "bells"
+inst = "o2_bells"
+seat = "perc"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.55
+
+[[tracks]]
+name = "harp"
+inst = "o2_harp"
+seat = "harp"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.76
+
+[[tracks]]
+name = "vln1"
+inst = "o2_violins"
+seat = "vln1"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.62
+
+[[tracks]]
+name = "vln2"
+inst = "o2_violins"
+seat = "vln2"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.56
+
+[[tracks]]
+name = "vla"
+inst = "o2_violas"
+seat = "vla"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.58
+
+[[tracks]]
+name = "vc"
+inst = "o2_celli"
+seat = "vc"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.66
+
+[[tracks]]
+name = "cb"
+inst = "o2_basses"
+seat = "cb"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.5
+
+# Intro: the harp alone, a lute's waltz in D dorian, the violas' drone coming in under it.
+[sections.Intro]
+bars = 4
+key = "D"
+mode = "dorian"
+chords = "1 7 1 5"
+tempo = "84 90 92 88+200"
+[sections.Intro.play]
+bells = "1:e2 - - - - - | . . . . . . | . . . . . . | . . . . . ."
+harp = "1,:e3 - 5, 1 3 1 | 7, - 4 7 2' 7 | 1, - 5, 1 3 1 | 5, - 2 5 7 5"
+vla = ". . . . . . | . . . . . . | 1:@sus:e1 - - - - - | - - - - - -:e2"
+
+# A: the tune on the flute, then the clarinet low and warm; the oboe answers in the long notes;
+# pizzicato celli on the downbeat, violas and second violins holding a soft bowed drone.
+[sections.A]
+bars = 16
+key = "D"
+mode = "dorian"
+chords = "1 7 1 4 7 1 5 5 1 7 1 1 7 3 5 1"
+tempo = "94 96 96 92+80 95 96 94 88+220 94 96 96 92+80 95 96 92 86+300"
+[sections.A.play]
+fl = "5:@leg:e4 - - - 4 3 | 2 - 1 - 7, - | 1 - - - 3:e5 5 | 6 - - -:e3 - . | 7:e4 - - 6 5 4 | 5 - - - 3 1 | 2 - - 3 4 3 | 2 - - -:e2 - . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . ."
+ob = ". . . . . . | . . . . . . | . . . . . . | . . 8:@sus:e3 7 6 5 | . . . . . . | . . . . . . | . . . . . . | . . 5 4 3 - | . . . . . . | . . . . . . | . . . . . . | . . 10 9 8 - | . . . . . . | . . . . . . | . . . . . . | . . . . . ."
+cl = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 5:@leg:e4 - - - 4 3 | 2 - 1 - 7, - | 1 - - - 3:e5 5 | 8 - - -:e3 - . | 7:e4 - - 6 5 4 | 3 - - - 2 1 | 2 - - - 7, - | 1 - - -:e2 - ."
+glock = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . 5:e3 - - - | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . 1:e3 - - -"
+harp = "1,:e3 - 5, 1 3 1 | 7, - 4 7 2' 7 | 1, - 5, 1 3 1 | 4, - 1 4 6 4 | 7, - 4 7 2' 7 | 1, - 5, 1 3 1 | 5, - 2 5 7 5 | 5,_2_5_7 - - - - - | 1, - 5, 1 3 1 | 7, - 4 7 2' 7 | 1, - 5, 1 3 1 | 1, - 5, 1 3 1 | 7, - 4 7 2' 7 | 3, - 7, 3 5 3 | 5, - 2 5 7 5 | 1,_5,_1_3 - - - - -"
+vln2 = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 1:@sus:e2 - - - - - | 7, - - - - - | 1 - - - - - | - - - - - - | 7, - - - - - | 1 - - - - - | 1 - - - - - | 1 - - - - ."
+vla = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | 5:@sus:e1 - - - - - | 5 - - - - - | 5 - - - - - | 5 - - - - . | 5 - - - - - | - - - - - - | - - - - - - | - - - - - - | 5 - - - - - | 6 - - - - - | 5 - - - - - | 5 - - - - ."
+vc = "1:@pizz:e3 . . . . . | 7 . . . . . | 1 . . . . . | 4 . . . . . | 7 . . . . . | 1 . . . . . | 5 . . . . . | 5 . . . . . | 1 . . . . . | 7 . . . . . | 1 . . . . . | 1 . . . . . | 7 . . . . . | 3 . . . . . | 5 . . . . . | 1 . . . . ."
+
+# B: F major, the refrain. The solo horn sings it low and soft with the clarinet a third above;
+# then flute and first violins take it in octaves, the clarinet under them and the horn holding
+# the warmth, the low strings bowed for the only full moment of the evening.
+[sections.B]
+bars = 16
+key = "F"
+mode = "major"
+chords = "1 1 4 5 1 6 5 1 1 1 4 5 1 6 5 1"
+tempo = "96 98 98 95+60 97 98 96 92+160 96 98 99 97 98 99 96 90+300"
+[sections.B.play]
+fl = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 1:@leg:e5 - - - 3 - | 5 - - - 6 5 | 4 - - - 2 - | 5, - - -:e3 - . | 1:e5 - - - 3 - | 8:e6 - - - 7 6 | 5:e5 - - 4 2 7, | 1 - - -:e3 - -"
+cl = "3,:@sus:e3 - - - 5, - | 7, - - - 1 7, | 6, - - - 4, - | 7,, - - - - . | 3, - - - 5, - | 7, - - - 1 - | 7, - - 6, 5, 4, | 3, - - - - . | 6,:e4 - - - 1 - | 3 - - - 4 3 | 2 - - - 7, - | 3, - - - - . | 6, - - - 1 - | 6 - - - 5 4 | 3 - - 2 7, 5, | 6, - - - - -"
+solo = "1:@leg:e4 - - - 3 - | 5:e5 - - - 6 5 | 4 - - - 2 - | 5,:e4 - - -:e3 - . | 1:e4 - - - 3 - | 5:e5 - - - 6 - | 5 - - 4 3 2 | 1:e4 - - -:e3 - . | 3:e3 - - - - - | - - - - - - | 4 - - - - - | 2 - - -:e2 - . | 3 - - - - - | 3 - - - - - | 2 - - - - - | 1 - - - - ."
+glock = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . 1:e3 - - - | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . 1:e4 - - -"
+bells = "1:e2 - - - - - | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . ."
+harp = "1,:e4 - 5, 1 3 1 | 1, - 5, 1 3 1 | 4, - 1 4 6 4 | 5, - 2 5 7 5 | 1, - 5, 1 3 1 | 6,, - 3, 6, 1 6, | 5, - 2 5 7 5 | 1,_5,_1_3 - - - - - | 1, - 5, 1 3 1 | 1, - 5, 1 3 1 | 4, - 1 4 6 4 | 5, - 2 5 7 5 | 1, - 5, 1 3 1 | 6,, - 3, 6, 1 6, | 5, - 2 5 7 5 | 1,_5,_1_3 - - - - -"
+vln1 = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 1:@leg:e5 - - - 3 - | 5 - - - 6 5 | 4 - - - 2 - | 5, - - - - - | 1 - - - 3 - | 8 - - - 7 6 | 5 - - 4 2 7, | 1 - - - - -"
+vln2 = "3:@sus:e2 - - - - - | - - - - - - | 4 - - - - - | 2 - - - - - | 3 - - - - - | 3 - - - - - | 2 - - - - - | 1 - - - - . | 3:e4 - - - - - | - - - - - - | 4 - - - - - | 5, - - - - - | 3 - - - - - | 3 - - - - - | 2 - - - - - | 1 - - - - ."
+vla = "1:@sus:e2 - - - - - | - - - - - - | 1 - - - - - | 7, - - - - - | 1 - - - - - | 1 - - - - - | 7, - - - - - | 1 - - - - . | 5,:e3 - - - - - | - - - - - - | 1 - - - - - | 5, - - - - - | 5, - - - - - | 6, - - - - - | 5, - - - - - | 5, - - - - ."
+vc = "1:@pizz:e3 . . . . . | 1 . . . . . | 4 . . . . . | 5 . . . . . | 1 . . . . . | 6, . . . . . | 5 . . . . . | 1 . . . . . | 1:@sus:e4 - - - - - | 1 - - - - - | 4 - - - - - | 5 - - - - - | 1 - - - - - | 6, - - - - - | 5 - - - - - | 1 - - - - -"
+cb = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 1:@pizz:e4 . . . . . | 1 . . . . . | 4, . . . . . | 5, . . . . . | 1 . . . . . | 6, . . . . . | 5, . . . . . | 1 . . . . ."
+
+# A2: back to D dorian, flute and clarinet together a tenth apart, the oboe's answer, the horn's
+# last warm note, and an ember from the glockenspiel on the close.
+[sections.A2]
+bars = 8
+key = "D"
+mode = "dorian"
+chords = "1 7 1 1 7 3 5 1"
+tempo = "92+200 95 95 92+80 94 94 90 84+300"
+[sections.A2.play]
+fl = "5:@leg:e4 - - - 4 3 | 2 - 1 - 7, - | 1 - - - 3:e5 5 | 8 - - -:e3 - . | 7:e4 - - 6 5 4 | 3 - - - 2 1 | 2 - - - 7, - | 1 - - -:e2 - ."
+ob = ". . . . . . | . . . . . . | . . . . . . | . . 10:@sus:e3 9 8 - | . . . . . . | . . . . . . | . . . . . . | . . . . . ."
+cl = "3:e3 - - - 2 1 | 7, - 6, - 5, - | 6, - - - 1 3 | 6 - - -:e2 - . | 5 - - 4 3 2 | 1 - - - 7, 6, | 7, - - - 5, - | 6, - - - - ."
+solo = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | 5:e2 - - - - - | 3 - - - - - | 5, - - - - - | 1 - - - - ."
+glock = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . 1:e3 - - -"
+harp = "1,:e3 - 5, 1 3 1 | 7, - 4 7 2' 7 | 1, - 5, 1 3 1 | 1, - 5, 1 3 1 | 7, - 4 7 2' 7 | 3, - 7, 3 5 3 | 5, - 2 5 7 5 | 1,_5,_1_3 - - - - -"
+vla = "5:@sus:e2 - - - - - | - - - - - - | - - - - - - | - - - - - - | 5 - - - - - | 5 - - - - - | 5 - - - - - | 5 - - - - ."
+vc = "1:@pizz:e3 . . . . . | 7 . . . . . | 1 . . . . . | 1 . . . . . | 7 . . . . . | 3 . . . . . | 5 . . . . . | 1 . . . . ."
+
+# Coda: the waltz slows by the hearth. Dm and the dorian G sway; the flute remembers the first
+# phrase; the harp rolls a D minor with an added ninth, and the last ember glows.
+[sections.Coda]
+bars = 6
+key = "D"
+mode = "dorian"
+chords = "1 4 1 4 1 1"
+tempo = "86 82 80 76 70 64"
+[sections.Coda.play]
+fl = "5:@leg:e3 - - - 4 3 | 2 - - - - - | . . . . . . | . . . . . . | . . . . . . | . . . . . ."
+cl = ". . . . . . | . . . . . . | 5:@sus:e2 - - - 4 3 | 4 - - - - . | . . . . . . | . . . . . ."
+glock = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 1:e2 - - - - -"
+bells = ". . . . . . | . . . . . . | . . . . . . | . . . . . . | 1:e1 - - - - - | . . . . . ."
+harp = "1,:e2 - 5, 1 3 1 | 4, - 1 4 6 4 | 1, - 5, 1 3 1 | 4, - 1 4 6 4 | 1,_5,_1_2_3_5:e2 - - - - - | - - - - - -"
+vla = "5:@sus:e1 - - - - - | - - - - - - | - - - - - - | - - - - - - | - - - - - -:e0 | . . . . . ."
+vc = "1:@pizz:e2 . . . . . | 4 . . . . . | 1 . . . . . | 4 . . . . . | 1 . . . . . | . . . . . ."

@@ -22,14 +22,36 @@ pub fn note_name(midi: i32) -> String {
 pub fn chord_name(tonic: i32, chord: Chord, mode: Mode) -> String {
     let root = (tonic + chord.root(mode)).rem_euclid(12) as usize;
     let third = chord.tone(mode, 2) - chord.tone(mode, 0);
-    let qual = match chord.sus {
-        2 => "sus2",
-        4 => "sus4",
-        _ if third <= 3 => "m",
-        _ => "",
+    let is_dim = chord.third == Some(3) && chord.fifth == Some(6);
+    let is_aug = chord.third == Some(4) && chord.fifth == Some(8);
+    let qual = if chord.sus == 2 {
+        "sus2"
+    } else if chord.sus == 4 {
+        "sus4"
+    } else if is_dim {
+        "°"
+    } else if is_aug {
+        "+"
+    } else if third <= 3 {
+        "m"
+    } else {
+        ""
     };
-    let sev = if chord.seventh { "7" } else { "" };
-    format!("{}{qual}{sev}", ROOTS[root])
+    let sev = if chord.seventh {
+        if chord.sev == Some(11) { "M7" } else { "7" }
+    } else {
+        ""
+    };
+    let ninth = if chord.ninth { "9" } else { "" };
+    let mut name = format!("{}{qual}{sev}{ninth}", ROOTS[root]);
+    if chord.bass != 0 {
+        let bass_pc = (tonic + chord.tone(mode, chord.bass)).rem_euclid(12) as usize;
+        let inv = format!("/{}", ROOTS[bass_pc]);
+        if name.chars().count() + inv.chars().count() <= 6 {
+            name.push_str(&inv);
+        }
+    }
+    name
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,7 +126,7 @@ pub fn cell(song: &SongData, sec: &SecData, track: usize, step: u32, alt: usize,
         .unwrap_or_else(|| ".".into());
     let fx = fx_suffix(&raw);
     let chord = chord_at(song, sec, step);
-    let base = 12 * (tr.octave + 1) + song.tonic;
+    let base = 12 * (tr.octave + 1) + sec.tonic;
     match tok {
         Step::Rest => Cell {
             text: "...".into(),
@@ -122,23 +144,41 @@ pub fn cell(song: &SongData, sec: &SecData, track: usize, step: u32, alt: usize,
         } => {
             let midi = match tr.kind {
                 TrackKind::Melody | TrackKind::Drum => {
-                    base + pattern::degree(song.mode, deg) + acc + 12 * oct
+                    base + pattern::degree(sec.mode, deg) + acc + 12 * oct
+                }
+                TrackKind::Bass => {
+                    let Some(c) = chord else {
+                        return Cell::rest();
+                    };
+                    let tone = if c.bass != 0 && deg % 7 == 0 {
+                        let oct_off = 12 * (deg / 7) - if c.bass >= 4 { 12 } else { 0 };
+                        c.tone(sec.mode, c.bass) + oct_off
+                    } else {
+                        c.tone(sec.mode, deg)
+                    };
+                    base + tone + acc + 12 * oct
                 }
                 _ => {
                     let Some(c) = chord else {
                         return Cell::rest();
                     };
-                    base + c.tone(song.mode, deg) + acc + 12 * oct
+                    base + c.tone(sec.mode, deg) + acc + 12 * oct
                 }
             };
-            named(note_name(midi), fx, raw, vel, maybe, false)
+            let body = raw.split(':').next().unwrap_or_default();
+            let label = if body.contains(['+', '_']) {
+                body.into()
+            } else {
+                note_name(midi)
+            };
+            named(label, fx, raw, vel, maybe, false)
         }
         Step::Hit { vel, maybe } => match tr.kind {
             TrackKind::Chord => {
                 let Some(c) = chord else {
                     return Cell::rest();
                 };
-                let mut text = chord_name(song.tonic, c, song.mode);
+                let mut text = chord_name(sec.tonic, c, sec.mode);
                 if maybe {
                     text.push('~');
                 }
@@ -156,21 +196,20 @@ pub fn cell(song: &SongData, sec: &SecData, track: usize, step: u32, alt: usize,
                 kind: CellKind::Drift,
             },
             _ => {
-                let midi = drum_midi(hz, song.tonic);
-                named(note_name(midi), fx, raw, vel, maybe, false)
+                let midi = drum_midi(hz, sec.tonic);
+                let body = raw.split(':').next().unwrap_or_default();
+                let label = if body.contains(['+', '_']) {
+                    body.into()
+                } else {
+                    note_name(midi)
+                };
+                named(label, fx, raw, vel, maybe, false)
             }
         },
     }
 }
 
-fn named(
-    mut text: String,
-    fx: String,
-    raw: String,
-    vel: f32,
-    maybe: bool,
-    chord: bool,
-) -> Cell {
+fn named(mut text: String, fx: String, raw: String, vel: f32, maybe: bool, chord: bool) -> Cell {
     if maybe {
         text.push('~');
     }
@@ -196,8 +235,8 @@ fn kind_of(vel: f32, maybe: bool, chord: bool) -> CellKind {
     }
 }
 
-pub fn chord_at(song: &SongData, sec: &SecData, step: u32) -> Option<Chord> {
-    let bar = song.bar.max(1);
+pub fn chord_at(_song: &SongData, sec: &SecData, step: u32) -> Option<Chord> {
+    let bar = sec.bar.max(1);
     let i = ((step / bar) * 2 + (step % bar) * 2 / bar) as usize;
     sec.chords.get(i).copied()
 }
@@ -205,14 +244,14 @@ pub fn chord_at(song: &SongData, sec: &SecData, step: u32) -> Option<Chord> {
 /// Returns the chord name for `step` when it is the start of a bar or changes mid-bar.
 pub fn chord_label_at(song: &SongData, sec: &SecData, step: u32) -> Option<String> {
     let cur = chord_at(song, sec, step)?;
-    let bar = song.bar.max(1);
+    let bar = sec.bar.max(1);
     if step.is_multiple_of(bar) {
-        return Some(chord_name(song.tonic, cur, song.mode));
+        return Some(chord_name(sec.tonic, cur, sec.mode));
     }
     if step > 0 {
         let prev = chord_at(song, sec, step - 1);
         if prev != Some(cur) {
-            return Some(chord_name(song.tonic, cur, song.mode));
+            return Some(chord_name(sec.tonic, cur, sec.mode));
         }
     }
     None
@@ -227,28 +266,22 @@ pub fn drum_midi(hz: f32, tonic: i32) -> i32 {
 
 /// Converts a MIDI note number into the cleanest RT pattern token for `track` at `step`
 /// (so QWERTY keyboard entry writes idiomatic scale/chord degrees like `5`, `#4'`, `b7,`).
-pub fn midi_to_token(
-    midi: i32,
-    song: &SongData,
-    sec: &SecData,
-    track: usize,
-    step: u32,
-) -> String {
+pub fn midi_to_token(midi: i32, song: &SongData, sec: &SecData, track: usize, step: u32) -> String {
     let Some(tr) = song.tracks.get(track) else {
         return "1".into();
     };
     if matches!(tr.kind, TrackKind::Chord | TrackKind::Drift) {
         return "x".into();
     }
-    let base = 12 * (tr.octave + 1) + song.tonic;
+    let base = 12 * (tr.octave + 1) + sec.tonic;
     let rel = midi - base;
     let chord = chord_at(song, sec, step);
     let target_semis = |deg: i32| -> i32 {
         match tr.kind {
-            TrackKind::Melody | TrackKind::Drum => pattern::degree(song.mode, deg),
+            TrackKind::Melody | TrackKind::Drum => pattern::degree(sec.mode, deg),
             _ => chord
-                .map(|c| c.tone(song.mode, deg))
-                .unwrap_or_else(|| pattern::degree(song.mode, deg)),
+                .map(|c| c.tone(sec.mode, deg))
+                .unwrap_or_else(|| pattern::degree(sec.mode, deg)),
         }
     };
     // Prefer an exact diatonic match (acc = 0) with minimal octave marks, then # / b.

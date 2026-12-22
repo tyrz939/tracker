@@ -1,0 +1,195 @@
+# Boot2 tune-up of `ratchet-seven`. Editor and base: a seven-beat escapement (3+2+2) for tine
+# piano, plucked bass and clarinet in D dorian. The groove stays crisp, but the mechanism now has
+# a dynamic arc: the wrench winds up softly, the teeth bite, the clarinet sings with hairpins and
+# vibrato, the half-time bridge drops back to a glinting hush, the flywheel locks at full
+# strength with the strings comping forward, and only the final Stop is allowed to run down in a
+# ritardando. Two keys/bed rubs in Spring now land on chord tones (D over Em7, C# under A7).
+#
+# intent: Wind     lead=keys energy=2 tension=2 withhold=bass,wood,foot,rim,comp
+# intent: Teeth    lead=keys energy=5 tension=4 withhold=wood,bed
+# intent: Spring   lead=wood energy=5 tension=4 withhold=comp,foot
+# intent: Bridge   lead=keys energy=3 tension=5 withhold=foot,rim,comp,wood
+# intent: Flywheel lead=wood,keys energy=7 tension=5
+# intent: Stop     lead=keys energy=2 tension=1 withhold=wood,comp,foot,rim
+name = "boot2-12-ratchet-seven"
+mood = "Editor and base: a seven-beat escapement for tine piano, plucked bass and clarinet"
+scenes = ["editor", "base"]
+gap_s = [38.0, 85.0]
+key = "D"
+mode = "dorian"
+step_ticks = 9
+bar = 14
+gain = 1.1
+looped = false
+humanize_ms = 5.0
+forms = ["Wind Teeth Spring Teeth Bridge Flywheel Stop", "Wind Teeth Spring Bridge Flywheel Spring Stop"]
+
+[fx]
+reverb_s = 3.6
+echo_steps = 3.0
+echo_feedback = 0.24
+echo_tone = 2900.0
+
+[[tracks]]
+name = "keys"
+inst = "ep_tine"
+kind = "melody"
+octave = 4
+vel = 0.49
+pan = -0.13
+gate = 0.86
+
+[[tracks]]
+name = "wood"
+inst = "clarinet"
+kind = "melody"
+octave = 4
+vel = 0.4
+pan = 0.12
+gate = 0.93
+
+[[tracks]]
+name = "bass"
+inst = "bass_pluck"
+kind = "bass"
+octave = 2
+vel = 0.43
+pan = 0.0
+gate = 0.78
+
+[[tracks]]
+name = "comp"
+inst = "staccato_strings"
+kind = "chord"
+octave = 4
+vel = 0.34
+pan = -0.28
+gate = 0.52
+voices = 4
+
+[[tracks]]
+name = "wheel"
+inst = "guitar"
+kind = "arp"
+octave = 3
+vel = 0.29
+pan = 0.31
+gate = 0.58
+
+[[tracks]]
+name = "glint"
+inst = "vibes"
+kind = "melody"
+octave = 5
+vel = 0.35
+pan = 0.36
+gate = 0.9
+
+[[tracks]]
+name = "bed"
+inst = "pad_warm"
+kind = "chord"
+octave = 4
+vel = 0.23
+pan = 0.0
+gate = 1.0
+voices = 4
+
+[[tracks]]
+name = "foot"
+inst = "kick_soft"
+kind = "drum"
+octave = 2
+vel = 0.31
+pan = 0.0
+gate = 0.6
+
+[[tracks]]
+name = "rim"
+inst = "brush"
+kind = "drum"
+octave = 3
+vel = 0.4
+pan = -0.21
+gate = 0.55
+
+[[tracks]]
+name = "pin"
+inst = "tick"
+kind = "drum"
+octave = 4
+vel = 0.29
+pan = 0.4
+gate = 0.4
+
+# The wrench slips one eighth early. Keep the last pair of eighths light.
+[sections.Wind]
+bars = 4
+chords = "17 47 17 47"
+[sections.Wind.play]
+keys = "5!:e3 - . . 8:e3 3:e3 - 2:e3 - - 1:e3 - . . | 6:e3 - - - 5:e3 - . . 4:e3 - 3:e3 2:e3 - - | 5:e4 - . . 8:e4 3:e4 - 2:e4 - 1:e4 - 2:e4 - 3:e4 | 4:e4 - - 6:e4 - - 5:e4 - - - . . 3:e4 2:e4"
+pin = "x:e3 . . o:e3 . . x:e3 . . o:e3 x:e3 . o:e3 . | x:e3 . o:e3 . . o:e3 x:e3 . . . x:e3 . o:e3 . | x:e4 . . o:e4 . . x:e4 . . o:e4 x:e4 . o:e4 . | x:e4 . o:e4 . . o:e4 x:e4 . . . x:e4 . o:e4 ."
+wheel = ". . . . . . . . . . . . . . | . . . . . . . . . . . . . . | 1:e3 . 5:e3 . . 8:e3 . . 10:e3 . 7:e3 . 5:e3 . | 1:e4 . . 5:e4 . 8:e4 . 7:e4 . . 10:e4 . 8:e4 ."
+
+# Three plus two plus two. The bass steps around the downbeat of the melody.
+[sections.Teeth]
+bars = 8
+chords = "17 47 17 47 37 77 27 5M7"
+[sections.Teeth.play]
+keys = "5!:e5 - . . 8:e5 3:e5 - 2:e5 - - 1:e5 - . . | 6:e5 - - - 5:e5 - . . 4:e5 - 3:e5 2:e5 - - | 5:e5 - . . 8:e5 3:e5 - 2:e5 - 1:e5 - 2:e5 - 3:e5 | 4:e5 - - 6:e5 - - 5:e5 - - - . . 3:e5 2:e5 | 8:e5 - - 7:e5 - 5:e5 . . 3:e5 - 5:e5 - - - | 2:e5 - - 3:e5 - 4:e5 . . 5:e5 - - - . . | 6:e6 - . . 9:e6 - 8:e6 - 6:e6 - - 4:e6 - 2:e6 | 5:e5 - - - - #7:e5 - - - . . 3:e5 5:e5 ."
+bass = "1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . ."
+comp = ". . x . . o . . x . . . o . | . . . x . . . . x . . x . . | . . x . . o . . x . . . o . | . . . x . . . . x . . x . . | . . x . . o . . x . . . o . | . . . x . . . . x . . x . . | . . x . . o . . x . . . o . | . . . x . . . . x . . x . ."
+foot = "x . . . . . x . . . o . . . | x . . . . o . . . . x . . . | x . . . . . x . . . o . . . | x . . . . o . . . . x . . . | x . . . . . x . . . o . . . | x . . . . o . . . . x . . . | x . . . . . x . . . o . . . | x . . . . o . . . . x . . ."
+rim = ". . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x ."
+pin = "x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o ."
+glint = ". . . . . . . . . . . . . . | . . . . . . . 2 - - - . . . | . . . . . . . . . . . . . . | . . . . . . . . . . 3 2 . . | . . . . . . . . . . . . . . | . . . . . . . . . . 5 - 7 - | . . . . . . . . . . . . . . | . . . . . . . . . . . . . ."
+
+# Turn the tune over to the woodwind. Let the piano answer from below.
+[sections.Spring]
+bars = 8
+chords = "37 77 47 17 37 27 47 5M7"
+[sections.Spring.play]
+wood = "8:e4:v34 - - - -:e6 - 7 - 5 - 3 - - - | 5:e5 - - 4 - 2 - - - -:e3 . . 3:e4 5 | 6:e5 - - 8 - - 9:e6 - 8 - 6 - 5 - | 3:e5:v34 - - - - - 2 - 1 - -:e3 - . . | 8:e5 - - - -:e6 7 10:e6:v35 - - - 8 - 7 - | 9:e6 - - - 6 - - - 4 - - 2 - - | 4:e5 - 5 6 - - 8:e6 - - 6 - 5 - 4 | 2:e5 - - - #7,:v34 - -:e3 - . . 1:e4 - 2 -"
+keys = ". . . . . . 3:e4 5:e4 . . 7:e4 - . . | . . 2:e4 - . . 4:e4 - . . 7:e4 - - - | . . . . 4:e4 6:e4 . . . . 8:e4 - . . | 1:e4 - - . 5:e4 - - . 3:e4 - 2:e4 - . . | . . . . . . 3:e4 5:e4 . . 7:e4 - . . | . . 2:e4 - . . 4:e4 - . . 8:e4 - - - | . . . . 4:e4 6:e4 . . . . 8:e4 - . . | #7,:e4 - - . 5:e4 - - . 4:e4 - 2:e4 - . ."
+wheel = "1 . 5 . . 8 . . 10 . 7 . 5 . | 1 . . 5 . 8 . 7 . . 10 . 8 . | 1 . 5 . . 8 . . 10 . 7 . 5 . | 1 . . 5 . 8 . 7 . . 10 . 8 . | 1 . 5 . . 8 . . 10 . 7 . 5 . | 1 . . 5 . 8 . 7 . . 10 . 8 . | 1 . 5 . . 8 . . 10 . 7 . 5 . | 1 . . 5 . 8 . 7 . . 10 . 8 ."
+bass = "1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . ."
+bed = "x - - - - - - - - - - - - - | x - - - - - - - - - - - - - | x - - - - - - - - - - - - - | x - - - - - - - - - - - - - | x - - - - - - - - - - - - - | x - - - - - - - - - - - - - | x - - - - - - - - - - - - - | x - - - - - - - - - - - - -"
+rim = ". . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x ."
+pin = "x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o ."
+
+# Half time. Swap the mechanical click for a high reply.
+[sections.Bridge]
+bars = 8
+chords = "b6 77 17 17 b6 77 27 5M7"
+[sections.Bridge.play]
+# (bed swells each bar under the half-time keys)
+bass = "1 - - - - - . . 5, - - - - . | 1 - - - - - - - - - . . 5, . | 1 - - - - - . . 5, - - - - . | 1 - - - - - - - - - . . 5, . | 1 - - - - - . . 5, - - - - . | 1 - - - - - - - - - . . 5, . | 1 - - - - - . . 5, - - - - . | 1 - - - - - - - - - . . 5, ."
+keys = "3:e4 - - - - - 5:e4 - - - 8:e4 - - - | 7:e4 - - - - - - - 5:e4 - - - 4:e4 - | 3:e3 - - 2:e3 - - 1:e3 - - - - - - - | . . . . . . . . . . . . . . | 3:e4 - - - 5:e4 - 8:e4 - - - 10:e4 - - - | 9:e5 - - - 7:e5 - - - 5:e5 - - - - - | 6:e4 - - - 4:e4 - 2:e4 - - - 4:e4 - - - | #7,:e4 - - - - - - - - - . . 3:e4 5:e4"
+bed = "x:e3 - - - - - -:e5 - - - - - - - | x:e4 - - - - - - - - - - - -:e3 - | x:e3 - - - - - -:e4 - - - - - - - | x:e4 - - - - - - - - - - - -:e3 - | x:e3 - - - - - -:e5 - - - - - - - | x:e5 - - - - - - - - - - - -:e4 - | x:e4 - - - - - -:e5 - - - - - - - | x:e5 - - - - - -:e6 - - - - - -:e4 -"
+glint = ". . . . . . . 1 - - - . . . | . . 2 - - - - - . . . . . . | . . . . . . . . . . . . . . | . . . . 5 - - 3 - - 2 - 1 - | . . . . . . . . . . . . . . | . . . . . . 2 - 3 - 5 - - - | . . . . . . . . . . . . . . | . . . . 2 - - - - - . . . ."
+pin = ". . . . . . . . . . . . . . | . . . . . . . . . . . . . . | . . . . . . . . . . . . . . | . . . . . . . . . . . . . . | . . . . . . . . . . . . . . | . . . . . . . . . . . . . . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o ."
+
+# The two hands lock. A longer clarinet phrase floats over the returning riff.
+[sections.Flywheel]
+bars = 8
+chords = "17 47 17 47 37 77 47 5M7"
+[sections.Flywheel.play]
+keys = "5!:e5 - . . 8:e5 3:e5 - 2:e5 - - 1:e5 - . . | 6:e5 - - - 5:e5 - . . 4:e5 - 3:e5 2:e5 - - | 5:e5 - . . 8:e5 3:e5 - 2:e5 - 1:e5 - 2:e5 - 3:e5 | 4:e5 - - 6:e5 - - 5:e5 - - - . . 3:e5 2:e5 | 8:e6 - - 7:e6 - 5:e6 . . 3:e6 - 5:e6 - - - | 2:e6 - - 3:e6 - 4:e6 . . 5:e6 - - - . . | 6:e6 - . . 9:e6 - 8:e6 - 6:e6 - - 4:e6 - 2:e6 | 5:e5 - - - - #7:e5 - - - . . 3:e5 5:e5 ."
+wood = "3:e4 - - - - - 5:e5 - - - - - - - | 4:e5:v34 - - - 2 - - - -:e3 - . . 1:e4 - | 3:e5 - - - - - 5 - - - 7:e6 - - - | 6:e6:v34 - - - - - - - 4:e5 - - - - - | 5:e5 - - - - - 7:e6 - - - 8 - - - | 9:e6:v35 - - - - - 7 - - - 5 - - - | 4:e5 - - - - - 6:e6 - - - 8 - - - | 9:e6:v35 - - - - - #7:e6 - - - -:e4 - . ."
+wheel = "1 . 5 . . 8 . . 10 . 7 . 5 . | 1 . . 5 . 8 . 7 . . 10 . 8 . | 1 . 5 . . 8 . . 10 . 7 . 5 . | 1 . . 5 . 8 . 7 . . 10 . 8 . | 1 . 5 . . 8 . . 10 . 7 . 5 . | 1 . . 5 . 8 . 7 . . 10 . 8 . | 1 . 5 . . 8 . . 10 . 7 . 5 . | 1 . . 5 . 8 . 7 . . 10 . 8 ."
+comp = ". . x:e5 . . o:e5 . . x:e5 . . . o:e5 . | . . . x:e5 . . . . x:e5 . . x:e5 . . | . . x:e5 . . o:e5 . . x:e5 . . . o:e5 . | . . . x:e5 . . . . x:e5 . . x:e5 . . | . . x:e5 . . o:e5 . . x:e5 . . . o:e5 . | . . . x:e5 . . . . x:e5 . . x:e5 . . | . . x:e5 . . o:e5 . . x:e5 . . . o:e5 . | . . . x:e5 . . . . x:e5 . . x:e5 . ."
+bass = "1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . . | 1 - - . . 5, 8 - . 5 . . 3 . | 1 - . . 5, . 8 - - . 5, - . ."
+rim = ". . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x . | . . . . x . . . o . . . x . | . . . . x . . . . o . . x ."
+pin = "x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o . | x . . o . . x . . o x . o . | x . o . . o x . . . x . o ."
+foot = "x . . . . . x . . . o . . . | x . . . . o . . . . x . . . | x . . . . . x . . . o . . . | x . . . . o . . . . x . . . | x . . . . . x . . . o . . . | x . . . . o . . . . x . . . | x . . . . . x . . . o . . . | x . . . . o . . . . x . . ."
+
+# One last turn, then the mechanism runs down.
+[sections.Stop]
+bars = 4
+chords = "17 47 17 1s2"
+tempo = "100 - 95 86+140"
+[sections.Stop.play]
+keys = "5:e5 - . . 8:e5 3:e5 - 2:e5 - - 1:e5 - . . | 6:e4 - - - 5:e4 - . . 4:e4 - 3:e4 2:e4 - - | 5:e4 - . . 8:e4 3:e4 - 2:e4 - 1:e4 - - - - | 1:e3 - - - - - - . . . . . . ."
+bass = "1:e5 - - - . . 8:e5 - . 5:e5 . . 3:e5 . | 1:e5 - . . 5,:e5 . 8:e5 - - . 5,:e5 . . . | 1:e4 - - - - - 5:e4 - - - - - . . | 1:e3 - - - - - - - - . . . . ."
+pin = "x:e4 . . o:e4 . . x:e4 . . o:e4 x:e4 . o:e4 . | x:e4 . o:e4 . . o:e4 x:e4 . . . x:e4 . o:e4 . | x:e3 . . . . . x:e3 . . . o:e3 . . . | x:e2 . . . . . . . . . . . . ."
+glint = ". . . . . . . . . . . . . . | . . . . . . . . . . . . . . | . . . . . . 2 - - - . . . . | 1 - - - - - - - - . . . . ."

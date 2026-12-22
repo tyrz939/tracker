@@ -1,0 +1,185 @@
+# Boot2 tune-up of `the-small-blue-window`. Orbit and map: felt piano and glass in F Lydian, a
+# distant flute tracing the curve of home. The glass pad steps back behind the piano so the
+# melody leads; each piano phrase now rises and falls; the flute breathes with hairpins and a
+# soft vibrato; the harp drops and points of light are finally audible in the echo; the borrowed
+# B flat minor of the shadow slows into its long rest, and the closing glass note arrives on a
+# gentle ritardando.
+#
+# intent: Glass    lead=right        energy=2 tension=2 withhold=breath,tide,drops,bow,hull
+# intent: Home     lead=right        energy=4 tension=2 withhold=breath,tide,drops
+# intent: Distance lead=breath       energy=5 tension=4 withhold=left,veil,bow
+# intent: Shadow   lead=right        energy=4 tension=6 withhold=breath,tide,drops,hull
+# intent: Return   lead=right,breath energy=7 tension=3
+# intent: After    lead=right        energy=1 tension=1 withhold=breath,tide,drops,bow,hull
+name = "boot2-14-the-small-blue-window"
+mood = "Orbit and map: felt piano and glass in F Lydian, a distant flute tracing the curve of home"
+scenes = ["orbit", "map", "worlds"]
+gap_s = [115.0, 255.0]
+key = "F"
+mode = "lydian"
+step_ticks = 22
+bar = 8
+gain = 0.94
+looped = false
+humanize_ms = 10.0
+forms = ["Glass Home Distance Shadow Return After", "Glass Home Shadow Distance Return After"]
+
+[fx]
+reverb_s = 9.2
+echo_steps = 3.0
+echo_feedback = 0.43
+echo_tone = 2300.0
+
+[[tracks]]
+name = "right"
+inst = "felt_piano"
+kind = "melody"
+octave = 4
+vel = 0.44
+pan = -0.08
+gate = 0.96
+
+[[tracks]]
+name = "left"
+inst = "felt_piano"
+kind = "melody"
+octave = 3
+vel = 0.32
+pan = -0.31
+gate = 0.94
+
+[[tracks]]
+name = "breath"
+inst = "flute"
+kind = "melody"
+octave = 4
+vel = 0.34
+pan = 0.15
+gate = 0.98
+
+[[tracks]]
+name = "light"
+inst = "crystal"
+kind = "melody"
+octave = 5
+vel = 0.42
+pan = 0.41
+gate = 0.88
+
+[[tracks]]
+name = "hull"
+inst = "sub_drone"
+kind = "melody"
+octave = 2
+vel = 0.44
+pan = 0.0
+gate = 1.0
+
+[[tracks]]
+name = "veil"
+inst = "pad_glass"
+kind = "chord"
+octave = 4
+vel = 0.3
+pan = 0.0
+gate = 1.0
+voices = 4
+
+[[tracks]]
+name = "tide"
+inst = "choir_space"
+kind = "chord"
+octave = 3
+vel = 0.24
+pan = 0.0
+gate = 1.0
+voices = 4
+
+[[tracks]]
+name = "drops"
+inst = "harp"
+kind = "arp"
+octave = 3
+vel = 0.34
+pan = 0.34
+gate = 0.86
+
+[[tracks]]
+name = "bow"
+inst = "strings"
+kind = "melody"
+octave = 3
+vel = 0.34
+pan = -0.28
+gate = 1.0
+
+# A pinprick of B natural between C and A. Keep the first two bars close.
+[sections.Glass]
+bars = 4
+chords = "17 17 2 2"
+[sections.Glass.play]
+right = ". . 5:e4 - 4:e4 - 3:e4 2:e4 | 3:e4 - - - - - . . | . . . . 2:e4 - - - | 4:e5 - - - - - - -"
+left = "1:e3 - - - 5:e3 - - - | 1:e3 - - - - - - - | 2:e3 - - - 6:e3 - - - | . . . . . . . ."
+light = ". . . . . . . . | . . . . . 1 - - | . . . . . . . . | . . . . . 2 - -"
+veil = ". . . . . . . . | . . . . . . . . | x:e2 - - - -:e4 - - - | x:e2 - - - -:e4 - - -"
+
+# The first complete statement. The left hand walks up through the right. 
+[sections.Home]
+bars = 8
+chords = "17 17 27 2 67 6 5s2 17"
+[sections.Home.play]
+right = ". . 5:e4 - 4:e4 - 3:e4 2:e4 | 3:e5 - - - - . 1:e5 - | 2:e5 - - - 5:e5 - 6:e5 - | 4:e4 - - - - - . . | . . 5:e4 - 4:e4 - 3:e4 2:e4 | 3:e5 - - 5:e5 - 8:e5 - - | 7:e6 - - 5:e6 - 2:e6 - - | 1:e4 - - - - - - -"
+left = "1:e4 - - 5:e4 - - 7:e4 - | 1:e4 - 5:e4 - - 3:e4 - - | 2:e4 - - 6:e4 - - 8:e4 - | 2:e4 - - - 4:e4 - - - | 6,:e4 - - 3:e4 - - 5:e4 - | 6,:e4 - 3:e4 - - 8:e4 - - | 5,:e4 - - 2:e4 - - 5:e4 - | 1:e3 - - - 5:e3 - - -"
+veil = "x:e3 - - - -:e4 - - -:e3 | x:e3 - - - -:e4 - - -:e3 | x:e3 - - - -:e4 - - -:e3 | x:e3 - - - -:e4 - - -:e3 | x:e3 - - - -:e4 - - -:e3 | x:e3 - - - -:e4 - - -:e3 | x:e3 - - - -:e4 - - -:e3 | x:e3 - - - -:e4 - - -:e3"
+hull = "1 - - - - - - - | . . . . . . . . | 2 - - - - - - - | . . . . . . . . | 6, - - - - - - - | . . . . . . . . | 5, - - - - - - - | 1 - - - - - - -"
+light = ". . . . . . . . | . . . . . . 5 - | . . . . . . . . | . . . . 2 - 1 - | . . . . . . . . | . . . . . . . . | . . . . . 2 - - | . . . . . . . ."
+bow = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | 3:e3 - -:e5 - 5:e3 - -:e5 - | 6:e3 - -:e5 - 8:e3 - -:e5 - | 7:e3 - -:e5 - 5:e3 - -:e5 - | 3:e3 - - - -:e5 - - -"
+
+# Flute takes the foreground. Broken tenths pass from the harp to the piano.
+[sections.Distance]
+bars = 8
+chords = "37 67 27 57 17 37 27 2"
+[sections.Distance.play]
+breath = "5:e4:v34 - - - -:e5 - 7 - | 8:e5:v34 - - - 6 - 5 - | 4:e4 - - 2 - 4:v34 - - | 5:e5:v34 - - - -:e3 . 2:e4 - | 3:e4 - - - 5 - 7 - | 9:e6:v35 - - 8 - 7 - - | 6:e5 - - - 4 - 2 - | 4:e4:v34 - - - -:e5 - - -:e3"
+right = ". . 3:e3 - - 5:e3 - - | . . . 3:e3 - - 1:e3 - | . . 2:e3 - - - 6:e3 - | . . . 7:e3 - - 5:e3 - | . . 1:e3 - 3:e3 - - - | . . 5:e3 - - - 3:e3 - | . . . 2:e3 - - 1:e3 - | 2:e3 - - - - - - -"
+drops = "1 - 5 - - 10 - . | 1 - - 5 - 8 - . | 1 - 5 - - 8 - 7 | 1 - - - 5 - - - | 1 - 5 - - 10 - . | 1 - - 5 - 8 - . | 1 - 5 - - 8 - 7 | 1 - - - 5 - - -"
+hull = "3 - - - - - - - | 6, - - - - - - - | 2 - - - - - - - | 5, - - - - - - - | 1 - - - - - - - | 3 - - - - - - - | 2 - - - - - - - | . . . . . . . ."
+tide = "x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - -"
+light = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . 2 - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . 4 - -"
+
+# Below the limb. Let the borrowed B flat darken to B flat minor before the long rest.
+[sections.Shadow]
+bars = 4
+chords = "b4 b4m 1s2 1s2"
+tempo = "100 - 96 90+160"
+[sections.Shadow.play]
+left = "b4 - - - 8 - - - | b4 - - - 8 - - - | 1 - - - 5 - - - | . . . . . . . ."
+right = "6:e5 - - - 5:e5 - - 1:e5 | b6:e4 - - - - b4:e4 - - | 2:e3 - - - - - - - | . . . . . . . ."
+veil = "x:e4 - - - -:e5 - - -:e3 | x:e4 - - - -:e5 - - -:e3 | x:e4 - - - -:e5 - - -:e3 | . . . . . . . ."
+bow = "8:e4 - - - -:e5 - - -:e3 | b6:e4 - - - -:e5 - - -:e3 | 5:e4 - - - -:e5 - - -:e3 | . . . . . . . ."
+light = ". . . . . . . . | . . . . . . . . | . . . . 2 - - - | . . . . 5 - 4 -"
+
+# The opening line an octave higher, with a slower answer beneath it.
+[sections.Return]
+bars = 8
+chords = "17 17 27 2 67 6 5s2 17"
+[sections.Return.play]
+right = ". . 12:e5 - 11:e5 - 10:e5 9:e5 | 10:e5 - - - - . 8:e5 - | 9:e6 - - - 12:e6 - 13:e6 - | 11:e5 - - - - - . . | . . 12:e5 - 11:e5 - 10:e5 9:e5 | 10:e6 - - 12:e6 - 15?:e6 - - | 14:e6 - - 12:e6 - 9:e6 - - | 8:e5 - - - - - - -"
+left = "1 - - 5 - - 7 - | 1 - 5 - - 3 - - | 2 - - 6 - - 8 - | 2 - - - 4 - - - | 6, - - 3 - - 5 - | 6, - 3 - - 8 - - | 5, - - 2 - - 5 - | 1 - - - 5 - - -"
+breath = "3:e3:v34 - - - -:e5 - - - | 5:e4 - - - 7:v34 - - - | 6:e5 - - - 4 - - - | 2:e4:v34 - - - - -:e3 . . | 1:e4 - - - 3 - - - | 5:e5 - - - 6:e6:v35 - - - | 5:e5 - - - 2 - - - | 3:e4:v34 - - - -:e5 - -:e3 -"
+hull = "1 - - - - - - - | 1 - - - - - - - | 2 - - - - - - - | 2 - - - - - - - | 6, - - - - - - - | 6, - - - - - - - | 5, - - - - - - - | 1 - - - - - - -"
+veil = "x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - - | x:e3 - - - -:e4 - - -"
+tide = "x:e3 - - - -:e5 - - - | x:e3 - - - -:e5 - - - | x:e3 - - - -:e5 - - - | x:e3 - - - -:e5 - - - | x:e3 - - - -:e5 - - - | x:e3 - - - -:e5 - - - | x:e3 - - - -:e5 - - - | x:e3 - - - -:e5 - - -"
+drops = "1 - - 5 - 8 - - | 1 - 5 - - 10 - - | 1 - - 5 - 8 - - | 1 - 5 - - 10 - - | 1 - - 5 - 8 - - | 1 - 5 - - 10 - - | 1 - - 5 - 8 - - | 1 - 5 - - 10 - -"
+bow = "1:e4 - -:e5 - 3:e4 - -:e5 - | 5:e4 - - - -:e5 - - - | 4:e4 - -:e5 - 2:e4 - -:e5 - | 6:e4 - - - -:e5 - - - | 6:e4 - -:e5 - 5:e4 - -:e5 - | 3:e4 - -:e5 - 1:e4 - -:e5 - | 2:e4 - -:e5 - 5:e4 - -:e5 - | 1:e4 - - - -:e5 - - -"
+
+# The piano stops short of the last note. The glass completes it.
+[sections.After]
+bars = 4
+chords = "17 2 17 1s2"
+tempo = "100 - 94 84+200"
+[sections.After.play]
+right = ". . 5:e4 - 4:e4 - 3:e4 2:e4 | 4:e4 - - - 2:e4 - - - | 3:e3 - - - 2:e3 - - - | . . . . . . . ."
+left = "1:e3 - - - 5:e3 - - - | 2:e3 - - - 6:e3 - - - | 1:e3 - - - - - - - | . . . . . . . ."
+light = ". . . . . . . . | . . . . . . . . | . . . . . . . . | 1:e5 - - - -:e4 - - -:e3"
+veil = "x:e4 - - - -:e3 - - -:e2 | x:e4 - - - -:e3 - - -:e2 | x:e4 - - - -:e3 - - -:e2 | . . . . . . . ."

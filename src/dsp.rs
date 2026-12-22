@@ -155,6 +155,13 @@ impl Adsr {
         self.release();
     }
 
+    /// Re-engages a releasing envelope without stepping its level (used for slurs across sections).
+    pub fn regate(&mut self) {
+        if self.stage == Stage::Release {
+            self.stage = Stage::Decay;
+        }
+    }
+
     #[inline]
     pub fn tick(&mut self) -> f32 {
         match self.stage {
@@ -375,6 +382,8 @@ pub struct Mode {
     im: f32,
     cr: f32,
     ci: f32,
+    w: f32,
+    r: f32,
     amp: f32,
 }
 
@@ -388,8 +397,18 @@ impl Mode {
             im: 0.0,
             cr: r * w.cos(),
             ci: r * w.sin(),
+            w,
+            r,
             amp,
         }
+    }
+
+    /// Retunes the phasor by frequency multiplier `mult` (for timpani membrane pitch drop).
+    #[inline]
+    pub fn bend(&mut self, mult: f32) {
+        let w = (self.w * mult).min(PI * 0.9);
+        self.cr = self.r * w.cos();
+        self.ci = self.r * w.sin();
     }
 
     #[inline]
@@ -428,6 +447,14 @@ impl Modal {
             }
         }
         Modal { modes: v }
+    }
+
+    /// Retunes every mode by frequency multiplier `mult`.
+    #[inline]
+    pub fn bend(&mut self, mult: f32) {
+        for m in &mut self.modes {
+            m.bend(mult);
+        }
     }
 
     #[inline]
@@ -505,13 +532,13 @@ pub fn read_table(t: &[f32], phase: f32) -> f32 {
 
 /// A delay line of whole samples.
 #[derive(Clone, Debug)]
-struct Delay {
+pub(crate) struct Delay {
     buf: Vec<f32>,
     idx: usize,
 }
 
 impl Delay {
-    fn new(n: usize) -> Delay {
+    pub(crate) fn new(n: usize) -> Delay {
         Delay {
             buf: vec![0.0; n.max(1)],
             idx: 0,
@@ -519,13 +546,18 @@ impl Delay {
     }
 
     #[inline]
-    fn read(&self) -> f32 {
+    pub(crate) fn len(&self) -> usize {
+        self.buf.len()
+    }
+
+    #[inline]
+    pub(crate) fn read(&self) -> f32 {
         self.buf[self.idx]
     }
 
     /// The sample `back` writes ago (1 the newest, up to the line's length), between samples.
     #[inline]
-    fn read_back(&self, back: f32) -> f32 {
+    pub(crate) fn read_back(&self, back: f32) -> f32 {
         let len = self.buf.len();
         let b = back.clamp(1.0, (len - 1) as f32);
         let i = b as usize;
@@ -536,7 +568,7 @@ impl Delay {
     }
 
     #[inline]
-    fn write(&mut self, x: f32) {
+    pub(crate) fn write(&mut self, x: f32) {
         self.buf[self.idx] = x;
         self.idx += 1;
         if self.idx == self.buf.len() {
@@ -547,13 +579,13 @@ impl Delay {
 
 /// A Schroeder all-pass: diffuses without colouring.
 #[derive(Clone, Debug)]
-struct AllPass {
+pub(crate) struct AllPass {
     d: Delay,
     g: f32,
 }
 
 impl AllPass {
-    fn new(n: usize, g: f32) -> AllPass {
+    pub(crate) fn new(n: usize, g: f32) -> AllPass {
         AllPass {
             d: Delay::new(n),
             g,
@@ -561,7 +593,7 @@ impl AllPass {
     }
 
     #[inline]
-    fn run(&mut self, x: f32) -> f32 {
+    pub(crate) fn run(&mut self, x: f32) -> f32 {
         let z = self.d.read();
         let v = x + self.g * z;
         self.d.write(v);
@@ -853,6 +885,7 @@ pub struct Limiter {
 }
 
 impl Limiter {
+ pub(crate) fn current_gain(&self)->f32{self.gain}
     pub fn new(sr: f32, ceiling: f32) -> Limiter {
         let look = (0.004 * sr) as usize;
         Limiter {

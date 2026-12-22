@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::dsp::{Chorus, DcBlock, Echo, Limiter, Reverb, Rng};
+use crate::hall::Hall;
 use crate::model::{Instrument, Library, Song};
 use crate::seq::{LoopMode, Player, Snap, SongData};
 use crate::voice::{Prepared, Voice};
@@ -43,6 +44,55 @@ const MUSIC_SONGS: &[&str] = &[
     include_str!("../data/music/9-night-side.toml"),
     include_str!("../data/music/10-iron-and-apogee.toml"),
     include_str!("../data/music/11-foundry-shift.toml"),
+    include_str!("../data/music/12-ratchet-seven.toml"),
+    include_str!("../data/music/13-gravity-turn.toml"),
+    include_str!("../data/music/14-the-small-blue-window.toml"),
+];
+
+const BOOT2_INST: &str = "";
+const BOOT2_SONGS: &[&str] = &[
+    include_str!("../data/boot2/boot2-01-hearthlight.toml"),
+    include_str!("../data/boot2/boot2-02-assembly-hall.toml"),
+    include_str!("../data/boot2/boot2-03-max-q.toml"),
+    include_str!("../data/boot2/boot2-04-terminator.toml"),
+    include_str!("../data/boot2/boot2-05-lantern.toml"),
+    include_str!("../data/boot2/boot2-06-outpost.toml"),
+    include_str!("../data/boot2/boot2-07-transfer-window.toml"),
+    include_str!("../data/boot2/boot2-08-long-coast.toml"),
+    include_str!("../data/boot2/boot2-09-night-side.toml"),
+    include_str!("../data/boot2/boot2-10-iron-and-apogee.toml"),
+    include_str!("../data/boot2/boot2-11-foundry-shift.toml"),
+    include_str!("../data/boot2/boot2-12-ratchet-seven.toml"),
+    include_str!("../data/boot2/boot2-13-gravity-turn.toml"),
+    include_str!("../data/boot2/boot2-14-the-small-blue-window.toml"),
+    include_str!("../data/boot2/boot2-15-first-touchdown.toml"),
+    include_str!("../data/boot2/boot2-16-solar-sail.toml"),
+];
+
+// The orchestral bank: `ens` ensembles, `body` resonances, and the stereo concert hall (`[stage]`).
+const O2_INST: &str = include_str!("../data/orch2/instruments.toml");
+const ORCH2_SONGS: &[&str] = &[
+    include_str!("../data/orch2/orch2-00-throne-bench.toml"),
+    include_str!("../data/orch2/orch2-01-the-long-road-home.toml"),
+    include_str!("../data/orch2/orch2-02-the-windward-vale.toml"),
+    include_str!("../data/orch2/orch2-03-the-high-bastion.toml"),
+    include_str!("../data/orch2/orch2-04-throne-of-the-drowned-king.toml"),
+    include_str!("../data/orch2/orch2-05-evening-divertimento.toml"),
+    include_str!("../data/orch2/orch2-06-hearthlight.toml"),
+    include_str!("../data/orch2/orch2-07-max-q.toml"),
+    include_str!("../data/orch2/orch2-08-iron-and-apogee.toml"),
+    include_str!("../data/orch2/orch2-09-the-small-blue-window.toml"),
+    include_str!("../data/orch2/orch2-10-the-copper-flagon.toml"),
+    include_str!("../data/orch2/orch2-11-the-ember-and-lute.toml"),
+    include_str!("../data/orch2/orch2-12-first-touchdown.toml"),
+    include_str!("../data/orch2/orch2-13-solar-sail.toml"),
+];
+const ORCH_INST: &str = include_str!("../data/orch/instruments.toml");
+const ORCH_SONGS: &[&str] = &[
+    include_str!("../data/orch/orch-01-the-long-road-home.toml"),
+    include_str!("../data/orch/orch-02-the-windward-vale.toml"),
+    include_str!("../data/orch/orch-03-the-high-bastion.toml"),
+    include_str!("../data/orch/orch-04-throne-of-the-drowned-king.toml"),
 ];
 
 // The sketchbook: the `dx` and `va` voices and the pieces written for them.
@@ -85,11 +135,14 @@ pub fn read_song(text: &str) -> Result<Song, String> {
 }
 
 /// Which collection a song belongs to, for UI grouping.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SongBank {
     Jane,
     Demo,
     Bootstrap,
+    Boot2,
+    Orch,
+    Orch2,
     Sketch,
     Custom,
 }
@@ -99,8 +152,24 @@ impl SongBank {
         match self {
             SongBank::Jane => "JANE",
             SongBank::Demo => "DEMO",
-            SongBank::Bootstrap => "BOOTSTRAP",
+            SongBank::Bootstrap => "BOOT",
+            SongBank::Boot2 => "BOOT2",
+            SongBank::Orch => "ORCH1",
+            SongBank::Orch2 => "ORCH2",
             SongBank::Sketch => "SKETCH",
+            SongBank::Custom => "CUSTOM",
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            SongBank::Orch2 => "ORCHESTRA v2 (SAMPLED)",
+            SongBank::Boot2 => "BOOTSTRAP v2 (TUNED)",
+            SongBank::Bootstrap => "PROJECT BOOTSTRAP",
+            SongBank::Sketch => "SKETCHBOOK (DX / VA)",
+            SongBank::Orch => "ORCHESTRA v1 (SYNTH)",
+            SongBank::Demo => "DEMO SET",
+            SongBank::Jane => "JANE SET",
             SongBank::Custom => "CUSTOM",
         }
     }
@@ -110,6 +179,12 @@ impl SongBank {
             SongBank::Jane
         } else if matches!(name, "demo-1" | "demo-2" | "demo-3" | "demo-4") {
             SongBank::Demo
+        } else if name.starts_with("orch2-") {
+            SongBank::Orch2
+        } else if name.starts_with("orch-") {
+            SongBank::Orch
+        } else if name.starts_with("boot2-") {
+            SongBank::Boot2
         } else if idx < SONGS_JSON.len() + MUSIC_SONGS.len() {
             SongBank::Bootstrap
         } else if name.starts_with("space-")
@@ -140,15 +215,23 @@ pub fn library() -> Library {
         .collect();
     songs.extend(MUSIC_SONGS.iter().copied().map(music_song));
     let mut lib = Library { instruments, songs };
+    let orch: Vec<String> = ORCH_SONGS.iter().map(|s| s.to_string()).collect();
+    add_bank(&mut lib, ORCH_INST, &orch).expect("the orchestral bank");
     let sketch: Vec<String> = SKETCH_SONGS.iter().map(|s| s.to_string()).collect();
-    add_sketchbook(&mut lib, SKETCH_INST, &sketch).expect("the sketchbook");
+    add_bank(&mut lib, SKETCH_INST, &sketch).expect("the sketchbook");
+    let orch2: Vec<String> = ORCH2_SONGS.iter().map(|s| s.to_string()).collect();
+    add_bank(&mut lib, O2_INST, &orch2).expect("sample bank");
+    if !BOOT2_SONGS.is_empty() || !BOOT2_INST.is_empty() {
+        let boot2: Vec<String> = BOOT2_SONGS.iter().map(|s| s.to_string()).collect();
+        add_bank(&mut lib, BOOT2_INST, &boot2).expect("bootstrap v2 bank");
+    }
     lib
 }
 
-/// Adds the sketchbook's instruments (never over one already there) and songs.
-fn add_sketchbook(lib: &mut Library, insts: &str, songs: &[String]) -> Result<(), String> {
+/// Adds a bank's instruments (never over one already there) and songs.
+fn add_bank(lib: &mut Library, insts: &str, songs: &[String]) -> Result<(), String> {
     let extra: InstrumentFile =
-        toml::from_str(insts).map_err(|e| format!("the sketchbook's instruments: {e}"))?;
+        toml::from_str(insts).map_err(|e| format!("bank instruments: {e}"))?;
     for inst in extra.instrument {
         if lib.instruments.iter().all(|i| i.name != inst.name) {
             lib.instruments.push(inst);
@@ -160,16 +243,7 @@ fn add_sketchbook(lib: &mut Library, insts: &str, songs: &[String]) -> Result<()
     Ok(())
 }
 
-/// The library with the sketchbook read from `dir` as it is now (its `instruments.toml`, and
-/// every other `.toml` in name order as a song), not as it was built in: for writing songs
-/// without a rebuild.
-pub fn library_live(dir: &Path) -> Result<Library, String> {
-    let mut lib = library();
-    let built_in = SKETCH_SONGS.len();
-    lib.songs.truncate(lib.songs.len() - built_in);
-    let sketch: InstrumentFile = toml::from_str(SKETCH_INST).map_err(|e| e.to_string())?;
-    lib.instruments
-        .retain(|i| sketch.instrument.iter().all(|s| s.name != i.name));
+fn read_dir_bank_opt_insts(dir: &Path) -> Result<(String, Vec<String>), String> {
     let read = |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
@@ -187,7 +261,78 @@ pub fn library_live(dir: &Path) -> Result<Library, String> {
     for (f, text) in files.iter().zip(&songs) {
         read_song(text).map_err(|e| format!("{}: {e}", f.display()))?;
     }
-    add_sketchbook(&mut lib, &read(&dir.join("instruments.toml"))?, &songs)?;
+    let inst_path = dir.join("instruments.toml");
+    let insts = if inst_path.is_file() {
+        read(&inst_path)?
+    } else {
+        String::new()
+    };
+    Ok((insts, songs))
+}
+
+fn read_dir_bank(dir: &Path) -> Result<(String, Vec<String>), String> {
+    let read = |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.extension().is_some_and(|x| x == "toml")
+                && p.file_name().is_some_and(|n| n != "instruments.toml")
+        })
+        .collect();
+    files.sort();
+    let mut songs = Vec::new();
+    for f in &files {
+        songs.push(read(f)?);
+    }
+    for (f, text) in files.iter().zip(&songs) {
+        read_song(text).map_err(|e| format!("{}: {e}", f.display()))?;
+    }
+    let insts = read(&dir.join("instruments.toml"))?;
+    Ok((insts, songs))
+}
+
+/// The library with the sketchbook (and sibling `../orch` bank if present) read from `dir` as
+/// they are on disk, not as built in: for writing songs without a rebuild.
+pub fn library_live(dir: &Path) -> Result<Library, String> {
+    let mut lib = library();
+    let o2: InstrumentFile = toml::from_str(O2_INST).map_err(|e| e.to_string())?;
+    lib.instruments
+        .retain(|i| !o2.instrument.iter().any(|j| j.name == i.name));
+    let drop_songs = ORCH2_SONGS.len() + BOOT2_SONGS.len() + ORCH_SONGS.len() + SKETCH_SONGS.len();
+    lib.songs
+        .truncate(lib.songs.len().saturating_sub(drop_songs));
+    let orch_builtin: InstrumentFile = toml::from_str(ORCH_INST).map_err(|e| e.to_string())?;
+    let sketch_builtin: InstrumentFile = toml::from_str(SKETCH_INST).map_err(|e| e.to_string())?;
+    lib.instruments.retain(|i| {
+        orch_builtin.instrument.iter().all(|s| s.name != i.name)
+            && sketch_builtin.instrument.iter().all(|s| s.name != i.name)
+    });
+    if let Some(orch_dir) = dir.parent().map(|p| p.join("orch"))
+        && orch_dir.is_dir()
+    {
+        let (insts, songs) = read_dir_bank(&orch_dir)?;
+        add_bank(&mut lib, &insts, &songs)?;
+    } else {
+        let orch: Vec<String> = ORCH_SONGS.iter().map(|s| s.to_string()).collect();
+        add_bank(&mut lib, ORCH_INST, &orch)?;
+    }
+    let (insts, songs) = read_dir_bank(dir)?;
+    add_bank(&mut lib, &insts, &songs)?;
+    if let Some(d) = dir.parent().map(|p| p.join("orch2")).filter(|p| p.is_dir()) {
+        let (insts, songs) = read_dir_bank(&d)?;
+        add_bank(&mut lib, &insts, &songs)?;
+    } else {
+        let orch2: Vec<String> = ORCH2_SONGS.iter().map(|s| s.to_string()).collect();
+        add_bank(&mut lib, O2_INST, &orch2)?;
+    }
+    if let Some(d) = dir.parent().map(|p| p.join("boot2")).filter(|p| p.is_dir()) {
+        let (insts, songs) = read_dir_bank_opt_insts(&d)?;
+        add_bank(&mut lib, &insts, &songs)?;
+    } else if !BOOT2_SONGS.is_empty() || !BOOT2_INST.is_empty() {
+        let boot2: Vec<String> = BOOT2_SONGS.iter().map(|s| s.to_string()).collect();
+        add_bank(&mut lib, BOOT2_INST, &boot2)?;
+    }
     Ok(lib)
 }
 
@@ -208,7 +353,20 @@ pub fn library_from_disk_or_builtin() -> (Library, Option<std::path::PathBuf>) {
     (library(), None)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Acoustic {
+    Room,
+    Space,
+    Hall,
+    Hall2,
+}
+
 pub struct Engine {
+    conv: Option<crate::conv::Conv>,
+    pub asset_errors: Vec<String>,
+    pub reduction: f32,
+    pub missing: Option<(usize, i32, &'static str)>,
+    originals: Vec<Instrument>,
     pub sr: f32,
     seed: u32,
     insts: Vec<Prepared>,
@@ -224,11 +382,13 @@ pub struct Engine {
     reverb: Reverb,
     /// The longer tail, the ping-pong echo and the chorus the Bootstrap songs send to.
     space: Reverb,
+    /// The stereo concert hall for songs with `[stage]`.
+    hall: Hall,
     echo: Echo,
     chorus: Chorus,
     limiter: Limiter,
-    /// The last song in front played in its own space: its tail rings out there after it ends.
-    in_space: bool,
+    /// Which room the last front song played in: its tail rings out there after it ends.
+    room: Acoustic,
     dc: [DcBlock; 2],
     vol: [f32; 2],
     vol_want: [f32; 2],
@@ -237,6 +397,72 @@ pub struct Engine {
 }
 
 impl Engine {
+    fn prepare(&mut self, ids: Vec<usize>) {
+        let mut manifests = BTreeMap::new();
+        for i in ids {
+            let Some(orig) = self.originals.get(i) else {
+                continue;
+            };
+            let Some(spec) = &orig.sample else { continue };
+            if self.insts[i].zones.is_some() {
+                continue;
+            }
+            if let Some(zones) = self
+                .insts
+                .iter()
+                .find(|p| {
+                    p.zones.is_some()
+                        && p.inst
+                            .sample
+                            .as_ref()
+                            .is_some_and(|s| s.pack == spec.pack && s.id == spec.id)
+                })
+                .and_then(|p| p.zones.clone())
+            {
+                self.insts[i].zones = Some(zones);
+                continue;
+            }
+            let mut prep = Prepared::new(orig.clone());
+            let pack = manifests
+                .entry(spec.pack.clone())
+                .or_insert_with(|| crate::pack::Manifest::open(&spec.pack));
+            let result = pack
+                .as_ref()
+                .map_err(Clone::clone)
+                .and_then(|(dir, m)| m.load(dir, spec));
+            match result {
+                Ok(z) => prep.zones = Some(z),
+                Err(e) => {
+                    self.asset_errors
+                        .push(format!("{}: {e}, fallback {}", orig.name, spec.fallback));
+                    if let Some(f) = self.originals.iter().find(|f| f.name == spec.fallback) {
+                        prep = Prepared::new(f.clone());
+                        prep.inst.sample = Some(spec.clone());
+                    }
+                }
+            }
+            self.insts[i] = prep;
+        }
+    }
+    fn setup(&mut self, song: usize) {
+        self.missing = None;
+        self.asset_errors.clear();
+        let ids = self.songs[song]
+            .tracks
+            .iter()
+            .flat_map(|t| t.insts.iter().copied())
+            .collect();
+        self.prepare(ids);
+        if let Some(h) = &self.songs[song].hall {
+            let c = crate::conv::Conv::hall(h, self.sr);
+            if h.ir.is_some() && !c.measured {
+                self.asset_errors
+                    .push(format!("missing or invalid IR {:?}, procedural hall", h.ir))
+            }
+            self.conv = Some(c);
+        }
+    }
+
     /// Prepares every instrument and song of `lib` at `sr`. `seed` picks pattern alts, drift
     /// notes and which instrument a track uses when it has alternatives.
     pub fn new(lib: &Library, sr: f32, seed: u32) -> Engine {
@@ -253,6 +479,11 @@ impl Engine {
             .map(|s| SongData::new(s, &|n: &str| by_name.get(n).copied().unwrap_or(0)))
             .collect();
         Engine {
+            conv: None,
+            asset_errors: vec![],
+            originals: lib.instruments.clone(),
+            reduction: 0.,
+            missing: None,
             sr,
             seed,
             insts,
@@ -266,10 +497,11 @@ impl Engine {
             transpose: 0,
             reverb: Reverb::new(sr, 2.4, 1.25),
             space: Reverb::space(sr, 6.0),
+            hall: Hall::new(sr),
             echo: Echo::new(sr),
             chorus: Chorus::new(sr),
             limiter: Limiter::new(sr, CEILING),
-            in_space: false,
+            room: Acoustic::Room,
             dc: [DcBlock::new(sr), DcBlock::new(sr)],
             vol: [0.9, 1.0],
             vol_want: [0.9, 1.0],
@@ -280,6 +512,7 @@ impl Engine {
 
     /// Hot-reloads all instruments and songs without dropping the audio stream.
     pub fn reload_library(&mut self, lib: &Library) {
+        self.originals = lib.instruments.clone();
         self.insts = lib.instruments.iter().cloned().map(Prepared::new).collect();
         let by_name: BTreeMap<&str, usize> = lib
             .instruments
@@ -300,16 +533,32 @@ impl Engine {
             }
         }
         self.audition.clear();
+        if let Some(i) = self.front_player().map(|p| p.song) {
+            self.setup(i)
+        }
     }
 
     /// Live-updates a single compiled song (preserving playhead & mute/solo state).
     pub fn update_song(&mut self, idx: usize, data: SongData) {
         if let Some(slot) = self.songs.get_mut(idx) {
+            let hall_changed = slot.hall != data.hall;
             *slot = data;
             let sr = self.sr;
             for p in &mut self.players {
                 if p.song == idx {
                     p.sync_song(slot, sr);
+                }
+            }
+            if self.front_player().is_some_and(|p| p.song == idx) {
+                if hall_changed {
+                    self.setup(idx)
+                } else {
+                    let ids = self.songs[idx]
+                        .tracks
+                        .iter()
+                        .flat_map(|t| t.insts.iter().copied())
+                        .collect();
+                    self.prepare(ids);
                 }
             }
         }
@@ -325,7 +574,9 @@ impl Engine {
     /// Live-updates an instrument (rebuilds its tables cleanly).
     pub fn update_instrument(&mut self, idx: usize, inst: Instrument) {
         if let Some(slot) = self.insts.get_mut(idx) {
+            self.originals[idx] = inst.clone();
             *slot = Prepared::new(inst);
+            self.prepare(vec![idx]);
         }
     }
 
@@ -388,6 +639,24 @@ impl Engine {
         self.players.iter_mut().rev().find(|p| p.target() > 0.0)
     }
 
+    /// Resets playback and acoustic tails while keeping prepared instruments and loaded sample
+    /// zones in memory (used by `stems` to avoid reloading sample packs for every track).
+    pub fn reset_for_render(&mut self) {
+        let sr = self.sr;
+        self.players.clear();
+        self.audition.clear();
+        self.reduction = 0.0;
+        self.missing = None;
+        self.now = 0;
+        self.reverb = Reverb::new(sr, 2.4, 1.25);
+        self.space = Reverb::space(sr, 6.0);
+        self.hall = Hall::new(sr);
+        self.echo = Echo::new(sr);
+        self.chorus = Chorus::new(sr);
+        self.limiter = Limiter::new(sr, CEILING);
+        self.dc = [DcBlock::new(sr), DcBlock::new(sr)];
+    }
+
     /// Starts `song` from the top. A song already ringing fades out under it.
     pub fn play(&mut self, song: usize) {
         self.play_from(song, 0, 0);
@@ -399,6 +668,7 @@ impl Engine {
         if song >= self.songs.len() {
             return;
         }
+        self.setup(song);
         let prev_ms = self
             .front_player()
             .filter(|p| p.song == song)
@@ -479,6 +749,34 @@ impl Engine {
         }
     }
 
+    /// Enables per-track squared-energy metering on the active player (used by `qa --sections`
+    /// and `balance` for single-pass per-section stem balance).
+    pub fn enable_track_meters(&mut self) {
+        if let Some(p) = self.front_player_mut() {
+            let n = p.track_peaks.len();
+            p.track_energy = Some(vec![0.0; n]);
+        }
+    }
+
+    /// Drains and resets the active player's per-track squared-energy counters since the last call.
+    pub fn take_track_energy(&mut self) -> Vec<f64> {
+        if let Some(p) = self.front_player_mut()
+            && let Some(e) = &mut p.track_energy
+        {
+            let out = e.clone();
+            e.fill(0.0);
+            return out;
+        }
+        Vec::new()
+    }
+
+    /// Returns and resets the peak limiter gain reduction since the last call.
+    pub fn take_reduction(&mut self) -> f32 {
+        let r = self.reduction;
+        self.reduction = 0.0;
+        r
+    }
+
     /// Triggers a live audition note on `inst` (for QWERTY keyboard jamming & Synth Lab).
     pub fn audition_on(&mut self, inst: usize, midi: i32, vel: f32) {
         if inst >= self.insts.len() {
@@ -500,6 +798,7 @@ impl Engine {
             old.steal(self.sr);
         }
         self.audition_born += 1;
+        self.prepare(vec![inst]);
         let prep = &self.insts[inst];
         let is_drum = matches!(
             prep.inst.voice,
@@ -558,6 +857,7 @@ impl Engine {
             old.steal(self.sr);
         }
         self.audition_born += 1;
+        self.prepare(vec![inst]);
         let prep = &self.insts[inst];
         let hz = crate::dsp::midi_hz(midi as f32);
         let seed = self.audition_rng.next_u32();
@@ -622,30 +922,28 @@ impl Engine {
 
     fn block(&mut self, out: &mut [f32]) {
         let n = out.len() / 2;
-        // The song in front sets the space. A song without one keeps the room.
-        let song_fx = self
-            .players
-            .iter()
-            .rev()
-            .find(|p| p.target() > 0.0)
-            .and_then(|p| {
-                let song = &self.songs[p.song];
-                song.space.then_some((
-                    song.fx.reverb_s,
-                    song.fx.echo_steps * song.step_ticks as f32 / 60.0 / self.tempo_scale,
-                    song.fx.echo_feedback,
-                    song.fx.echo_tone,
-                ))
-            });
-        if let Some((rev, echo, fb, tone)) = song_fx {
-            self.space.set_t60(rev);
-            self.echo.set(echo, fb, tone);
+        // The song in front sets the acoustic space. A song without one keeps the room.
+        if let Some(p) = self.players.iter().rev().find(|p| p.target() > 0.0) {
+            let song = &self.songs[p.song];
+            if song.hall.is_some() && self.conv.is_some() {
+                self.room = Acoustic::Hall2;
+            } else if let Some(stage) = song.stage {
+                self.hall.set(&stage);
+                let echo_s = song.fx.echo_steps * song.step_ticks as f32 / 60.0 / self.tempo_scale;
+                self.echo
+                    .set(echo_s, song.fx.echo_feedback, song.fx.echo_tone);
+                self.room = Acoustic::Hall;
+            } else if song.space {
+                self.space.set_t60(song.fx.reverb_s);
+                let echo_s = song.fx.echo_steps * song.step_ticks as f32 / 60.0 / self.tempo_scale;
+                self.echo
+                    .set(echo_s, song.fx.echo_feedback, song.fx.echo_tone);
+                self.room = Acoustic::Space;
+            } else {
+                self.room = Acoustic::Room;
+            }
         }
-        // A song that has played through leaves its echoes and its tail where they were.
-        if self.players.iter().any(|p| p.target() > 0.0) {
-            self.in_space = song_fx.is_some();
-        }
-        let in_space = self.in_space;
+        let room = self.room;
         for b in &mut self.bufs {
             b[..n].fill(0.0);
         }
@@ -671,6 +969,7 @@ impl Engine {
                     self.sr,
                     [ml, mr, msl, msr, mel, mer, mcl, mcr],
                 );
+                self.missing = self.missing.or(p.missing.take());
             }
         }
         for v in &mut self.audition {
@@ -692,21 +991,39 @@ impl Engine {
             let t = k as f32 / n as f32;
             let master = prev[0] + (self.vol[0] - prev[0]) * t;
             let music = prev[1] + (self.vol[1] - prev[1]) * t;
-            let (l, r) = if in_space {
-                let (cl, cr) = self.chorus.run(mcl[k], mcr[k]);
-                let (el, er) = self.echo.run(mel[k], mer[k]);
-                // The echoes go into the space too, so a ping fades into the distance.
-                let (wl, wr) = self.space.run(msl[k] + 0.4 * el, msr[k] + 0.4 * er);
-                (
-                    (ml[k] + cl + el + wl) * music * master,
-                    (mr[k] + cr + er + wr) * music * master,
-                )
-            } else {
-                let (wl, wr) = self.reverb.run(msl[k] * music, msr[k] * music);
-                ((ml[k] * music + wl) * master, (mr[k] * music + wr) * master)
+            let (l, r) = match room {
+                Acoustic::Hall2 => {
+                    let [a, b] = self.conv.as_mut().unwrap().run((msl[k] + msr[k]) * 0.5);
+                    let warm = |x: f32| x / (1. + 0.06 * x * x).sqrt() * master * music;
+                    (warm(ml[k] + a), warm(mr[k] + b))
+                }
+                Acoustic::Hall => {
+                    let (cl, cr) = self.chorus.run(mcl[k], mcr[k]);
+                    let (el, er) = self.echo.run(mel[k], mer[k]);
+                    let (wl, wr) = self.hall.run(msl[k] + 0.4 * el, msr[k] + 0.4 * er);
+                    (
+                        (ml[k] + cl + el + wl) * music * master,
+                        (mr[k] + cr + er + wr) * music * master,
+                    )
+                }
+                Acoustic::Space => {
+                    let (cl, cr) = self.chorus.run(mcl[k], mcr[k]);
+                    let (el, er) = self.echo.run(mel[k], mer[k]);
+                    // The echoes go into the space too, so a ping fades into the distance.
+                    let (wl, wr) = self.space.run(msl[k] + 0.4 * el, msr[k] + 0.4 * er);
+                    (
+                        (ml[k] + cl + el + wl) * music * master,
+                        (mr[k] + cr + er + wr) * music * master,
+                    )
+                }
+                Acoustic::Room => {
+                    let (wl, wr) = self.reverb.run(msl[k] * music, msr[k] * music);
+                    ((ml[k] * music + wl) * master, (mr[k] * music + wr) * master)
+                }
             };
             let (l, r) = (self.dc[0].run(l), self.dc[1].run(r));
             let (l, r) = self.limiter.run(l, r);
+            self.reduction = self.reduction.max(1. - self.limiter.current_gain());
             out[2 * k] = l;
             out[2 * k + 1] = r;
         }
@@ -724,7 +1041,20 @@ mod tests {
         let lib = library();
         let errs = check(&lib);
         assert!(errs.is_empty(), "{errs:?}");
-        assert_eq!(lib.songs.len(), 32);
+        assert_eq!(
+            lib.songs.len(),
+            SONGS_JSON.len()
+                + MUSIC_SONGS.len()
+                + ORCH_SONGS.len()
+                + SKETCH_SONGS.len()
+                + ORCH2_SONGS.len()
+                + BOOT2_SONGS.len()
+        );
+        assert!(
+            lib.songs
+                .iter()
+                .any(|s| s.name == "orch-01-the-long-road-home")
+        );
         assert!(lib.songs.iter().any(|s| s.name == "space-01-orbit-sunrise"));
         assert!(lib.songs.iter().any(|s| s.name == "synth-02-launch-anthem"));
         assert!(lib.songs.iter().any(|s| s.name == "jane-1"));
@@ -732,6 +1062,9 @@ mod tests {
         assert!(lib.songs.iter().any(|s| s.name == "night-side"));
         assert!(lib.songs.iter().any(|s| s.name == "iron-and-apogee"));
         assert!(lib.songs.iter().any(|s| s.name == "foundry-shift"));
+        assert!(lib.songs.iter().any(|s| s.name == "ratchet-seven"));
+        assert!(lib.songs.iter().any(|s| s.name == "gravity-turn"));
+        assert!(lib.songs.iter().any(|s| s.name == "the-small-blue-window"));
         for i in 0..lib.songs.len() {
             let mut e = Engine::new(&lib, 48_000.0, 1);
             e.play(i);
@@ -775,5 +1108,31 @@ mod tests {
         assert!(e.paused());
         let _ = e.render_secs(0.1);
         assert_eq!(e.playhead().unwrap().step, 4);
+    }
+
+    #[test]
+    fn missing_pack_and_ir_use_procedural_fallbacks() {
+        let mut lib = library();
+        let i = lib
+            .songs
+            .iter()
+            .position(|s| s.name == "orch2-00-throne-bench")
+            .unwrap();
+        for inst in &mut lib.instruments {
+            if let Some(s) = &mut inst.sample {
+                s.pack = "nonexistent-rt-test-fixture".into()
+            }
+        }
+        lib.songs[i].hall.as_mut().unwrap().ir =
+            Some("nonexistent-rt-test-fixture/tail.wav".into());
+        let mut e = Engine::new(&lib, 48000., 1);
+        e.play(i);
+        assert!(e.asset_errors.iter().any(|e| e.contains("procedural hall")));
+        assert!(
+            e.asset_errors
+                .iter()
+                .any(|e| e.contains("fallback orch_celli"))
+        );
+        assert!(e.render_secs(1.).iter().any(|v| v.abs() > 0.01));
     }
 }

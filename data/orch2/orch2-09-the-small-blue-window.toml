@@ -1,0 +1,260 @@
+# RT Orchestra v2, piece 9: The Small Blue Window. The Project Bootstrap orbit and map theme
+# (14-the-small-blue-window) for players. F lydian. The felt-piano hands become two harps, the glass
+# becomes glockenspiel and bells; a distant flute traces the curve of home, chalumeau clarinet and
+# bassoon breathe where the choir pad was, a hushed horn takes the Shadow's line, and divided strings
+# hold the veil. Glass, Home, Distance, Shadow, Return an octave higher, and After, where the glass
+# finishes what the harp leaves unsaid.
+# intent: Glass    lead=hr,hl     energy=1 tension=2 withhold=fl,cl,bn,solo,cb
+# intent: Home     lead=hr,hl     energy=3 tension=2 withhold=fl,cl,bn,solo
+# intent: Distance lead=fl         energy=5 tension=4 withhold=solo,vc
+# intent: Shadow   lead=solo       energy=3 tension=7 withhold=fl,cl,bn,bells
+# intent: Return   lead=hr,fl      energy=8 tension=3
+# intent: After    lead=hr,glock   energy=1 tension=1 withhold=fl,cl,bn,solo
+name = "orch2-09-the-small-blue-window"
+mood = "Orbit and map: intimate F lydian stillness, two harps for the felt piano, glockenspiel glass, a distant breathing flute, chalumeau clarinet and bassoon, a hushed horn and soft divided strings"
+key = "F"
+mode = "lydian"
+bar = 8
+bpm = 80
+beat = 2
+gain = 0.84
+looped = false
+polyphony = 144
+forms = ["Glass Home Distance Shadow Return After"]
+
+[perform]
+human = 0.9
+lookahead = true
+
+[hall]
+ir = "orch2/ir/huddersfield_c6m.wav"
+size = 1.0
+predelay_ms = 20
+early = 0.48
+wet = 0.52
+width = 1.12
+damp_hz = 7800
+
+[[tracks]]
+name = "fl"
+inst = "o2_flute"
+seat = "fl"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 1.0
+
+[[tracks]]
+name = "cl"
+inst = "o2_clarinet"
+seat = "cl"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.95
+
+[[tracks]]
+name = "bn"
+inst = "o2_bassoon"
+seat = "bn"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.85
+
+[[tracks]]
+name = "solo"
+inst = "o2_horn_solo"
+seat = "hn"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 1.25
+
+[[tracks]]
+name = "glock"
+inst = "o2_glock"
+seat = "perc"
+kind = "melody"
+octave = 5
+gate = 0.98
+vel = 0.8
+
+[[tracks]]
+name = "bells"
+inst = "o2_bells"
+seat = "perc"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.6
+
+[[tracks]]
+name = "hr"
+inst = "o2_harp"
+seat = "harp"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.78
+
+[[tracks]]
+name = "hl"
+inst = "o2_harp"
+seat = "harp"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.8
+
+[[tracks]]
+name = "vln1"
+inst = "o2_violins"
+seat = "vln1"
+kind = "melody"
+octave = 5
+gate = 0.98
+vel = 0.62
+
+[[tracks]]
+name = "vln2"
+inst = "o2_violins"
+seat = "vln2"
+kind = "melody"
+octave = 4
+gate = 0.98
+vel = 0.62
+
+[[tracks]]
+name = "vla"
+inst = "o2_violas"
+seat = "vla"
+kind = "melody"
+octave = 3
+gate = 0.98
+vel = 0.66
+
+[[tracks]]
+name = "vc"
+inst = "o2_celli"
+seat = "vc"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.66
+
+[[tracks]]
+name = "cb"
+inst = "o2_basses"
+seat = "cb"
+kind = "melody"
+octave = 2
+gate = 0.98
+vel = 0.5
+
+# Glass: a pinprick of B natural between C and A. The right-hand harp alone, the left answering;
+# the glockenspiel's first point, then the strings' veil on G major.
+[sections.Glass]
+bars = 4
+key = "F"
+mode = "lydian"
+chords = "17 17 2 2"
+tempo = "86 92 94 90+200"
+[sections.Glass.play]
+glock = ". . . . . . . . | . . . . . 1:e2 - - | . . . . . . . . | . . . . . 2 - -"
+hr = ". . 5:e3 - 4 - 3 2 | 3 - - - - - . . | . . . . 2 - - - | 4 - - - - - - -"
+hl = "1:e3 - - - 5 - - - | 1 - - - - - - - | 2 - - - 6 - - - | . . . . . . . ."
+vln1 = ". . . . . . . . | . . . . . . . . | 2+4:@sus:e1 - - - - - - - | - - - - - - - -:e2"
+vla = ". . . . . . . . | . . . . . . . . | 6:@sus:e1 - - - - - - - | - - - - - - - -:e2"
+
+# Home: the first complete statement. The left harp walks up through the right; divided seconds
+# and violas hold the veil, the basses the hull, and the violas take the slow bowed line.
+[sections.Home]
+bars = 8
+key = "F"
+mode = "lydian"
+chords = "17 17 27 2 67 6 5s2 17"
+tempo = "94 96 96 94+120 95 96 92 88+200"
+[sections.Home.play]
+glock = ". . . . . . . . | . . . . . . 5:e2 - | . . . . . . . . | . . . . 2 - 1 - | . . . . . . . . | . . . . . . . . | . . . . . 2 - - | . . . . . . . ."
+bells = "1:e2 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | 5:e1 - - - - - - -"
+hr = ". . 5:e4 - 4 - 3 2 | 3 - - - - . 1 - | 2 - - - 5 - 6 - | 4 - - - - - . . | . . 5 - 4 - 3 2 | 3 - - 5 - 8 - - | 7 - - 5 - 2 - - | 1 - - - - - - -"
+hl = "1:e3 - - 5 - - 7 - | 1 - 5 - - 3 - - | 2 - - 6 - - 8 - | 2 - - - 4 - - - | 6, - - 3 - - 5 - | 6, - 3 - - 8 - - | 5, - - 2 - - 5 - | 1 - - - 5 - - -"
+vln2 = "3+7:@sus:e2 - - - - - - - | 3+7 - - - - - - - | 4+8 - - - - - - - | 4+6 - - - - - - - | 3+6 - - - - - - - | 3+6 - - - - - - - | 2+5 - - - - - - - | 3+7 - - - - - - -"
+vla = "5:@sus:e2 - - - - - - - | 5 - - - - - - - | 6 - - - - - - - | 6 - - - - - - - | 3:e3 - - - 5 - - - | 6 - - - 8 - - - | 7 - - - 5 - - - | 3 - - - - - -:e2 ."
+cb = "1:@sus:e2 - - - - - - - | . . . . . . . . | 2 - - - - - - - | . . . . . . . . | 6, - - - - - - - | . . . . . . . . | 5, - - - - - - - | 1 - - - - - - -"
+
+# Distance: the flute takes the foreground. Broken tenths pass from the left harp to the right;
+# clarinet and bassoon breathe the chords in their low registers where the choir pad was.
+[sections.Distance]
+bars = 8
+key = "F"
+mode = "lydian"
+chords = "37 67 27 57 17 37 27 2"
+tempo = "96 98 98 94+100 96 98 95 90+260"
+[sections.Distance.play]
+fl = "5:@leg:e4 - - - - - 7 - | 8 - - - 6 - 5 . | 4 - - 2 - 4 - - | 5 - - - - . 2 - | 3 - - - 5 - 7 - | 9:e5 - - 8 - 7 - . | 6 - - - 4 - 2 - | 4 - - - - - -:e2 ."
+cl = "5:@sus:e3 - - - - - - - | 3 - - - - - - . | 4:e4 - - - - - - - | 7, - - - - - - . | 3:e3 - - - - - - - | 5 - - - - - - . | 4 - - - - - - - | - - - - - -:e1 . ."
+bn = "3:@sus:e3 - - - - - - - | 6, - - - - - - . | 2:e4 - - - - - - - | 5, - - - - - - . | 1:e3 - - - - - - - | 3 - - - - - - . | 2 - - - - - - - | - - - - - -:e1 . ."
+glock = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . 2:e2 - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . 4 - -"
+hr = ". . 3:e3 - - 5 - - | . . . 3 - - 1 - | . . 2 - - - 6 - | . . . 7 - - 5 - | . . 1 - 3 - - - | . . 5 - - - 3 - | . . . 2 - - 1 - | 2 - - - - - - -"
+hl = "3:e4 - 7 - - 5' - . | 6, - - 3 - 6 - . | 2 - 6 - - 2' - 1' | 5, - - - 2 - - - | 1 - 5 - - 3' - . | 3 - - 7 - 3' - . | 2 - 6 - - 2' - 1' | 2 - - - 6 - - -"
+vln1 = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | 3:@sus:e1 - - - - - - - | - - - - - - - -:e2 | 4 - - - - - - - | - - - - - -:e0 . ."
+cb = "3:@sus:e2 - - - - - - - | 6, - - - - - - - | 2 - - - - - - - | 5, - - - - - - - | 1 - - - - - - - | 3 - - - - - - - | 2 - - - - - - - | . . . . . . . ."
+
+# Shadow: below the limb. The borrowed B flat darkens to B flat minor in a hushed horn over the
+# left harp, violas bowing the long line; the glockenspiel answers before the long rest.
+[sections.Shadow]
+bars = 4
+key = "F"
+mode = "lydian"
+chords = "b4 b4m 1s2 1s2"
+tempo = "90+300 86 84 80+500"
+[sections.Shadow.play]
+solo = "6:@sus:e3 - - - 5 - - 1 | b6 - - - . b4 - - | 2 - - - - - -:e1 . | . . . . . . . ."
+glock = ". . . . . . . . | . . . . . . . . | . . . . 2:e2 - - - | . . . . 5 - 4 -"
+hl = "b4:e3 - - - 8 - - - | b4 - - - 8 - - - | 1 - - - 5 - - - | . . . . . . . ."
+vln2 = "6+8:@sus:e2 - - - - - - - | b6+8 - - - - - - - | 5+9 - - - - - - -:e0 | . . . . . . . ."
+vla = "8:@sus:e3 - - - - - - - | b6 - - - - - - - | 5 - - - - - -:e1 . | . . . . . . . ."
+vc = "b4:@sus:e2 - - - - - - - | b4 - - - - - - - | 1 - - - - - - -:e0 | . . . . . . . ."
+cb = "b4,:@sus:e2 - - - - - - - | b4, - - - - - - - | 1 - - - - - - -:e0 | . . . . . . . ."
+
+# Return: the opening line an octave higher on the right harp, doubled by glockenspiel at its
+# turns; the flute's slower answer, pizzicato celli for the old harp drops, the violas' bowed
+# line, a halo of first violins, and the horn as a warm inner voice at the close.
+[sections.Return]
+bars = 8
+key = "F"
+mode = "lydian"
+chords = "17 17 27 2 67 6 5s2 17"
+tempo = "94 96 97 95+100 96 98 94 88+300"
+[sections.Return.play]
+fl = "3:@leg:e4 - - - - - - - | 5 - - - 7 - - . | 6:e5 - - - 4 - - - | 2 - - - - - . . | 1:e4 - - - 3 - - - | 5:e5 - - - 6 - - . | 5 - - - 2 - - - | 3:e3 - - - - - -:e1 ."
+cl = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | 5:@sus:e3 - - - - - - - | 3 - - - - - - . | 2 - - - - - - - | 3 - - - - - - ."
+bn = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | 6,:@sus:e3 - - - - - - - | 6, - - - - - - . | 5, - - - - - - - | 1 - - - - - - ."
+solo = ". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | 5:@sus:e2 - - - - - - - | 6 - - - - - - . | 5 - - - - - - - | 3:e1 - - - - - - ."
+glock = ". . 5:e3 - 4 - 3 2 | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . 5 - 4 - 3 2 | . . . . . . . . | . . . . . . . . | 1:e2 - - - - - - -"
+bells = "1:e3 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | 8:e2 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . ."
+hr = ". . 12:e5 - 11 - 10 9 | 10 - - - - . 8 - | 9 - - - 12 - 13 - | 11 - - - - - . . | . . 12 - 11 - 10 9 | 10 - - 12 - 15 - - | 14 - - 12 - 9 - - | 8 - - - - - - -"
+hl = "1:e4 - - 5 - - 7 - | 1 - 5 - - 3 - - | 2 - - 6 - - 8 - | 2 - - - 4 - - - | 6, - - 3 - - 5 - | 6, - 3 - - 8 - - | 5, - - 2 - - 5 - | 1 - - - 5 - - -"
+vln1 = "3:@sus:e2 - - - - - - - | - - - - - - - -:e3 | 4 - - - - - - - | 4 - - - - - - - | 3 - - - - - - - | 3 - - - - - - - | 2:e2 - - - - - - - | - - - - - - -:e1 ."
+vln2 = "3+7:@sus:e3 - - - - - - - | 3+7 - - - - - - - | 4+8 - - - - - - - | 4+6 - - - - - - - | 3+6 - - - - - - - | 3+6 - - - - - - - | 2+5 - - - - - - - | 3+7 - - - - - - -"
+vla = "1:@sus:e4 - - - 3 - - - | 5 - - - - - - - | 4 - - - 2 - - - | 6 - - - - - - - | 6 - - - 5 - - - | 3 - - - 1 - - - | 2 - - - 5 - - - | 1 - - - - - -:e2 ."
+vc = "1:@pizz:e4 - - 5 - 1' - - | 1 - 5 - - 3' - - | 2 - - 6 - 2' - - | 2 - 6 - - 4' - - | 6, - - 3 - 6 - - | 6, - 3 - - 1' - - | 5, - - 2 - 5 - - | 1 - 5 - - 3' - -"
+cb = "1:@sus:e3 - - - - - - - | 1 - - - - - - - | 2 - - - - - - - | 2 - - - - - - - | 6, - - - - - - - | 6, - - - - - - - | 5, - - - - - - - | 1:e2 - - - - - - -"
+
+# After: the harp stops short of the last note; the glockenspiel and a bell complete it.
+[sections.After]
+bars = 4
+key = "F"
+mode = "lydian"
+chords = "17 2 17 1s2"
+tempo = "92+200 88 82 74"
+[sections.After.play]
+glock = ". . . . . . . . | . . . . . . . . | . . . . . . . . | 1:e5 - - - - - - -"
+bells = ". . . . . . . . | . . . . . . . . | . . . . . . . . | 1:e3 - - - - - - -"
+hr = ". . 5:e3 - 4 - 3 2 | 4 - - - 2 - - - | 3 - - - 2 - - - | . . . . . . . ."
+hl = "1:e2 - - - 5 - - - | 2 - - - 6 - - - | 1 - - - - - - - | . . . . . . . ."
+vln2 = "3+7:@sus:e2 - - - - - - - | 4+6 - - - - - - - | 3+7 - - - - - - -:e0 | . . . . . . . ."
+vla = "5:@sus:e2 - - - - - - - | 6 - - - - - - - | 5 - - - - - - -:e0 | . . . . . . . ."
+cb = "1:@sus:e1 - - - - - - - | 2 - - - - - - - | 1 - - - - - - -:e0 | . . . . . . . ."

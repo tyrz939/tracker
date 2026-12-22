@@ -1,0 +1,328 @@
+# The orchestral bank (`data/orch/instruments.toml`).
+# All sustained sections use `voice = "ens"` (independent players with seeded onset stagger,
+# slow pitch drift, individual vibrato, stereo spread, and a level-coupled tilt low-pass) plus
+# stereo-preserving `body` resonances. Harp and pizzicato use Karplus-Strong (`pluck`) with
+# wooden bodies; timpani uses modal synthesis (`bell`) with membrane pitch drop; gran cassa uses
+# `drum`; suspended cymbal and piatti use filtered `noise` through metallic modal body banks.
+
+# --- Strings ----------------------------------------------------------------------------------
+
+[[instrument]]
+name = "orch_violins"
+voice = "ens"
+rolloff = 1.0
+partials = 32
+detune = 9.0
+spread = 0.68
+vibrato = [5.6, 0.16, 350]
+ens = { players = 8, stagger_ms = 35, drift = 6.0, vary = 0.4, tilt = 10.0, bright = 0.6, attack = [0.0, 60.0, 0.04, 0.0] }
+body = [[275, 5.0, 0.6], [460, 6.0, 1.0], [550, 6.0, 0.8], [1200, 3.0, 0.5], [2600, 2.5, 0.9], [3400, 4.0, 0.5]]
+body_mix = 0.5
+env = { a = 140, d = 500, s = 0.9, r = 420 }
+gain = 0.36
+send = 0.56
+
+[[instrument]]
+name = "orch_violas"
+voice = "ens"
+rolloff = 1.05
+partials = 28
+detune = 8.5
+spread = 0.66
+vibrato = [5.3, 0.14, 400]
+ens = { players = 6, stagger_ms = 30, drift = 5.5, vary = 0.4, tilt = 9.0, bright = 0.6, attack = [0.0, 60.0, 0.035, 0.0] }
+body = [[220, 5.0, 0.6], [380, 6.0, 1.0], [480, 6.0, 0.7], [1000, 3.0, 0.5], [2200, 2.5, 0.8]]
+body_mix = 0.5
+env = { a = 160, d = 500, s = 0.9, r = 450 }
+gain = 0.39
+send = 0.54
+
+[[instrument]]
+name = "orch_celli"
+voice = "ens"
+rolloff = 1.05
+partials = 28
+detune = 8.0
+spread = 0.62
+vibrato = [5.0, 0.14, 400]
+ens = { players = 6, stagger_ms = 32, drift = 5.5, vary = 0.4, tilt = 9.0, bright = 0.65, attack = [0.0, 65.0, 0.035, 0.0] }
+body = [[98, 4.0, 0.5], [175, 5.0, 1.0], [220, 6.0, 0.7], [500, 4.0, 0.6], [1500, 3.0, 0.5], [2400, 3.0, 0.4]]
+body_mix = 0.5
+env = { a = 180, d = 600, s = 0.9, r = 520 }
+gain = 0.40
+send = 0.50
+
+[[instrument]]
+name = "orch_basses"
+voice = "ens"
+rolloff = 1.15
+partials = 20
+detune = 7.0
+spread = 0.48
+vibrato = [4.6, 0.06, 600]
+ens = { players = 4, stagger_ms = 30, drift = 4.5, vary = 0.35, tilt = 7.0, bright = 0.55, attack = [0.0, 70.0, 0.03, 0.0] }
+body = [[60, 4.0, 0.7], [100, 5.0, 1.0], [160, 5.0, 0.6], [400, 4.0, 0.4], [1100, 3.0, 0.3]]
+body_mix = 0.45
+env = { a = 220, d = 600, s = 0.9, r = 600 }
+gain = 0.41
+send = 0.40
+
+[[instrument]]
+name = "orch_spiccato"
+voice = "ens"
+rolloff = 1.0
+partials = 32
+detune = 8.0
+spread = 0.68
+ens = { players = 6, stagger_ms = 14, drift = 4.0, vary = 0.3, tilt = 10.0, bright = 0.7, attack = [0.0, 25.0, 0.12, 0.6] }
+body = [[275, 5.0, 0.6], [460, 6.0, 1.0], [550, 6.0, 0.8], [1200, 3.0, 0.5], [2600, 2.5, 0.9], [3400, 4.0, 0.5]]
+body_mix = 0.5
+env = { a = 8, d = 190, s = 0.12, r = 140 }
+gain = 0.44
+send = 0.48
+
+[[instrument]]
+name = "orch_pizz"
+voice = "pluck"
+bright = 0.42
+sustain_s = 0.9
+pick = 0.18
+body = [[98, 4.0, 0.5], [175, 5.0, 1.0], [220, 6.0, 0.7], [500, 4.0, 0.6], [1500, 3.0, 0.5], [2400, 3.0, 0.4]]
+body_mix = 0.6
+env = { a = 1.5, d = 100, s = 1.0, r = 300 }
+gain = 0.62
+send = 0.44
+
+# --- Brass ------------------------------------------------------------------------------------
+
+[[instrument]]
+name = "orch_horns"
+voice = "ens"
+rolloff = 1.3
+partials = 24
+detune = 7.0
+spread = 0.52
+vibrato = [4.6, 0.05, 700]
+dynamics = 0.5
+ens = { players = 4, stagger_ms = 28, drift = 4.0, vary = 0.35, tilt = 5.0, bright = 1.3, attack = [-0.35, 55.0, 0.03, 0.8] }
+body = [[450, 2.2, 1.0], [900, 3.0, 0.35], [2000, 3.0, 0.15]]
+body_mix = 0.45
+env = { a = 70, d = 600, s = 0.88, r = 380 }
+filter = { kind = "lp", cutoff = 3200, q = 0.65, key = 0.4, vel = 0.8 }
+gain = 0.38
+send = 0.56
+
+[[instrument]]
+name = "orch_horn_solo"
+voice = "ens"
+rolloff = 1.3
+partials = 24
+detune = 0.0
+spread = 0.0
+vibrato = [4.6, 0.05, 700]
+dynamics = 0.5
+ens = { players = 1, stagger_ms = 0, drift = 2.0, vary = 0.2, tilt = 4.5, bright = 1.3, attack = [-0.35, 55.0, 0.03, 0.8] }
+body = [[450, 2.2, 1.0], [900, 3.0, 0.35], [2000, 3.0, 0.15]]
+body_mix = 0.45
+env = { a = 80, d = 600, s = 0.88, r = 420 }
+filter = { kind = "lp", cutoff = 3200, q = 0.65, key = 0.4, vel = 0.8 }
+gain = 0.35
+send = 0.46
+
+[[instrument]]
+name = "orch_trumpets"
+voice = "ens"
+rolloff = 1.0
+partials = 30
+detune = 6.0
+spread = 0.46
+vibrato = [5.2, 0.06, 500]
+dynamics = 0.5
+ens = { players = 3, stagger_ms = 18, drift = 3.5, vary = 0.3, tilt = 8.0, bright = 1.4, attack = [-0.25, 35.0, 0.04, 1.0] }
+body = [[1200, 2.5, 1.0], [2200, 3.0, 0.6], [3500, 4.0, 0.3]]
+body_mix = 0.4
+env = { a = 35, d = 400, s = 0.85, r = 260 }
+filter = { kind = "lp", cutoff = 5600, q = 0.65, key = 0.4, vel = 0.9 }
+gain = 0.52
+send = 0.54
+
+[[instrument]]
+name = "orch_trombones"
+voice = "ens"
+rolloff = 1.1
+partials = 28
+detune = 6.0
+spread = 0.48
+dynamics = 0.5
+ens = { players = 3, stagger_ms = 24, drift = 3.5, vary = 0.3, tilt = 6.0, bright = 1.4, attack = [-0.3, 50.0, 0.03, 0.9] }
+body = [[520, 2.5, 1.0], [1500, 3.0, 0.45], [2500, 4.0, 0.2]]
+body_mix = 0.45
+env = { a = 60, d = 500, s = 0.88, r = 340 }
+filter = { kind = "lp", cutoff = 3800, q = 0.65, key = 0.4, vel = 0.9 }
+gain = 0.40
+send = 0.54
+
+# --- Woodwinds --------------------------------------------------------------------------------
+
+[[instrument]]
+name = "orch_flute"
+voice = "ens"
+harmonics = [1.0, 0.5, 0.22, 0.1, 0.05, 0.02]
+breath = 0.07
+detune = 0.0
+spread = 0.0
+vibrato = [5.2, 0.18, 350]
+ens = { players = 1, stagger_ms = 0, drift = 2.0, vary = 0.2, tilt = 5.0, bright = 0.7, attack = [0.0, 45.0, 0.25, 0.0] }
+body = [[800, 2.0, 0.5], [1900, 3.0, 0.3]]
+body_mix = 0.3
+env = { a = 70, d = 300, s = 0.88, r = 200 }
+gain = 0.36
+send = 0.15
+
+[[instrument]]
+name = "orch_oboe"
+voice = "ens"
+rolloff = 0.7
+partials = 24
+breath = 0.02
+detune = 0.0
+spread = 0.0
+vibrato = [5.4, 0.12, 300]
+ens = { players = 1, stagger_ms = 0, drift = 2.0, vary = 0.2, tilt = 9.0, bright = 0.8, attack = [0.0, 30.0, 0.10, 0.3] }
+body = [[550, 3.0, 0.4], [1100, 4.0, 1.0], [2900, 5.0, 0.6]]
+body_mix = 0.7
+env = { a = 45, d = 300, s = 0.9, r = 180 }
+gain = 1.02
+send = 0.15
+
+[[instrument]]
+name = "orch_clarinet"
+voice = "ens"
+odd = true
+rolloff = 1.1
+partials = 20
+breath = 0.02
+detune = 0.0
+spread = 0.0
+vibrato = [4.6, 0.05, 600]
+ens = { players = 1, stagger_ms = 0, drift = 1.8, vary = 0.2, tilt = 7.0, bright = 0.9, attack = [0.0, 35.0, 0.04, 0.0] }
+body = [[1500, 3.0, 0.5], [3200, 4.0, 0.3]]
+body_mix = 0.4
+env = { a = 60, d = 300, s = 0.9, r = 220 }
+gain = 0.28
+send = 0.15
+
+[[instrument]]
+name = "orch_bassoon"
+voice = "ens"
+rolloff = 0.85
+partials = 24
+breath = 0.015
+detune = 0.0
+spread = 0.0
+vibrato = [4.8, 0.07, 500]
+ens = { players = 1, stagger_ms = 0, drift = 2.0, vary = 0.2, tilt = 8.0, bright = 0.8, attack = [0.0, 40.0, 0.05, 0.2] }
+body = [[480, 4.0, 1.0], [1150, 5.0, 0.5], [2200, 4.0, 0.2]]
+body_mix = 0.7
+env = { a = 55, d = 300, s = 0.9, r = 220 }
+gain = 0.82
+send = 0.16
+
+# --- Choir ------------------------------------------------------------------------------------
+
+[[instrument]]
+name = "orch_choir"
+voice = "ens"
+rolloff = 0.9
+partials = 32
+breath = 0.02
+detune = 11.0
+spread = 0.72
+vibrato = [5.0, 0.12, 500]
+ens = { players = 12, stagger_ms = 60, drift = 9.0, vary = 0.6, tilt = 12.0, bright = 0.5, attack = [0.0, 80.0, 0.02, 0.0] }
+body = [[800, 5.0, 1.0], [1150, 6.0, 0.6], [2900, 7.0, 0.35], [3900, 8.0, 0.2]]
+body_mix = 0.9
+env = { a = 500, d = 800, s = 0.9, r = 1400 }
+gain = 1.12
+send = 0.68
+
+[[instrument]]
+name = "orch_choir_men"
+voice = "ens"
+rolloff = 0.9
+partials = 32
+breath = 0.02
+detune = 11.0
+spread = 0.70
+vibrato = [4.8, 0.10, 550]
+ens = { players = 12, stagger_ms = 60, drift = 9.0, vary = 0.6, tilt = 12.0, bright = 0.5, attack = [0.0, 80.0, 0.02, 0.0] }
+body = [[400, 5.0, 1.0], [750, 6.0, 0.55], [2400, 7.0, 0.25], [3300, 8.0, 0.12]]
+body_mix = 0.9
+env = { a = 600, d = 800, s = 0.9, r = 1600 }
+gain = 1.56
+send = 0.68
+
+# --- Harp & Percussion ------------------------------------------------------------------------
+
+[[instrument]]
+name = "orch_harp"
+voice = "pluck"
+bright = 0.62
+sustain_s = 3.4
+pick = 0.14
+body = [[180, 3.0, 0.6], [420, 4.0, 0.5], [2400, 3.0, 0.3]]
+body_mix = 0.35
+env = { a = 1.5, d = 100, s = 1.0, r = 1800 }
+gain = 0.52
+send = 0.55
+
+[[instrument]]
+name = "orch_timpani"
+voice = "bell"
+modes = [[1.0, 1.0, 2.4], [1.5, 0.55, 1.5], [1.74, 0.2, 0.6], [2.0, 0.4, 1.1], [2.25, 0.15, 0.5], [2.5, 0.22, 0.7]]
+strike = 0.5
+drop = 0.6
+drop_ms = 90
+body = [[140, 3.0, 0.6], [300, 3.0, 0.3]]
+body_mix = 0.35
+env = { a = 1.5, d = 2400, s = 0.0, r = 900 }
+filter = { kind = "lp", cutoff = 1800, q = 0.6, key = 0.3, vel = 1.4 }
+gain = 0.46
+send = 0.62
+
+[[instrument]]
+name = "orch_gran_cassa"
+voice = "drum"
+hz = 38
+drop = 5.0
+drop_ms = 80
+click = 0.25
+body = [[55, 3.0, 0.8], [110, 4.0, 0.4]]
+body_mix = 0.4
+env = { a = 1.5, d = 1300, s = 0.0, r = 700 }
+filter = { kind = "lp", cutoff = 700, q = 0.6, key = 0.0, vel = 0.8 }
+gain = 0.72
+send = 0.65
+
+[[instrument]]
+name = "orch_cymbal_swell"
+voice = "noise"
+hz = 4000
+body = [[3100, 9.0, 0.5], [4700, 11.0, 0.7], [6300, 12.0, 0.8], [8200, 12.0, 0.6], [10400, 10.0, 0.4]]
+body_mix = 0.6
+dynamics = 1.0
+env = { a = 400, d = 1000, s = 0.9, r = 1800 }
+filter = { kind = "hp", cutoff = 2200, q = 0.6, key = 0.0, vel = 0.5 }
+gain = 0.30
+send = 0.72
+
+[[instrument]]
+name = "orch_piatti"
+voice = "noise"
+hz = 6000
+body = [[3100, 9.0, 0.5], [4700, 11.0, 0.7], [6300, 12.0, 0.8], [8200, 12.0, 0.6], [10400, 10.0, 0.4]]
+body_mix = 0.6
+env = { a = 2, d = 2600, s = 0.0, r = 1500 }
+filter = { kind = "bp", cutoff = 6000, q = 0.6, key = 0.0, vel = 0.5 }
+gain = 0.36
+send = 0.75

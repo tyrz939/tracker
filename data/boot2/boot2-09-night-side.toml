@@ -1,0 +1,132 @@
+# Boot2 tune-up of `night-side`: the night side of an orbit, the planet a black disc and the
+# stars come out. C minor at its slowest (a bar is four seconds): the void breathing in long
+# swells, a sub an octave deeper, a dark supersaw that now opens to Bb/D so the low end stays
+# clean; far pings and small chimes carried off into a long echo; a choir and a whistled phrase
+# with vibrato in the middle over A flat and F minor; then the dark again, the clock slowing.
+#
+# intent: S lead=air     energy=1 tension=3 withhold=pad,choir,whistle
+# intent: A lead=pad     energy=3 tension=4 withhold=choir,whistle
+# intent: B lead=whistle energy=6 tension=5
+# intent: Z lead=air     energy=1 tension=2 withhold=choir,pad
+name = "boot2-09-night-side"
+mood = "Night-side orbit: C minor at its slowest, the void breathing in swells, pings and chimes in a long echo, a choir and a whistle"
+scenes = ["orbit"]
+gap_s = [150.0, 330.0]
+key = "C"
+mode = "minor"
+step_ticks = 30
+bar = 8
+gain = 1.57
+looped = false
+humanize_ms = 14.0
+forms = ["S A B Z", "S A S B Z"]
+
+[fx]
+reverb_s = 12.0
+echo_steps = 2.0
+echo_feedback = 0.6
+echo_tone = 2000.0
+
+[[tracks]]
+name = "sub"
+inst = "sub_drone"
+kind = "bass"
+octave = 1
+vel = 0.36
+gate = 1.0
+
+[[tracks]]
+name = "pad"
+inst = "pad_super"
+alt = ["pad_pwm"]
+kind = "chord"
+octave = 3
+vel = 0.4
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "air"
+inst = "air"
+kind = "melody"
+octave = 5
+vel = 0.8
+gate = 1.0
+
+[[tracks]]
+name = "ping"
+inst = "ping"
+kind = "melody"
+octave = 5
+vel = 0.5
+pan = 0.25
+gate = 0.5
+
+[[tracks]]
+name = "chime"
+inst = "fm_chime"
+kind = "drift"
+octave = 6
+vel = 0.44
+pan = -0.35
+drift = { pool = "1 5 8 9", gap = [6, 16], len = [2, 3] }
+
+[[tracks]]
+name = "choir"
+inst = "choir_space"
+kind = "chord"
+octave = 4
+vel = 0.22
+voices = 3
+gate = 1.0
+
+[[tracks]]
+name = "whistle"
+inst = "lead_sine"
+kind = "melody"
+octave = 5
+vel = 0.4
+pan = 0.06
+gate = 0.95
+
+# Shadow: the void breathing in and out, a far ping.
+[sections.S]
+bars = 4
+chords = "1 1 1 1"
+[sections.S.play]
+air = "5:e2 - - - -:e5 - - - | - - - -:e3 - - - - | - - - -:e5 - - - - | - - - - - - - -:e3"
+sub = "1:e3 - - - - - - - | -:e4 - - - - - - - | - - - - - - - - | - - - - - - - -:e4"
+ping = ". . . . . . . . | . . . 5~ . . . . | . . . . . . . . | . . . . . . 1 ."
+chime = ". . . . . . . . | . . . . . . . . | x . . . . . . . | . . . . . . . ."
+
+# Stars: a dark pad swelling every two bars, pings and chimes; the bass sinks C Ab Eb D.
+[sections.A]
+bars = 8
+chords = "1 1 6 6 3 3 7^3 7^3"
+[sections.A.play]
+pad = "x:e2 - - - -:e5 - - - | - - - - - - - -:e3 | x:e3 - - - -:e5 - - - | - - - - - - - -:e3 | x:e3 - - - -:e6 - - - | - - - - - - - -:e4 | x:e4 - - - -:e6 - - - | - - - - - - - -:e3"
+sub = "1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - -"
+ping = "5 . . . . . . . | . . . . . . 8 . | . . . . 3 . . . | . . . . . . . . | 2 . . . . . . . | . . . . 5 . . . | . . . 5 . . . . | . . . . . . 4 ."
+chime = "x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . ."
+
+# The choir rises under a whistled phrase that sings, bends and breathes.
+[sections.B]
+bars = 8
+chords = "6 6 4 4 1 1 7s4 7s4"
+[sections.B.play]
+pad = "x:e3 - - - - - - - | - - - - - - - -:e4 | x:e4 - - - - - - - | - - - - - - - -:e4 | x:e4 - - - -:e5 - - - | - - - - - - - -:e5 | x:e5 - - - -:e6 - - - | - - - - - - - -:e3"
+choir = "x:e2 - - - -:e4 - - - | - - - - - - - -:e5 | x:e4 - - - - - - - | - - - - - - - -:e5 | x:e5 - - - -:e6 - - - | - - - - - - - -:e5 | x:e5 - - - -:e7 - - - | - - - - - - - -:e3"
+sub = "1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - - | 1 - - - - - - - | - - - - - - - -"
+whistle = "3:e4 - - - -:e5 - 4:l - | 5:v34 - - - -:e6 - - . | 4:e4 - - - 3:l - - - | 1:p3 - - - -:e3 - - . | 5:e4 - - - -:e5 - 7:l - | 8:v35 - - - -:e7 - 7:l - | 4:p4 - - - -:e6 - - - | - - - - -:e3 - . ."
+chime = "x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . . | x . . . . . . ."
+
+# Dark again: the void exhales, one last ping echoes the whistle, and the clock slows.
+[sections.Z]
+bars = 4
+chords = "1 1 1 1"
+tempo = "100 - 94 86+160"
+[sections.Z.play]
+air = "5:e3 - - - -:e5 - - - | - - - - - - - -:e4 | - - - - - - - - | - - - - - - - -:e1"
+sub = "1:e4 - - - - - - - | - - - - - - - - | - - - - - - - - | - - - - - - - -:e1"
+ping = ". . . . . . . . | . . . 5~ . . . . | . . . . . 4 . . | . . . . . . . ."
+chime = ". . . . . . . . | . . . . . . . . | x . . . . . . . | . . . . . . . ."
