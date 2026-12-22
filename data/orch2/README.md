@@ -64,7 +64,7 @@ and orchestral editions.
   by available lead-in.
 * `phrase = 0.8` in `[perform]` shapes each line the way players do: an arch over the phrase, a
   swell in a long note, a little more on high notes and strong beats, a taper at the end. A beat of rest
-  ends a phrase. `vibrato = true` gives long flute, oboe, bassoon, trumpet and trombone notes their
+  ends a phrase, and a shorter one is a breath that the note before it settles into. `vibrato = true` gives long flute, oboe, bassoon, trumpet and trombone notes their
   recorded vibrato. `@vib` and `@nv` choose by hand and stay on until the next articulation.
 * A held note loops until its gate and then plays the ending the player recorded, joined in phase.
   The choirs have no recorded ending and die away over about 0.7 s.
