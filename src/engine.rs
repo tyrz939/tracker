@@ -83,6 +83,7 @@ const ORCH2_SONGS: &[&str] = &[
     include_str!("../data/orch2/orch2-11-the-ember-and-lute.toml"),
     include_str!("../data/orch2/orch2-12-first-touchdown.toml"),
     include_str!("../data/orch2/orch2-13-solar-sail.toml"),
+    include_str!("../data/orch2/orch2-21-electric-skyline.toml"),
 ];
 // Instruments only: what the sampled bank plays where a recording is missing.
 const ORCH_INST: &str = include_str!("../data/orch/instruments.toml");
