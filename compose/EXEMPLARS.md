@@ -26,7 +26,7 @@ Generated from `data/` by `tools/gen_exemplars.py`. Study these passing scores w
 |---|---|---|
 | `1-hearthlight`, `3-max-q`, `10-iron-and-apogee`, `boot2-14-the-small-blue-window` | `orch2-06..09` | Study how synth arpeggios, dotted echoes, and pads translate into acoustic articulations and harp/glock gestures. |
 
-## RT Orchestra v2 (`data/orch2`) (14 songs)
+## RT Orchestra v2 (`data/orch2`) (15 songs)
 
 | Song | Key / Mode | Tracks | Sections |
 |---|---|---:|---|
@@ -44,6 +44,7 @@ Generated from `data/` by `tools/gen_exemplars.py`. Study these passing scores w
 | `orch2-11-the-ember-and-lute` | D dorian | 12 | Intro, A, B, A2, Coda |
 | `orch2-12-first-touchdown` | A minor | 20 | Deorbit, Braking, Terminal, Contact, Horizon, Footprint |
 | `orch2-13-solar-sail` | Eb major | 18 | Unfurl, Catch, Drift, Perihelion, Starlight |
+| `orch2-20-race-the-aurora` | B minor | 22 | Frost, Ride, Chase, Lights, Ice, Gather, Aurora, Home |
 
 ## Project Bootstrap v2 Tuned (`data/boot2`) (16 songs)
 
