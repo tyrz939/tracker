@@ -10,7 +10,7 @@ cargo run
 
 Space plays and stops. Enter plays the selected song. The number keys jump to a song. `f` toggles follow. A new take draws alternate patterns and instruments from the next seed.
 
-The ten songs at the end of the list are the sketchbook (`data/sketch`, with its own README): space, dwarf, demo and synth pieces written for two newer voices, a six-operator FM stack (`dx`) and a virtual analog oscillator with hard sync, PWM and a supersaw (`va`), and for a tracker's effect column (`5:a47`, `5:p`, `5:v46`).
+The eleven songs between Bootstrap and the orchestral bank are the sketchbook (`data/sketch`, with its own README): space, dwarf, demo and synth pieces written for two newer voices, a six-operator FM stack (`dx`) and a virtual analog oscillator with hard sync, PWM and a supersaw (`va`), and for a tracker's effect column (`5:a47`, `5:p`, `5:v46`).
 
 The synthesized orchestral instruments (`data/orch`, with its own README) have no songs of their own; the sampled bank falls back on them where a recording is missing. That bank also brought features any song can use: an ensemble voice (`ens`) of independent players with a level-coupled tilt filter, stereo-preserving `body` resonances, dynamic expression hairpins (`5:e3`, `-:e7`), slurs (`:l`), per-note gates (`:g3`), richer chords and inversions, per-section key/mode/meter/tempo rubato, and a stereo concert hall (`[stage]`) with stage seating (`seat` / `depth`).
 

@@ -1,6 +1,6 @@
 # The sketchbook
 
-Ten short pieces for Project Bootstrap written to try sounds the tracker did not have: early-80s FM and sync, chips, and the tracker tunes of the 90s. Nothing here replaces `data/music`; it sits beside it. The songs are in the same format (see `../music/README.md`) with the additions below, and `instruments.toml` here holds only new instruments.
+Eleven short pieces for Project Bootstrap written to try sounds the tracker did not have: early-80s FM and sync, chips, and the tracker tunes of the 90s. Nothing here replaces `data/music`; it sits beside it. The songs are in the same format (see `../music/README.md`) with the additions below, and `instruments.toml` here holds only new instruments.
 
 | Song | What it is |
 |---|---|
@@ -14,8 +14,9 @@ Ten short pieces for Project Bootstrap written to try sounds the tracker did not
 | `demo-03-part-two` | A 90s demo groove in seventh chords |
 | `synth-01-night-shift-ballad` | An electric-piano ballad for a base at night |
 | `synth-02-launch-anthem` | A launch: countdown, sync-lead anthem, staging, orbit |
+| `synth-03-afterburner` | Modern synth-pop with an 80s accent: octave bass, gated snare, pumping chords, a key lift |
 
-One five-note figure runs through all of them, the Kindle motif: `5, 1 2 5 - 3` (sol, do re sol, mi). It rises through open fourths and fifths and settles on the third. Several pieces leave the third off until their last bar.
+One five-note figure runs through all of them but `synth-03`, the Kindle motif: `5, 1 2 5 - 3` (sol, do re sol, mi). It rises through open fourths and fifths and settles on the third. Several pieces leave the third off until their last bar.
 
 ## New voices
 
