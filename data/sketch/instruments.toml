@@ -438,3 +438,89 @@ env = { a = 1, d = 14, s = 0.0, r = 10 }
 filter = { kind = "bp", cutoff = 2800, q = 1.6, key = 0.0, vel = 0.6 }
 gain = 0.3
 send = 0.3
+
+# --- Modern synth-pop -------------------------------------------------------------------------
+# For `synth-03`: fuller and tighter than the kit and leads above.
+
+# Held saws with a quick attack, so a swell written on each beat (`x:e2 - -:e6 -`) ducks them
+# under the kick the way a side-chained compressor does.
+[[instrument]]
+name = "neo_pump"
+voice = "va"
+va = { wave = "saw" }
+unison = 7
+detune = 24
+spread = 0.95
+env = { a = 12, d = 900, s = 0.9, r = 70 }
+filter = { kind = "lp", cutoff = 3400, q = 0.7, key = 0.3, vel = 0.4 }
+gain = 0.2
+send = 0.28
+chorus = 0.25
+
+# Five saws and a second oscillator an octave up: a wide, bright lead for a chorus.
+[[instrument]]
+name = "neo_lead"
+voice = "va"
+va = { wave = "saw", osc2 = [12.0, 5.0, 0.35] }
+unison = 5
+detune = 13
+spread = 0.5
+vibrato = [5.3, 0.1, 320]
+env = { a = 5, d = 500, s = 0.82, r = 190 }
+filter = { kind = "lp", cutoff = 4600, q = 0.8, key = 0.4, vel = 0.5, env = 0.7, env_ms = 220 }
+gain = 0.26
+send = 0.34
+echo = 0.24
+
+# Two saws and a sub, snapping shut: the octave bass.
+[[instrument]]
+name = "neo_bass"
+voice = "va"
+va = { wave = "saw", osc2 = [0.0, 7.0, 0.6], sub = 0.55 }
+env = { a = 2, d = 260, s = 0.5, r = 60 }
+filter = { kind = "lp", cutoff = 520, q = 1.3, key = 0.4, vel = 0.8, env = 2.4, env_ms = 120 }
+gain = 0.4
+send = 0.02
+
+[[instrument]]
+name = "neo_pluck"
+voice = "va"
+va = { wave = "pulse", osc2 = [12.0, 6.0, 0.4] }
+pw = 0.35
+env = { a = 1.5, d = 190, s = 0.0, r = 120 }
+filter = { kind = "lp", cutoff = 1500, q = 1.2, key = 0.5, vel = 0.7, env = 1.9, env_ms = 110 }
+gain = 0.3
+send = 0.3
+echo = 0.38
+
+[[instrument]]
+name = "neo_kick"
+voice = "drum"
+hz = 48
+drop = 34
+drop_ms = 30
+click = 0.7
+env = { a = 1, d = 260, s = 0.0, r = 90 }
+filter = { kind = "lp", cutoff = 5200, q = 0.6, key = 0.0, vel = 0.4 }
+gain = 0.95
+send = 0.01
+
+# The big 80s snare: noise that holds, then shuts like a gate.
+[[instrument]]
+name = "neo_snare"
+voice = "va"
+hz = 185
+va = { wave = "tri", noise = 1.9 }
+env = { a = 1, d = 240, s = 0.0, r = 60 }
+filter = { kind = "lp", cutoff = 8600, q = 0.7, key = 0.0, vel = 0.3 }
+gain = 0.4
+send = 0.42
+
+[[instrument]]
+name = "neo_clap"
+voice = "noise"
+hz = 1800
+env = { a = 1, d = 130, s = 0.0, r = 80 }
+filter = { kind = "bp", cutoff = 1900, q = 1.0, key = 0.0, vel = 0.2 }
+gain = 0.6
+send = 0.4

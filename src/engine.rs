@@ -100,6 +100,7 @@ const SKETCH_SONGS: &[&str] = &[
     include_str!("../data/sketch/demo-03-part-two.toml"),
     include_str!("../data/sketch/synth-01-night-shift-ballad.toml"),
     include_str!("../data/sketch/synth-02-launch-anthem.toml"),
+    include_str!("../data/sketch/synth-03-afterburner.toml"),
 ];
 
 #[derive(serde::Deserialize)]

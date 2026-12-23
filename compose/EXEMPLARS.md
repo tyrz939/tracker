@@ -82,7 +82,7 @@ Generated from `data/` by `tools/gen_exemplars.py`. Study these passing scores w
 | `long-coast` | D dorian | 8 | A, B, C, D, E |
 | `night-side` | C minor | 7 | S, A, B |
 
-## Sketchbook (`data/sketch`) (10 songs)
+## Sketchbook (`data/sketch`) (11 songs)
 
 | Song | Key / Mode | Tracks | Sections |
 |---|---|---:|---|
@@ -96,6 +96,7 @@ Generated from `data/` by `tools/gen_exemplars.py`. Study these passing scores w
 | `space-03-reentry` | E phrygian | 11 | I, A, B, C, D |
 | `synth-01-night-shift-ballad` | Eb major | 5 | I, A, B, A2, C |
 | `synth-02-launch-anthem` | A major | 14 | I, A, B, A2, T |
+| `synth-03-afterburner` | F# minor | 19 | I, V, P, C, V2, C1, B, F... |
 
 ## Classic RT (`data/songs`) (11 songs)
 
