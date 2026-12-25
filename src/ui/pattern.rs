@@ -29,10 +29,8 @@ impl App {
         let song_idx = self.selected;
         let song = &self.songs[song_idx];
         let snap = v.snap.as_ref().filter(|s| s.song == song_idx && v.playing);
-        let form_ix = snap
-            .map(|s| s.form)
-            .unwrap_or(0)
-            .min(song.forms.len().saturating_sub(1));
+
+        let form_ix = self.active_form(v);
         let form = song.forms.get(form_ix).cloned().unwrap_or_default();
 
         theme::section_bar(
@@ -62,7 +60,7 @@ impl App {
                     self.browse = Some(si);
                     self.follow = false;
                 }
-                self.set_status(format!("ADDED SECTION {name}"), PHOSPHOR);
+                self.set_status(format!("Added section {name}"), PHOSPHOR);
             }
             if theme::tracker_button_sm(ui, "Duplicate", false, CYAN).clicked() {
                 let shown = self.shown_section(v);
@@ -84,7 +82,7 @@ impl App {
                                 self.browse = Some(si);
                                 self.follow = false;
                             }
-                            self.set_status(format!("DUPLICATED {sec_name} -> {new_name}"), CYAN);
+                            self.set_status(format!("Duplicated {sec_name} -> {new_name}"), CYAN);
                         }
                         Err(e) => self.set_status(e, RED_LED),
                     }
@@ -126,10 +124,10 @@ impl App {
                     Ok(()) => {
                         self.history.push(before);
                         self.commit_song_edit(song_idx);
-                        self.set_status(format!("UPDATED FORM: {}", self.form_buf), PHOSPHOR);
+                        self.set_status(format!("Updated form: {}", self.form_buf), PHOSPHOR);
                     }
                     Err(e) => {
-                        self.set_status(format!("FORM ERR: {e}"), RED_LED);
+                        self.set_status(format!("Form error: {e}"), RED_LED);
                         self.form_buf_key.0 = usize::MAX;
                     }
                 }
@@ -289,10 +287,10 @@ impl App {
                     Ok(()) => {
                         self.history.push(before);
                         self.commit_song_edit(song_i);
-                        self.set_status(format!("CHORDS UPDATED: {}", self.chords_buf), PHOSPHOR);
+                        self.set_status(format!("Chords updated: {}", self.chords_buf), PHOSPHOR);
                     }
                     Err(e) => {
-                        self.set_status(format!("CHORD ERR: {e}"), RED_LED);
+                        self.set_status(format!("Chord error: {e}"), RED_LED);
                         self.chords_buf_key.0 = usize::MAX;
                     }
                 }
@@ -408,14 +406,14 @@ impl App {
                         self.commit_song_edit(song_i);
                         self.set_status(
                             format!(
-                                "SET [{:02X} {cur_track_name}] = {}",
+                                "Set [{:02X} {cur_track_name}] = {}",
                                 self.cursor_row, self.cell_buf
                             ),
                             PHOSPHOR,
                         );
                     }
                     Err(e) => {
-                        self.set_status(format!("TOKEN ERR: {e}"), RED_LED);
+                        self.set_status(format!("Token error: {e}"), RED_LED);
                         self.cell_buf_key.0 = usize::MAX;
                     }
                 }
@@ -503,7 +501,7 @@ impl App {
             ui.add_space(2.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new(format!("VIEW {}/{n_tracks}", vis_tracks.len()))
+                    RichText::new(format!("View {}/{n_tracks}", vis_tracks.len()))
                         .monospace()
                         .size(FONT_SM)
                         .color(DIM),
@@ -673,7 +671,7 @@ impl App {
                         .unwrap_or(0);
                     let oct = self.songs[song_i].tracks[ti].octave;
                     let midi = 12 * (oct + 1) + self.songs[song_i].tonic;
-                    self.with_engine(|e| e.audition_hit(inst_i, midi, 0.7, 160.0));
+                    self.audition(inst_i, midi, 0.7, 160.0);
                 }
             }
         }

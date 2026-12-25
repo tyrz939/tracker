@@ -20,7 +20,29 @@ pub(super) fn title(id: &str) -> String {
 
     words
         .iter()
-        .map(|s| {
+        .enumerate()
+        .map(|(i, s)| {
+            if i > 0
+                && i + 1 < words.len()
+                && matches!(
+                    *s,
+                    "a" | "an"
+                        | "the"
+                        | "or"
+                        | "and"
+                        | "of"
+                        | "to"
+                        | "in"
+                        | "on"
+                        | "at"
+                        | "by"
+                        | "for"
+                        | "from"
+                        | "with"
+                )
+            {
+                return s.to_string();
+            }
             let mut c = s.chars();
             format!("{}{}", c.next().unwrap().to_uppercase(), c.as_str())
         })
@@ -28,6 +50,12 @@ pub(super) fn title(id: &str) -> String {
         .join(" ")
 }
 
+pub(super) fn matches_query(s: &SongData, q: &str) -> bool {
+    q.is_empty()
+        || s.name.to_lowercase().contains(q)
+        || title(&s.name).to_lowercase().contains(q)
+        || s.mood.to_lowercase().contains(q)
+}
 impl App {
     pub(super) fn unsaved(&self) -> bool {
         self.inst_dirty || !self.dirty_songs.is_empty()
@@ -40,20 +68,22 @@ impl App {
         }
     }
     pub(super) fn toggle_stage(&mut self, ctx: &egui::Context) {
-        self.stage_mode = !self.stage_mode;
-        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.stage_mode));
-    }
-    pub(super) fn navigate(&mut self, i: usize, v: &View) {
-        self.select_song(i);
-        self.reveal = true;
-        if v.playing {
-            self.with_engine(|e| {
-                e.play(i);
-                e.set_paused(v.paused);
-            });
+        if !self.stage_mode {
+            self.interaction.restore_fullscreen =
+                ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
         }
+        self.stage_mode = !self.stage_mode;
+        self.interaction.stage_activity = None;
+        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(
+            self.stage_mode || self.interaction.restore_fullscreen,
+        ));
     }
     pub(super) fn tracker_ui(&mut self, ui: &mut Ui, v: &mut View) {
+        if self.stage_mode {
+            self.stage_ui(ui, v);
+            self.overlay(ui);
+            return;
+        }
         let frame = || {
             Frame::NONE
                 .fill(PANEL)
@@ -83,45 +113,27 @@ impl App {
                         FontId::proportional(theme::FONT_LG),
                         INK,
                     );
-                    if !self.stage_mode {
-                        for (tab, name) in [
-                            (WorkspaceTab::Listen, "Listen"),
-                            (WorkspaceTab::Pattern, "Pattern"),
-                            (WorkspaceTab::SynthLab, "Instruments"),
-                            (WorkspaceTab::Mixer, "Mixer"),
-                        ] {
-                            if theme::tab(ui, name, self.tab == tab).clicked() {
-                                self.tab = tab;
-                                if tab != WorkspaceTab::Pattern {
-                                    self.edit_mode = false;
-                                }
+
+                    ui.spacing_mut().item_spacing.x = 18.;
+                    for (tab, name) in [
+                        (WorkspaceTab::Listen, "Listen"),
+                        (WorkspaceTab::Pattern, "Pattern"),
+                        (WorkspaceTab::SynthLab, "Instruments"),
+                        (WorkspaceTab::Mixer, "Mixer"),
+                    ] {
+                        if theme::tab(ui, name, self.tab == tab).clicked() {
+                            self.tab = tab;
+                            if tab != WorkspaceTab::Pattern {
+                                self.edit_mode = false;
                             }
                         }
-                    } else {
-                        ui.label(RichText::new("Stage").color(AMBER).size(18.));
-                        let (r, _) = ui.allocate_exact_size(
-                            vec2((width - 420.).max(60.), 34.),
-                            Sense::hover(),
-                        );
-                        self.demo.paint_sine_scroller(
-                            ui.painter(),
-                            r,
-                            &self.songs[self.selected].mood,
-                        );
                     }
+
+                    ui.spacing_mut().item_spacing.x = 8.;
                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                        if button(
-                            ui,
-                            if self.stage_mode {
-                                "Exit stage"
-                            } else {
-                                "Stage"
-                            },
-                            self.stage_mode,
-                            CYAN,
-                        )
-                        .on_hover_text("Full screen (F11)")
-                        .clicked()
+                        if button(ui, "Stage", false, CYAN)
+                            .on_hover_text("Full screen (F11)")
+                            .clicked()
                         {
                             self.toggle_stage(ui.ctx());
                         }
@@ -131,28 +143,33 @@ impl App {
                         {
                             self.dialog = Some(Dialog::Help);
                         }
-                        if !self.stage_mode {
-                            ui.menu_button(if self.unsaved() { "Song *" } else { "Song" }, |ui| {
-                                if ui.button("New song").clicked() {
-                                    self.create_new_song();
-                                    ui.close();
-                                }
-                                if ui.button("Save song     Ctrl+S").clicked() {
-                                    self.save_current_song();
-                                    ui.close();
-                                }
-                                if ui.button("Reload library     Ctrl+R").clicked() {
-                                    self.request_reload();
-                                    ui.close();
-                                }
-                                if ui
-                                    .add_enabled(!self.exporting, egui::Button::new("Export WAV"))
-                                    .clicked()
-                                {
-                                    self.start_wav_export(v.seed);
-                                    ui.close();
-                                }
-                            });
+
+                        ui.menu_button(if self.unsaved() { "Song *" } else { "Song" }, |ui| {
+                            if ui.button("New song").clicked() {
+                                self.create_new_song();
+                                *v = self.view();
+                                ui.close();
+                            }
+                            if ui.button("Save song     Ctrl+S").clicked() {
+                                self.save_current_song();
+                                ui.close();
+                            }
+                            if ui.button("Reload library     Ctrl+R").clicked() {
+                                self.request_reload();
+                                *v = self.view();
+                                ui.close();
+                            }
+                            if ui
+                                .add_enabled(!self.exporting, egui::Button::new("Export WAV"))
+                                .clicked()
+                            {
+                                self.start_wav_export(v.seed);
+                                ui.close();
+                            }
+                        });
+
+                        if self.interaction.preview {
+                            ui.colored_label(AMBER, "Preview, no sound");
                         }
                     });
                 });
@@ -166,8 +183,9 @@ impl App {
                 }
                 self.transport(ui, v);
             });
-        let listening = self.tab == WorkspaceTab::Listen || self.stage_mode;
-        if !self.stage_mode && matches!(self.tab, WorkspaceTab::Listen | WorkspaceTab::Pattern) {
+
+        let listening = self.tab == WorkspaceTab::Listen;
+        if matches!(self.tab, WorkspaceTab::Listen | WorkspaceTab::Pattern) {
             egui::Panel::left(if listening { "library" } else { "order" })
                 .frame(frame())
                 .resizable(false)
@@ -194,8 +212,22 @@ impl App {
                 } else {
                     ui.horizontal(|ui| {
                         let name = title(&self.songs[self.selected].name);
-                        ui.add(egui::Label::new(RichText::new(name).size(19.)).truncate())
-                            .on_hover_text(&self.songs[self.selected].name);
+                        let width = ui
+                            .painter()
+                            .layout_no_wrap(name.clone(), FontId::proportional(19.), INK)
+                            .size()
+                            .x;
+                        let room = ui.available_width()
+                            - if self.tab == WorkspaceTab::SynthLab {
+                                352.
+                            } else {
+                                285.
+                            };
+                        ui.add_sized(
+                            vec2(width.min(room.max(80.)), 30.),
+                            egui::Label::new(RichText::new(name).size(19.)).truncate(),
+                        )
+                        .on_hover_text(&self.songs[self.selected].name);
                         if button(ui, "Save", self.dirty_songs.contains(&self.selected), AMBER)
                             .on_hover_text(
                                 "Save song (Ctrl+S). Instrument tweaks are session only.",
@@ -204,9 +236,10 @@ impl App {
                         {
                             self.save_current_song();
                         }
-                        if button(ui, "Follow", self.follow, CYAN)
-                            .on_hover_text("Follow the playing section (F)")
-                            .clicked()
+                        if self.tab == WorkspaceTab::Pattern
+                            && button(ui, "Follow", self.follow, CYAN)
+                                .on_hover_text("Follow the playing section (F)")
+                                .clicked()
                         {
                             self.follow = !self.follow;
                             if self.follow {
@@ -245,51 +278,98 @@ impl App {
 
     pub(super) fn overlay(&mut self, ui: &mut Ui) {
         let Some(dialog) = self.dialog else { return };
-        let modal = egui::Modal::new(egui::Id::new(("dialog", dialog as u8))).show(ui.ctx(), |ui| {
+
+        let frame = Frame::popup(ui.style()).inner_margin(Margin::same(18));
+        let modal = egui::Modal::new(egui::Id::new(("dialog", dialog as u8))).frame(frame);
+        let modal = modal.show(ui.ctx(), |ui| {
             ui.set_width(468.);
             ui.spacing_mut().item_spacing.y = 6.;
             if dialog == Dialog::Help {
                 ui.heading("Keyboard shortcuts");
                 ui.separator();
-                egui::Grid::new("shortcuts").min_row_height(18.).spacing(vec2(24., if ui.ctx().content_rect().height() < 600. { 3. } else { 5. })).show(ui, |ui| {
-                    for (keys, action) in [
-                        ("Space", "Play or pause"),
-                        ("Enter / Shift + Space", "Restart song"),
-                        ("Esc", "Stop playback and notes"),
-                        ("Page Up / Page Down", "Previous / next song"),
-                        ("F11", "Enter or leave Stage"),
-                        ("F1", "Open help"),
-                        ("Ctrl + S / Ctrl + R", "Save song / reload library"),
-                        ("Ctrl + Z / Ctrl + Y", "Undo / redo song edit"),
-                        ("Tab", "Toggle pattern editing"),
-                        ("F", "Follow playback outside edit mode"),
-                        ("Arrow keys", "Move through cells"),
-                        ("Z to M / Q to P", "Play notes in Instruments, Piano or Edit"),
-                        ("[ / ]", "Lower / raise octave"),
-                        (". / Delete / Backspace", "Add a rest in Edit"),
-                        ("-", "Hold a note in Edit"),
-                    ] {
-                        ui.colored_label(CYAN, keys);
-                        ui.label(action);
-                        ui.end_row();
-                    }
-                });
+                let gap = if ui.ctx().content_rect().height() < 600. {
+                    3.
+                } else {
+                    5.
+                };
+                egui::Grid::new("shortcuts")
+                    .min_row_height(18.)
+                    .spacing(vec2(24., gap))
+                    .show(ui, |ui| {
+                        for (keys, action) in [
+                            ("Space", "Play or pause"),
+                            ("Enter / Shift + Space", "Restart song"),
+                            ("Esc", "Dismiss menu, focus, dialog or Stage, then stop"),
+                            ("Page Up / Page Down", "Previous / next song"),
+                            ("F11", "Enter or leave Stage"),
+                            ("F1", "Open help"),
+                            ("Ctrl + S / Ctrl + R", "Save song / reload library"),
+                            ("Ctrl + Z / Ctrl + Y", "Undo / redo song edit"),
+                            ("Tab", "Toggle pattern editing"),
+                            ("F", "Follow playback outside edit mode"),
+                            ("Arrow keys", "Move through cells"),
+                            (
+                                "Z to M / Q to P",
+                                "Play notes in Instruments, Piano or Edit",
+                            ),
+                            ("[ / ]", "Lower / raise octave"),
+                            (". / Delete / Backspace", "Add a rest in Edit"),
+                            ("-", "Hold a note in Edit"),
+                        ] {
+                            ui.colored_label(CYAN, keys);
+                            ui.label(action);
+                            ui.end_row();
+                        }
+                    });
                 ui.separator();
-                ui.label("Press Enter to apply a cell, chord or order edit. Click a row number to jump there. Double-click a section to loop it.");
+                ui.label(concat!(
+                    "Press Enter to apply a cell, chord or order edit. ",
+                    "Click a row number to jump there. Double-click a section to loop it."
+                ));
             } else {
-                ui.heading("Discard unsaved changes?");
-                ui.label(format!("{} unsaved songs. Instrument changes last only for this session.", self.dirty_songs.len()));
-                if button(ui, if dialog == Dialog::Close { "Discard and close" } else { "Discard and reload" }, true, RED_LED).clicked() {
+                ui.heading("Unsaved changes");
+                if !self.dirty_songs.is_empty() {
+                    ui.label(format!(
+                        "Songs with unsaved edits: {}",
+                        self.dirty_songs.len()
+                    ));
+                }
+                if self.inst_dirty {
+                    ui.colored_label(
+                        AMBER,
+                        "Instrument changes can’t be saved. They will be lost.",
+                    );
+                }
+                if dialog == Dialog::Close {
+                    if let Some(err) = &self.interaction.save_error {
+                        ui.colored_label(RED_LED, err);
+                    }
+                    if !self.dirty_songs.is_empty()
+                        && button(ui, "Save songs and close", true, CYAN).clicked()
+                    {
+                        self.save_and_close(ui.ctx());
+                    }
+                }
+                let discard = if dialog == Dialog::Close {
+                    "Discard and close"
+                } else {
+                    "Discard and reload"
+                };
+                if button(ui, discard, false, RED_LED).clicked() {
                     self.dialog = None;
                     if dialog == Dialog::Close {
-                        self.closing = true;
-                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                        self.finish_close(ui.ctx());
                     } else {
                         self.reload_from_disk();
                     }
                 }
             }
-            if button(ui, if dialog == Dialog::Help { "Done" } else { "Cancel" }, false, CYAN).clicked() {
+            let cancel = if dialog == Dialog::Help {
+                "Done"
+            } else {
+                "Cancel"
+            };
+            if button(ui, cancel, false, CYAN).clicked() {
                 self.dialog = None;
             }
         });
@@ -298,13 +378,12 @@ impl App {
         }
     }
 
-    fn transport(&mut self, ui: &mut Ui, v: &mut View) {
+    pub(super) fn transport(&mut self, ui: &mut Ui, v: &mut View) {
         let compact = ui.available_width() < 960.;
         let playing = v.playing && !v.paused;
         ui.horizontal(|ui| {
-            let n = self.songs.len();
             if icon(ui, Icon::Previous, "Previous song (Page Up)").clicked() {
-                self.navigate((self.selected + n - 1) % n, v);
+                self.step_song(-1, v);
             }
             if icon(
                 ui,
@@ -313,23 +392,13 @@ impl App {
             )
             .clicked()
             {
-                self.with_engine(|e| {
-                    if v.playing {
-                        e.toggle_pause()
-                    } else {
-                        e.play(self.selected)
-                    }
-                });
+                self.play_pause(v);
             }
             if icon(ui, Icon::Next, "Next song (Page Down)").clicked() {
-                self.navigate((self.selected + 1) % n, v);
+                self.step_song(1, v);
             }
             if icon(ui, Icon::Stop, "Stop (Esc)").clicked() {
-                self.with_engine(|e| {
-                    e.stop();
-                    e.audition_panic();
-                });
-                self.held_midi.clear();
+                self.stop();
             }
             ui.add_space(if compact { 2. } else { 12. });
             let label = match v.loop_mode {
@@ -350,66 +419,51 @@ impl App {
             {
                 self.with_engine(|e| e.set_loop_mode(v.loop_mode.next()));
             }
-            ui.menu_button("More", |ui| {
-                if ui.button("Restart   Enter").clicked() {
-                    self.with_engine(|e| e.play(self.selected));
-                    ui.close();
-                }
-                if ui.button("Reset speed").clicked() {
-                    self.with_engine(|e| e.set_tempo_scale(1.));
-                }
-                ui.horizontal(|ui| {
-                    // Seed stepper (- / SEED / +)
-                    if theme::tracker_button_sized(ui, "-", false, STEEL, vec2(22.0, 24.0))
-                        .clicked()
-                    {
-                        let i = self.selected;
-                        let next = v.seed.saturating_sub(1).max(1);
-                        self.with_engine(|e| {
-                            e.set_seed(next);
-                            if e.playing() {
-                                e.play(i);
-                            }
-                        });
+
+            let more = ui.button("More");
+            egui::Popup::menu(&more)
+                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                .show(|ui| {
+                    if ui.button("Restart   Enter").clicked() {
+                        self.play_selected();
+                        ui.close();
                     }
-                    if theme::tracker_button(ui, &format!("Seed {}", v.seed), false, AMBER)
-                        .clicked()
-                    {
-                        let i = self.selected;
-                        self.with_engine(|e| {
-                            e.set_seed(e.seed().wrapping_add(1).max(1));
-                            e.play(i);
-                        });
-                        self.follow = true;
-                        self.browse = None;
+                    if ui.button("Reset speed").clicked() {
+                        self.with_engine(|e| e.set_tempo_scale(1.));
                     }
-                    if theme::tracker_button_sized(ui, "+", false, STEEL, vec2(22.0, 24.0))
-                        .clicked()
+                    ui.horizontal(|ui| {
+                        // Seed stepper (- / SEED / +)
+                        if theme::tracker_button_sized(ui, "-", false, STEEL, vec2(22.0, 24.0))
+                            .clicked()
+                        {
+                            self.change_seed(v.seed.saturating_sub(1).max(1), v.playing);
+                        }
+                        if theme::tracker_button(ui, &format!("Seed {}", v.seed), false, AMBER)
+                            .clicked()
+                        {
+                            self.change_seed(v.seed.wrapping_add(1).max(1), true);
+                        }
+                        if theme::tracker_button_sized(ui, "+", false, STEEL, vec2(22.0, 24.0))
+                            .clicked()
+                        {
+                            self.change_seed(v.seed.wrapping_add(1).max(1), v.playing);
+                        }
+                    })
+                    .response
+                    .on_hover_text("Change the random seed for a new variation");
+                    let mut xp = v.transpose;
+                    if ui
+                        .add(Slider::new(&mut xp, -12..=12).text("Transpose"))
+                        .on_hover_text("Pitch shift in semitones")
+                        .changed()
                     {
-                        let i = self.selected;
-                        self.with_engine(|e| {
-                            e.set_seed(e.seed().wrapping_add(1).max(1));
-                            if e.playing() {
-                                e.play(i);
-                            }
-                        });
+                        self.with_engine(|e| e.set_transpose(xp));
                     }
-                })
-                .response
-                .on_hover_text("Change the random seed for a new variation");
-                let mut xp = v.transpose;
-                if ui
-                    .add(Slider::new(&mut xp, -12..=12).text("Transpose"))
-                    .on_hover_text("Pitch shift in semitones")
-                    .changed()
-                {
-                    self.with_engine(|e| e.set_transpose(xp));
-                }
-                ui.add(Slider::new(&mut self.edit_octave, 1..=6).text("Octave"));
-                if ui.button("Clear mute and solo").clicked() {
-                    self.with_engine(|e| e.clear_mute_solo());
-                }
-            });
+                    ui.add(Slider::new(&mut self.edit_octave, 1..=6).text("Octave"));
+                    if ui.button("Clear mute and solo").clicked() {
+                        self.with_engine(|e| e.clear_mute_solo());
+                    }
+                });
             if button(ui, "Piano", self.show_piano, CYAN)
                 .on_hover_text(format!(
                     "Play {} with Z–M and Q–P. Octave {} ([ / ])",
@@ -441,6 +495,12 @@ impl App {
                     self.with_engine(|e| e.set_master(volume / 100.));
                 }
                 ui.label("Volume");
+
+                if !compact {
+                    let (r, _) = ui.allocate_exact_size(vec2(23., 38.), Sense::hover());
+                    theme::paint_stereo_vu(ui.painter(), r, v.vu_l, v.vu_r, v.peak_l, v.peak_r);
+                }
+
                 ui.add_space(8.);
                 let mut speed = v.tempo_scale * 100.;
                 if ui
@@ -454,42 +514,51 @@ impl App {
                     self.with_engine(|e| e.set_tempo_scale(speed / 100.));
                 }
                 ui.label("Speed");
-                if !compact {
-                    let (r, _) = ui.allocate_exact_size(vec2(23., 38.), Sense::hover());
-                    theme::paint_stereo_vu(ui.painter(), r, v.vu_l, v.vu_r, v.peak_l, v.peak_r);
-                }
             });
         });
-        let (msg, col) = if let Some(e) = &self.audio_error {
-            (
-                format!("Audio unavailable. Check your output device and restart.  {e}"),
+
+        let muted = v
+            .snap
+            .as_ref()
+            .is_some_and(|s| s.muted.iter().chain(&s.solo).any(|&b| b));
+        if muted || self.exporting || self.unsaved() || !self.status.is_empty() {
+            ui.spacing_mut().interact_size.y = 16.;
+            ui.horizontal_wrapped(|ui| {
+                if muted
+                    && small(ui, "Unmute all", true, AMBER)
+                        .on_hover_text("Clear all mute and solo settings")
+                        .clicked()
+                {
+                    self.with_engine(|e| e.clear_mute_solo());
+                }
+                if self.exporting {
+                    ui.colored_label(AMBER, "Exporting WAV…");
+                }
+                if !self.dirty_songs.is_empty() {
+                    ui.colored_label(AMBER, format!("Unsaved songs  {}", self.dirty_songs.len()));
+                }
+                if self.inst_dirty {
+                    ui.colored_label(AMBER, "Instrument changes are session only");
+                }
+                if !self.status.is_empty() {
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(&self.status)
+                                .color(self.status_color)
+                                .size(13.),
+                        )
+                        .wrap(),
+                    );
+                }
+            });
+        }
+        if let Some(e) = &self.audio_error {
+            ui.colored_label(
                 RED_LED,
-            )
-        } else if self.exporting {
-            ("Exporting WAV…".into(), AMBER)
-        } else if self.unsaved() {
-            (
-                format!(
-                    "Unsaved songs  {}    {}    {}",
-                    self.dirty_songs.len(),
-                    if self.inst_dirty {
-                        "Instrument changes are session only"
-                    } else {
-                        ""
-                    },
-                    self.status
-                ),
-                AMBER,
-            )
-        } else {
-            (self.status.clone(), self.status_color)
-        };
-        if !msg.is_empty() {
-            ui.add(egui::Label::new(RichText::new(&msg).color(col).size(13.)).truncate())
-                .on_hover_text(msg);
+                format!("Audio unavailable. Check your output device and restart.  {e}"),
+            );
         }
     }
-
     fn library(&mut self, ui: &mut Ui, v: &View) {
         ui.add_space(6.);
         ui.horizontal(|ui| {
@@ -498,15 +567,18 @@ impl App {
         });
         ui.add_space(5.);
         ui.horizontal(|ui| {
+            let clear = !self.search.is_empty();
             ui.add(
                 TextEdit::singleline(&mut self.search)
-                    .desired_width((ui.available_width() - 42.).max(80.))
+                    .id(egui::Id::new("library-search"))
+                    .desired_width(ui.available_width() - if clear { 36. } else { 0. })
                     .margin(Margin::symmetric(9, 7))
-                    .hint_text("Search title or ID"),
+                    .hint_text("Title, ID or mood"),
             );
-            if small(ui, "×", false, STEEL)
-                .on_hover_text("Clear search")
-                .clicked()
+            if clear
+                && small(ui, "×", false, STEEL)
+                    .on_hover_text("Clear search")
+                    .clicked()
             {
                 self.search.clear();
             }
@@ -550,10 +622,7 @@ impl App {
                         .iter()
                         .enumerate()
                         .filter(|(i, s)| {
-                            SongBank::for_song(&s.name, *i) == bank
-                                && (query.is_empty()
-                                    || s.name.to_lowercase().contains(&query)
-                                    || title(&s.name).to_lowercase().contains(&query))
+                            SongBank::for_song(&s.name, *i) == bank && matches_query(s, &query)
                         })
                         .collect();
                     if rows.is_empty() {
@@ -591,7 +660,7 @@ impl App {
                         continue;
                     }
                     for (i, s) in rows {
-                        let selected = i == self.selected;
+                        let selected = i == self.interaction.pending.map_or(self.selected, |p| p.0);
                         let mut name = title(&s.name);
                         if self.dirty_songs.contains(&i) {
                             name.push_str(" *");
@@ -661,8 +730,9 @@ impl App {
         if let Some((i, play)) = pick {
             if play {
                 self.select_song(i);
-                self.with_engine(|e| e.play(i));
-            } else if i != self.selected {
+
+                self.play_selected();
+            } else if i != self.selected || self.interaction.pending.is_some() {
                 self.navigate(i, v);
                 self.reveal = false;
             }
@@ -673,20 +743,14 @@ impl App {
         let song = &self.songs[self.selected];
         let snap = v.snap.as_ref().filter(|s| s.song == self.selected);
         let compact = ui.available_height() < 500.;
-        // Preview the first pass with a private draw, without touching playback RNG state.
-        let form_ix = snap.map_or_else(
-            || {
-                crate::dsp::Rng::new(v.seed ^ crate::model::hash_name(&song.name))
-                    .range(0, song.forms.len().saturating_sub(1) as u32) as usize
-            },
-            |s| s.form,
-        );
+
+        let form_ix = self.active_form(v);
         let Some(form) = song.forms.get(form_ix) else {
             return;
         };
         let sec = snap.map_or_else(|| form.first().copied().unwrap_or(0), |s| s.section);
         let step = snap.map_or(0, |s| s.step);
-        let section = song.sections.get(sec).map_or("-", |s| s.name.as_str());
+
         let bpm = song.sec_bpm(sec, step) * v.tempo_scale;
         ui.horizontal(|ui| {
             ui.colored_label(
@@ -723,21 +787,27 @@ impl App {
             .truncate(),
         )
         .on_hover_text(&song.name);
-        if !self.stage_mode {
-            ScrollArea::vertical()
-                .id_salt(("mood", self.selected))
-                .max_height(if compact { 38. } else { 62. })
-                .auto_shrink([false, true])
-                .show(ui, |ui| {
-                    ui.add(
-                        egui::Label::new(RichText::new(&song.mood).size(15.).color(STEEL)).wrap(),
-                    )
+
+        ScrollArea::vertical()
+            .id_salt(("mood", self.selected))
+            .max_height(if compact { 38. } else { 62. })
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                ui.add(egui::Label::new(RichText::new(&song.mood).size(15.).color(STEEL)).wrap())
                     .on_hover_text(&song.mood);
-                });
-        }
+            });
+
         ui.add_space(if compact { 2. } else { 10. });
         let h = (ui.available_height() - 119.).max(60.);
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::hover());
+
+        self.scene(ui, v, rect, 1.);
+        self.visual_controls(ui);
+        ui.add_space(7.);
+        self.timeline(ui, v);
+    }
+    pub(super) fn scene(&self, ui: &Ui, v: &View, rect: Rect, signal_opacity: f32) {
+        let h = rect.height();
         let p = ui.painter_at(rect);
         if self.sunset {
             sunset(&p, rect, &self.demo);
@@ -746,6 +816,11 @@ impl App {
         }
         self.demo.paint_scanlines(&p, rect);
         if v.playing || self.stage_mode || !self.sunset || self.viz_mode != VizMode::Both {
+            if signal_opacity <= 0. {
+                return;
+            }
+            let mut p = p;
+            p.set_opacity(signal_opacity);
             let mut scope = rect.shrink(10.);
             scope.set_top(scope.bottom() - (h * 0.21).clamp(32., 120.));
             let mut fft = scope;
@@ -760,6 +835,8 @@ impl App {
                 demo_bg::paint_spectrum(&p, fft, &self.demo.bands, &self.demo.band_peaks);
             }
         }
+    }
+    pub(super) fn visual_controls(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             if small(
                 ui,
@@ -791,7 +868,18 @@ impl App {
                 self.demo.scanlines = !self.demo.scanlines;
             }
         });
-        ui.add_space(7.);
+    }
+    pub(super) fn timeline(&mut self, ui: &mut Ui, v: &View) {
+        let song = &self.songs[self.selected];
+        let snap = v.snap.as_ref().filter(|s| s.song == self.selected);
+
+        let form_ix = self.active_form(v);
+        let Some(form) = song.forms.get(form_ix) else {
+            return;
+        };
+        let sec = snap.map_or_else(|| form.first().copied().unwrap_or(0), |s| s.section);
+        let step = snap.map_or(0, |s| s.step);
+        let section = song.sections.get(sec).map_or("-", |s| s.name.as_str());
 
         let pos = snap.map_or(0, |s| s.form_pos);
         let mut times = Vec::with_capacity(form.len());
@@ -812,10 +900,22 @@ impl App {
             return;
         }
         ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("Section {section}    ·    {} of {}", pos + 1, form.len())).size(16.));
+            let width = (ui.available_width() - 165.).max(95.);
+            ui.allocate_ui_with_layout(
+                vec2(width, 20.),
+                egui::Layout::left_to_right(Align::Center),
+                |ui| {
+                    let text = format!("Section {section}    ·    {} of {}", pos + 1, form.len());
+                    ui.add(egui::Label::new(RichText::new(text).size(16.)).truncate())
+                        .on_hover_text(section);
+                },
+            );
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 ui.monospace(format!("{}  /  ~{}", clock(elapsed), clock(total)))
-                    .on_hover_text("Approximate position and length of this arrangement at the current speed, without repeats or reverb tail. Before play, the seed selects the arrangement.");
+                    .on_hover_text(concat!(
+                        "Approximate times at the current speed, excluding repeats and reverb. ",
+                        "The seed selects the arrangement before play."
+                    ));
             });
         });
         let (r, res) = ui.allocate_exact_size(vec2(ui.available_width(), 42.), Sense::click());
@@ -843,11 +943,18 @@ impl App {
                 },
             );
             let label = &part.name;
-            if theme::text_size(ui, label, 14.).x + 3. < seg.width() {
+
+            let number = (i + 1).to_string();
+            let short = if theme::text_size(ui, label, 14.).x + 3. < seg.width() {
+                label
+            } else {
+                &number
+            };
+            if theme::text_size(ui, short, 14.).x + 3. < seg.width() {
                 p.text(
                     seg.center(),
                     Align2::CENTER_CENTER,
-                    label,
+                    short,
                     FontId::monospace(14.),
                     if i == pos { CYAN } else { INK },
                 );
@@ -867,11 +974,16 @@ impl App {
                 }
             }
         }
-        p.vline(x(elapsed), r.y_range(), Stroke::new(2., AMBER));
+        p.vline(
+            x(elapsed),
+            r.bottom() - 9. ..=r.bottom(),
+            Stroke::new(2., AMBER),
+        );
         if res.has_focus() && res.clicked() && jump.is_none() {
             jump = Some(pos);
         }
         if let Some(i) = jump {
+            self.interaction.pending = None;
             self.with_engine(|e| {
                 if snap.is_some() {
                     e.seek(i, 0)
@@ -948,18 +1060,30 @@ fn sunset(p: &egui::Painter, r: Rect, d: &DemoState) {
             Color32::from_rgba_unmultiplied(255, 142, 88, 5),
         );
     }
-    for i in 0..200 {
-        let t = i as f32 / 200.;
-        if i > 80 && i % 15 < (i - 70) / 15 {
-            continue;
+
+    // A continuous circular edge with clipped horizontal gaps between bands.
+    for i in 0..9 {
+        let t = if i == 0 {
+            0.
+        } else {
+            0.45 + (i - 1) as f32 * 0.075 + 0.005 * i as f32
+        };
+        let end = (0.45 + i as f32 * 0.075).min(1.);
+        if t >= end {
+            break;
         }
-        let y = 2. * t - 1.;
-        let w = radius * (1. - y * y).sqrt();
-        let a = center + vec2(-w, y * radius);
-        p.rect_filled(
-            Rect::from_min_size(a, vec2(w * 2., radius / 100. + 0.8)),
-            0,
-            blend(rgb(255, 226, 153), rgb(255, 92, 106), t),
+        let clip = Rect::from_min_max(
+            center
+                + vec2(
+                    -radius - 1.,
+                    radius * (2. * t - 1.) - if i == 0 { 1. } else { 0. },
+                ),
+            center + vec2(radius + 1., radius * (2. * end - 1.)),
+        );
+        p.with_clip_rect(clip).circle_filled(
+            center,
+            radius,
+            blend(rgb(255, 226, 153), rgb(255, 92, 106), 0.5 * (t + end)),
         );
     }
     // Distant ridges and a nearer wireframe range.

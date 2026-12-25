@@ -25,6 +25,7 @@ impl App {
             ring_pos: 0,
         }));
         App {
+            interaction: Default::default(),
             dialog: None,
             closing: false,
             inst_dirty: false,
@@ -166,42 +167,63 @@ fn theme_widgets_fit_every_label_without_clipping_or_overlap() {
             ui.horizontal_wrapped(|ui| {
                 for active in [false, true] {
                     for lbl in [
-                        "PLAY",
-                        "PAUSE",
-                        "STOP",
-                        "LOOP:AUTO",
-                        "LOOP:SECT",
-                        "FOLLOW",
-                        "SEED:999",
-                        "UNMUTE ALL",
-                        "SCOPE+FFT",
-                        "CRACKTRO",
-                        "TRACKER [F11]",
-                        "1:PATTERN",
-                        "2:SYNTH",
-                        "3:MIXER",
-                        "+ ADD TRACK",
-                        "FILTER OFF",
+                        "Play",
+                        "Pause",
+                        "Stop",
+                        "Loop: Auto",
+                        "Loop: Section",
+                        "Follow",
+                        "Seed 999",
+                        "Unmute all",
+                        "Wave + spectrum",
+                        "Sunset",
+                        "Exit Stage",
+                        "Pattern",
+                        "Instruments",
+                        "Mixer",
+                        "Add track",
+                        "Filter off",
                     ] {
                         theme::tracker_button(ui, lbl, active, CYAN);
                     }
                     for lbl in [
-                        "ALL", "SKETCH", "BOOT", "DEMO", "JANE", "NEW", "SAVE*", "LOAD", "WAV..",
-                        "+SEC", "DUP", "LOOP", "UNDO", "REDO", "STP:4", "EDIT", "NOTE", "RAW",
-                        "ARP", "047", "PRT", "VIB", "UP", "SWL", "FAD", "RTR", "CLR", "MUTE",
-                        "SOLO", "LP", "BP", "HP", "1X", "-", "+", "X",
+                        "All",
+                        "Sketchbook",
+                        "New",
+                        "Save",
+                        "Reload",
+                        "Export WAV",
+                        "Add section",
+                        "Duplicate",
+                        "Loop",
+                        "Undo",
+                        "Redo",
+                        "Step 4",
+                        "Edit",
+                        "Note",
+                        "Raw",
+                        "Arpeggio",
+                        "Portamento",
+                        "Vibrato",
+                        "Swell",
+                        "Fade",
+                        "Retrigger",
+                        "Clear",
+                        "Mute",
+                        "Solo",
+                        "-",
+                        "+",
+                        "×",
                     ] {
                         theme::tracker_button_sm(ui, lbl, active, AMBER);
                     }
                 }
             });
             ui.horizontal_wrapped(|ui| {
-                theme::lcd_readout(ui, "BPM", "200", AMBER, 84.0);
-                theme::lcd_readout(ui, "POS", "12/12", CYAN, 96.0);
-                theme::lcd_readout(ui, "ROW", "1FF", PHOSPHOR, 76.0);
-                theme::lcd_readout(ui, "VCE", "48", MAGENTA, 76.0);
-                theme::lcd_readout(ui, "CLK", "59:59", STEEL, 96.0);
-                theme::lcd_readout(ui, "SEC", "INTRO", CYAN, 84.0);
+                for name in ["Listen", "Pattern", "Instruments", "Mixer"] {
+                    theme::tab(ui, name, false);
+                }
+                theme::icon(ui, theme::Icon::Play, "Play");
             });
             ui.allocate_ui(vec2(260.0, 120.0), |ui| {
                 theme::section_bar(ui, "MODULES", Some("32"));
@@ -447,6 +469,261 @@ fn overlays_fit_the_viewport() {
                     );
                 }
             }
+        }
+    }
+}
+
+fn frame(ctx: &egui::Context, app: &mut App, events: Vec<egui::Event>) -> Vec<DrawnText> {
+    let raw = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(pos2(0., 0.), vec2(1560., 920.))),
+        events,
+        ..Default::default()
+    };
+    let out = ctx.run_ui(raw, |ui| {
+        let mut v = app.view();
+        if !app.escape(ui.ctx()) && app.dialog.is_none() {
+            app.handle_keys(ui.ctx(), &v);
+        }
+        app.tracker_ui(ui, &mut v);
+    });
+    collect_texts(&out.shapes)
+}
+fn key(key: Key, pressed: bool) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: Default::default(),
+    }
+}
+fn tap(ctx: &egui::Context, a: &mut App, k: Key) {
+    frame(ctx, a, vec![key(k, true)]);
+    frame(ctx, a, vec![key(k, false)]);
+}
+fn click(ctx: &egui::Context, a: &mut App, label: &str) {
+    frame(ctx, a, vec![]);
+    let texts = frame(ctx, a, vec![]);
+    let pos = texts
+        .iter()
+        .find(|t| t.text == label)
+        .unwrap_or_else(|| panic!("missing {label}"))
+        .bbox
+        .center();
+    frame(ctx, a, vec![egui::Event::PointerMoved(pos)]);
+    for pressed in [true, false] {
+        frame(
+            ctx,
+            a,
+            vec![egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            }],
+        );
+    }
+}
+#[test]
+fn tab_edit_accepts_notes_and_space() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    frame(&c, &mut a, vec![]);
+    tap(&c, &mut a, Key::Tab);
+    assert!(a.edit_mode && !c.egui_wants_keyboard_input());
+    tap(&c, &mut a, Key::Z);
+    assert!(a.dirty_songs.contains(&a.selected));
+    tap(&c, &mut a, Key::Space);
+    assert!(a.view().paused);
+    assert_eq!(a.tab, WorkspaceTab::Pattern);
+}
+#[test]
+fn more_stays_open_and_escape_dismisses_one_layer() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.tab = WorkspaceTab::Listen;
+    let seed = a.view().seed;
+    click(&c, &mut a, "More");
+    click(&c, &mut a, "+");
+    assert_eq!(a.view().seed, seed + 1);
+    assert!(egui::Popup::is_any_open(&c));
+    tap(&c, &mut a, Key::Escape);
+    assert!(!egui::Popup::is_any_open(&c) && a.view().playing);
+    c.memory_mut(|m| m.request_focus(egui::Id::new("library-search")));
+    frame(&c, &mut a, vec![]);
+    assert!(c.egui_wants_keyboard_input());
+    tap(&c, &mut a, Key::Escape);
+    assert!(!c.egui_wants_keyboard_input() && a.view().playing);
+    a.stage_mode = true;
+    a.dialog = Some(Dialog::Help);
+    tap(&c, &mut a, Key::Escape);
+    assert!(a.stage_mode && a.dialog.is_none() && a.view().playing);
+    tap(&c, &mut a, Key::Escape);
+    assert!(!a.stage_mode && a.view().playing);
+    tap(&c, &mut a, Key::Escape);
+    assert!(!a.view().playing);
+}
+#[test]
+fn library_matches_description_and_human_titles() {
+    let a = App::new_headless(&egui::Context::default());
+    let s = a.songs.iter().find(|s| s.name == "jane-1").unwrap();
+    assert!(player::matches_query(s, "felt piano"));
+    assert!(player::matches_query(s, "jane-1"));
+    assert_eq!(
+        player::title("orch2-04-throne-of-the-drowned-king"),
+        "Throne of the Drowned King"
+    );
+    for invalid in ["", "0", "normal", "Stage"] {
+        assert_eq!(controls::preview_mode(invalid), None);
+    }
+}
+#[test]
+fn navigation_coalesces_until_settled() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let start = a.selected;
+    frame(&c, &mut a, vec![]);
+    for _ in 0..5 {
+        frame(&c, &mut a, vec![key(Key::PageDown, true)]);
+    }
+    assert_eq!(a.view().snap.unwrap().song, start);
+    assert_eq!(
+        a.interaction.pending.unwrap().0,
+        (start + 1) % a.songs.len()
+    );
+    frame(&c, &mut a, vec![key(Key::PageDown, false)]);
+    tap(&c, &mut a, Key::PageDown);
+    assert_eq!(a.view().snap.unwrap().song, start);
+    a.settle_navigation(&c, Instant::now() + Duration::from_secs(1));
+    assert_eq!(a.view().snap.unwrap().song, (start + 2) % a.songs.len());
+}
+#[test]
+fn reload_follows_playing_name() {
+    let mut a = App::new_headless(&egui::Context::default());
+    let mut lib = a.lib.clone();
+    let next = (a.selected + 1) % a.songs.len();
+    let name = a.songs[a.selected].name.clone();
+    lib.songs.swap(next, a.selected);
+    a.install_library(lib, PathBuf::new());
+    assert_eq!(a.selected, next);
+    assert_eq!(a.songs[a.view().snap.unwrap().song].name, name);
+}
+#[test]
+fn repaint_waits_for_audition_and_peak_decay() {
+    let mut a = App::new_headless(&egui::Context::default());
+    a.stop();
+    let mut v = a.view();
+    let now = Instant::now();
+    v.vu_l = 0.;
+    v.vu_r = 0.;
+    assert!(a.animate(&v, now));
+    v.peak_l = 0.;
+    v.peak_r = 0.;
+    a.demo.band_peaks[0] = 0.2;
+    assert!(a.animate(&v, now));
+    a.demo.band_peaks[0] = 0.;
+    assert!(!a.animate(&v, now));
+    a.audition(0, 60, 0.5, 320.);
+    assert!(a.animate(&v, now + Duration::from_millis(250)));
+    assert!(!a.animate(&v, now + Duration::from_secs(2)));
+}
+
+#[test]
+fn timeline_starts_at_clicked_position_in_seeded_form() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.stop();
+    a.tab = WorkspaceTab::Listen;
+    let mut lib = a.lib.clone();
+    let i = a.songs.iter().position(|s| s.sections.len() > 1).unwrap();
+    a.select_song(i);
+    let name0 = a.songs[i].sections[0].name.clone();
+    let name1 = a.songs[i].sections[1].name.clone();
+    lib.songs[i].forms = vec![format!("{name0} {name1}"), format!("{name1} {name0}")];
+    a.install_library(lib, PathBuf::new());
+    for seed in 1..100 {
+        a.change_seed(seed, false);
+        if a.active_form(&a.view()) == 1 {
+            break;
+        }
+    }
+    assert_eq!(a.active_form(&a.view()), 1);
+    assert_eq!(a.order_pos_for_section(&a.view(), 0), 1);
+    click(&c, &mut a, &name0);
+    let s = a.view().snap.unwrap();
+    assert_eq!((s.form, s.form_pos, s.section), (1, 1, 0));
+}
+
+#[test]
+fn status_survives_simultaneous_audio_export_and_edit_warnings() {
+    let ctx = egui::Context::default();
+    let mut app = App::new_headless(&ctx);
+    app.audio_error = Some("No device".into());
+    app.exporting = true;
+    app.dirty_songs.insert(app.selected);
+    app.set_status("Could not save song", RED_LED);
+    app.with_engine(|e| e.toggle_solo(0));
+    frame(&ctx, &mut app, vec![]);
+    let texts = frame(&ctx, &mut app, vec![]);
+    for expected in [
+        "No device",
+        "Could not save song",
+        "Unsaved songs",
+        "Exporting WAV",
+        "Unmute all",
+    ] {
+        assert!(
+            texts.iter().any(|t| t.text.contains(expected)),
+            "missing {expected}"
+        );
+    }
+}
+
+#[test]
+fn failed_save_keeps_close_confirmation_open() {
+    let ctx = egui::Context::default();
+    let mut app = App::new_headless(&ctx);
+    app.dirty_songs.insert(app.selected);
+    app.dialog = Some(Dialog::Close);
+    // An existing regular file can't be used as a song directory.
+    app.sketch_dir = Some(PathBuf::from(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/Cargo.toml"
+    )));
+    app.save_and_close(&ctx);
+    assert!(!app.closing && app.dialog == Some(Dialog::Close));
+    assert!(app.interaction.save_error.is_some());
+    assert!(app.dirty_songs.contains(&app.selected));
+}
+
+#[test]
+fn stage_track_chips_fit_a_large_ensemble() {
+    let ctx = egui::Context::default();
+    let mut app = App::new_headless(&ctx);
+    app.stage_mode = true;
+    let tracks = &mut app.songs[app.selected].tracks;
+    tracks.resize(28, tracks[0].clone());
+    for (i, t) in tracks.iter_mut().enumerate() {
+        t.name = format!("Track {i}");
+    }
+    for size in [vec2(1024., 640.), vec2(1560., 920.), vec2(2560., 1440.)] {
+        let screen = Rect::from_min_size(pos2(0., 0.), size);
+        let raw = egui::RawInput {
+            screen_rect: Some(screen),
+            ..Default::default()
+        };
+        app.interaction.stage_activity = None;
+        let _ = ctx.run_ui(raw.clone(), |ui| app.draw_frame(ui));
+        let out = ctx.run_ui(raw, |ui| app.draw_frame(ui));
+        let texts = collect_texts(&out.shapes);
+        let names: Vec<_> = texts
+            .iter()
+            .filter(|t| t.text.starts_with("Track "))
+            .collect();
+        assert_eq!(names.len(), 28);
+        for (i, t) in names.iter().enumerate() {
+            assert!(screen.intersect(t.clip).expand(1.).contains_rect(t.bbox));
+            assert!(names[..i].iter().all(|b| !b.bbox.intersects(t.bbox)));
         }
     }
 }

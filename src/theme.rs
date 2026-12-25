@@ -181,7 +181,7 @@ pub fn tab(ui: &mut Ui, label: &str, active: bool) -> Response {
                 .color(if active { CYAN } else { STEEL }),
         )
         .frame(false)
-        .min_size(vec2(70., 34.)),
+        .min_size(vec2(0., 34.)),
     );
     if active || r.hovered() || r.has_focus() {
         ui.painter().hline(
@@ -204,7 +204,7 @@ pub fn icon(ui: &mut Ui, kind: Icon, hint: &str) -> Response {
     use Icon::*;
     let primary = matches!(kind, Play | Pause);
     let d = if primary { 46. } else { 34. };
-    let (r, res) = ui.allocate_exact_size(vec2(d, d), Sense::click());
+    let (r, res) = ui.allocate_exact_size(vec2(d, 46.), Sense::click());
     let p = ui.painter();
     let c = r.center();
     let ink = if primary { VOID } else { INK };
@@ -252,29 +252,6 @@ pub fn icon(ui: &mut Ui, kind: Icon, hint: &str) -> Response {
     focus(ui, &res);
     res.on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(hint)
-}
-pub fn lcd_readout(ui: &mut Ui, label: &str, value: &str, value_color: Color32, min_width: f32) {
-    let lw = text_size(ui, label, FONT_SM).x;
-    let vw = text_size(ui, value, FONT).x;
-    let needed = (6.0 + lw + 8.0 + vw + 6.0).ceil();
-    let width = min_width.max(needed);
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 28.0), Sense::hover());
-    let p = ui.painter();
-    surface(p, rect, WELL);
-    p.with_clip_rect(rect).text(
-        pos2(rect.left() + 6.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        label,
-        FontId::monospace(FONT_SM),
-        DIM,
-    );
-    p.with_clip_rect(rect).text(
-        pos2(rect.right() - 6.0, rect.center().y),
-        Align2::RIGHT_CENTER,
-        value,
-        FontId::monospace(FONT),
-        value_color,
-    );
 }
 
 pub fn section_bar(ui: &mut Ui, title: &str, hint: Option<&str>) {

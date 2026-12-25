@@ -54,7 +54,7 @@ impl App {
                 if let Some(i) = picked {
                     self.selected_inst = i;
                     let midi = 12 * (self.edit_octave + 1);
-                    self.with_engine(|e| e.audition_hit(i, midi, 0.9, 320.0));
+                    self.audition(i, midi, 0.9, 320.0);
                 }
             });
 
@@ -144,7 +144,7 @@ impl App {
                     match inst.voice {
                         VoiceKind::Va => {
                             ui.horizontal_wrapped(|ui| {
-                                for (w, lbl) in [(Wave::Saw, "SAW"), (Wave::Pulse, "PULSE"), (Wave::Tri, "TRI"), (Wave::Sync, "SYNC")] {
+                                for (w, lbl) in [(Wave::Saw, "Saw"), (Wave::Pulse, "Pulse"), (Wave::Tri, "Tri"), (Wave::Sync, "Sync")] {
                                     if theme::tracker_button(ui, lbl, inst.va.wave == w, MAGENTA).clicked() {
                                         inst.va.wave = w;
                                         changed = true;
@@ -153,7 +153,7 @@ impl App {
                             });
                             ui.horizontal_wrapped(|ui| {
                                 changed |= parameter(ui, Slider::new(&mut inst.unison, 1..=7).text("Unison"));
-                                changed |= parameter(ui, Slider::new(&mut inst.detune, 0.0..=60.0).text("DETUNE c"));
+                                changed |= parameter(ui, Slider::new(&mut inst.detune, 0.0..=60.0).text("Detune c"));
                                 changed |= parameter(ui, Slider::new(&mut inst.spread, 0.0..=1.0).text("Spread"));
                                 changed |= parameter(ui, Slider::new(&mut inst.pw, 0.0..=0.95).text("Pulse width"));
                                 changed |= parameter(ui, Slider::new(&mut inst.va.sub, 0.0..=1.0).text("Sub"));
@@ -161,9 +161,9 @@ impl App {
                             });
                             if inst.va.wave == Wave::Sync {
                                 ui.horizontal_wrapped(|ui| {
-                                    changed |= parameter(ui, Slider::new(&mut inst.va.sync, 0.0..=36.0).text("SYNC st"));
-                                    changed |= parameter(ui, Slider::new(&mut inst.va.sync_env, -24.0..=36.0).text("SYNC ENV"));
-                                    changed |= parameter(ui, Slider::new(&mut inst.va.sync_ms, 10.0..=2000.0).logarithmic(true).text("SYNC ms"));
+                                    changed |= parameter(ui, Slider::new(&mut inst.va.sync, 0.0..=36.0).text("Sync st"));
+                                    changed |= parameter(ui, Slider::new(&mut inst.va.sync_env, -24.0..=36.0).text("Sync env"));
+                                    changed |= parameter(ui, Slider::new(&mut inst.va.sync_ms, 10.0..=2000.0).logarithmic(true).text("Sync ms"));
                                 });
                             }
                         }
@@ -192,7 +192,7 @@ impl App {
                                 changed |= parameter(ui, Slider::new(&mut inst.partials, 1..=32).text("Partials"));
                                 changed |= parameter(ui, Slider::new(&mut inst.rolloff, 0.2..=3.0).text("Rolloff"));
                                 changed |= parameter(ui, Slider::new(&mut inst.unison, 1..=7).text("Unison"));
-                                changed |= parameter(ui, Slider::new(&mut inst.detune, 0.0..=50.0).text("DETUNE c"));
+                                changed |= parameter(ui, Slider::new(&mut inst.detune, 0.0..=50.0).text("Detune c"));
                                 changed |= parameter(ui, Slider::new(&mut inst.pw, 0.0..=0.95).text("Pulse width"));
                                 changed |= parameter(ui, Slider::new(&mut inst.breath, 0.0..=1.0).text("Breath"));
                             });
@@ -200,21 +200,21 @@ impl App {
                         VoiceKind::Pluck => {
                             ui.horizontal_wrapped(|ui| {
                                 changed |= parameter(ui, Slider::new(&mut inst.bright, 0.0..=1.0).text("Bright"));
-                                changed |= parameter(ui, Slider::new(&mut inst.sustain_s, 0.2..=12.0).text("SUST s"));
+                                changed |= parameter(ui, Slider::new(&mut inst.sustain_s, 0.2..=12.0).text("Sust s"));
                                 changed |= parameter(ui, Slider::new(&mut inst.pick, 0.0..=0.5).text("Pick"));
                             });
                         }
                         VoiceKind::Drum => {
                             ui.horizontal_wrapped(|ui| {
                                 changed |= parameter(ui, Slider::new(&mut inst.hz, 30.0..=440.0).text("HZ"));
-                                changed |= parameter(ui, Slider::new(&mut inst.drop, 0.0..=36.0).text("DROP st"));
-                                changed |= parameter(ui, Slider::new(&mut inst.drop_ms, 5.0..=300.0).text("DROP ms"));
+                                changed |= parameter(ui, Slider::new(&mut inst.drop, 0.0..=36.0).text("Drop st"));
+                                changed |= parameter(ui, Slider::new(&mut inst.drop_ms, 5.0..=300.0).text("Drop ms"));
                                 changed |= parameter(ui, Slider::new(&mut inst.click, 0.0..=2.0).text("Click"));
                             });
                         }
                         VoiceKind::Bell => {
                             ui.horizontal_wrapped(|ui| {
-                                changed |= parameter(ui, Slider::new(&mut inst.beat, 0.0..=8.0).text("BEAT Hz"));
+                                changed |= parameter(ui, Slider::new(&mut inst.beat, 0.0..=8.0).text("Beat Hz"));
                                 changed |= parameter(ui, Slider::new(&mut inst.strike, 0.0..=1.5).text("Strike"));
                             });
                             ui.label(RichText::new(format!("{} inharmonic partials active", inst.modes.len())).monospace().size(FONT_SM).color(STEEL));
@@ -243,7 +243,7 @@ impl App {
                     if !inst.body.is_empty() {
                         ui.add_space(4.0);
                         ui.horizontal_wrapped(|ui| {
-                            changed |= ui.add(Slider::new(&mut inst.body_mix, 0.0..=1.0).text("BODY MIX")).changed();
+                            changed |= ui.add(Slider::new(&mut inst.body_mix, 0.0..=1.0).text("Body mix")).changed();
                         });
                     }
                 });
@@ -253,7 +253,7 @@ impl App {
                 }
                 if audition {
                     let midi = 12 * (self.edit_octave + 1);
-                    self.with_engine(|e| e.audition_hit(idx, midi, 0.95, 420.0));
+                    self.audition(idx, midi, 0.95, 420.0);
                 }
             });
         });
@@ -339,7 +339,7 @@ impl App {
                             song_changed = true;
                         }
                         if song.hall.is_some() {
-                            ui.label("HALL 2");
+                            ui.label("Hall 2");
                         } else {
                             let has_hall = song.stage.is_some();
                             if theme::tracker_button(ui, "Hall", has_hall, AMBER).clicked() {
@@ -354,12 +354,12 @@ impl App {
                     });
                     if let Some(p) = &mut song.perform {
                         ui.horizontal_wrapped(|ui| {
-                            song_changed |= ui.checkbox(&mut p.lookahead, "LOOKAHEAD").changed();
+                            song_changed |= ui.checkbox(&mut p.lookahead, "Lookahead").changed();
                             song_changed |=
                                 parameter(ui, Slider::new(&mut p.human, 0.0..=2.0).text("Human"));
                             song_changed |=
                                 parameter(ui, Slider::new(&mut p.phrase, 0.0..=1.5).text("Phrase"));
-                            song_changed |= ui.checkbox(&mut p.vibrato, "VIBRATO").changed();
+                            song_changed |= ui.checkbox(&mut p.vibrato, "Vibrato").changed();
                         });
                     }
                     if let Some(st) = song
@@ -379,7 +379,7 @@ impl App {
                                 parameter(ui, Slider::new(&mut st.early, 0.0..=2.0).text("Early"));
                             song_changed |= parameter(
                                 ui,
-                                Slider::new(&mut st.predelay_ms, 0.0..=120.0).text("PRE ms"),
+                                Slider::new(&mut st.predelay_ms, 0.0..=120.0).text("Pre ms"),
                             );
                             song_changed |=
                                 parameter(ui, Slider::new(&mut st.wet, 0.0..=1.2).text("Wet"));
@@ -389,18 +389,18 @@ impl App {
                                 ui,
                                 Slider::new(&mut st.damp_hz, 2000.0..=16000.0)
                                     .logarithmic(true)
-                                    .text("DAMP Hz"),
+                                    .text("Damp Hz"),
                             );
                         });
                         // Named room presets matching compose/halls.toml.
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new("ROOM").monospace().size(FONT_SM).color(DIM));
+                            ui.label(RichText::new("Room").monospace().size(FONT_SM).color(DIM));
                             for (lbl, size, pre, early, wet, width, damp) in [
-                                ("CONCERT", 1.0, 15.0, 0.47, 0.64, 1.1, 8200.0),
-                                ("ZONE", 1.0, 18.0, 0.50, 0.68, 1.12, 8000.0),
-                                ("CHAMBER", 0.90, 12.0, 0.44, 0.50, 1.0, 9000.0),
-                                ("TAVERN", 0.70, 7.0, 0.50, 0.36, 0.92, 6400.0),
-                                ("CATHEDRAL", 1.18, 24.0, 0.42, 0.78, 1.18, 7200.0),
+                                ("Concert", 1.0, 15.0, 0.47, 0.64, 1.1, 8200.0),
+                                ("Zone", 1.0, 18.0, 0.50, 0.68, 1.12, 8000.0),
+                                ("Chamber", 0.90, 12.0, 0.44, 0.50, 1.0, 9000.0),
+                                ("Tavern", 0.70, 7.0, 0.50, 0.36, 0.92, 6400.0),
+                                ("Cathedral", 1.18, 24.0, 0.42, 0.78, 1.18, 7200.0),
                             ] {
                                 if theme::tracker_button_sm(ui, lbl, false, CYAN).clicked() {
                                     st.size = size;
@@ -719,7 +719,7 @@ impl App {
             );
             self.history.push(before);
             self.commit_song_edit(song_i);
-            self.set_status("ADDED NEW SYNTH TRACK", PHOSPHOR);
+            self.set_status("Added new synth track", PHOSPHOR);
         }
         if let Some(ti) = remove_trk {
             let before = self.lib.songs[song_i].clone();
@@ -728,7 +728,7 @@ impl App {
             } else {
                 self.history.push(before);
                 self.commit_song_edit(song_i);
-                self.set_status("REMOVED TRACK", AMBER);
+                self.set_status("Removed track", AMBER);
             }
         } else if song_changed {
             self.commit_song_edit(song_i);
