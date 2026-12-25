@@ -37,7 +37,7 @@ impl App {
             ui,
             "Sections",
             Some(&format!(
-                "Form {}/{}    Pass {}",
+                "{}/{}  Pass {}",
                 form_ix + 1,
                 song.forms.len().max(1),
                 snap.map(|s| s.loop_n + 1).unwrap_or(1)
@@ -112,12 +112,18 @@ impl App {
         ui.horizontal(|ui| {
             ui.label(RichText::new("Order").monospace().size(FONT_SM).color(DIM));
             let resp = ui.add(
-                TextEdit::singleline(&mut self.form_buf).desired_width(ui.available_width() - 4.0),
+                TextEdit::singleline(&mut self.form_buf)
+                    .id(egui::Id::new("order-field"))
+                    .desired_width((ui.available_width() - 48.).max(60.)),
             );
-            if resp
-                .on_hover_text("Type section names in order and press Enter")
+            let enter = resp
+                .on_hover_text("Type section names in order and press Enter (Ctrl+3 to focus)")
                 .lost_focus()
-                && ui.input(|i| i.key_pressed(Key::Enter))
+                && ui.input(|i| i.key_pressed(Key::Enter));
+            if theme::tracker_button_sm(ui, "Set", false, CYAN)
+                .on_hover_text("Apply this section order (Enter)")
+                .clicked()
+                || enter
             {
                 let before = self.lib.songs[song_idx].clone();
                 match editor::set_form(&mut self.lib.songs[song_idx], form_ix, &self.form_buf) {
@@ -127,8 +133,12 @@ impl App {
                         self.set_status(format!("Updated form: {}", self.form_buf), PHOSPHOR);
                     }
                     Err(e) => {
-                        self.set_status(format!("Form error: {e}"), RED_LED);
-                        self.form_buf_key.0 = usize::MAX;
+                        self.set_status(
+                            format!(
+                                "Cannot set order. {e}. Use section names separated by spaces."
+                            ),
+                            RED_LED,
+                        );
                     }
                 }
             }
@@ -137,6 +147,56 @@ impl App {
 
         // Order list well
         let shown = self.shown_section(v);
+        let selected = if self.follow {
+            snap.map_or(0, |s| s.form_pos)
+        } else {
+            self.interaction
+                .order_pos
+                .filter(|&p| form.get(p) == Some(&shown))
+                .unwrap_or_else(|| self.order_pos_for_section(v, shown))
+        };
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Move").size(FONT_SM).color(DIM));
+            for (name, offset) in [("Earlier", -1isize), ("Later", 1)] {
+                let to = selected
+                    .checked_add_signed(offset)
+                    .filter(|&i| i < form.len() && selected < form.len());
+                let enabled = to.is_some()
+                    && self.lib.songs[song_idx].forms.get(form_ix) == Some(&self.form_buf);
+                if ui
+                    .add_enabled(enabled, egui::Button::new(name).min_size(vec2(56., 26.)))
+                    .on_hover_text("Move this section in the order (Ctrl+Z to undo)")
+                    .clicked()
+                    && let Some(to) = to
+                {
+                    let mut order: Vec<_> = self.form_buf.split_whitespace().collect();
+                    if order.len() == form.len() {
+                        order.swap(selected, to);
+                        let before = self.lib.songs[song_idx].clone();
+                        match editor::set_form(
+                            &mut self.lib.songs[song_idx],
+                            form_ix,
+                            &order.join(" "),
+                        ) {
+                            Ok(()) => {
+                                self.history.push(before);
+                                self.commit_song_edit(song_idx);
+                                self.interaction.order_pos = Some(to);
+                                self.follow = false;
+                                self.browse = Some(shown);
+                                self.set_status(
+                                    format!("Moved section to position {}", to + 1),
+                                    PHOSPHOR,
+                                );
+                            }
+                            Err(err) => {
+                                self.set_status(format!("Cannot change order. {err}"), RED_LED)
+                            }
+                        }
+                    }
+                }
+            }
+        });
         let list_h = (ui.available_height() - 4.0).max(42.0);
         let (wr, _) = ui.allocate_exact_size(vec2(ui.available_width(), list_h), Sense::hover());
         theme::surface(ui.painter(), wr, WELL);
@@ -160,7 +220,7 @@ impl App {
                             .map(|s| s.bars)
                             .unwrap_or(0);
                         let here = snap.is_some_and(|s| s.form_pos == pos);
-                        let looking = !self.follow && shown == sec_i;
+                        let looking = selected == pos;
                         let resp = song_row(
                             ui,
                             &format!("{pos:02}    {sec_name}"),
@@ -182,6 +242,7 @@ impl App {
         });
 
         if let Some((pos, sec_i, dbl)) = click_order {
+            self.interaction.order_pos = Some(pos);
             if v.playing && snap.is_some() {
                 self.with_engine(|e| {
                     e.seek(pos, 0);
@@ -237,7 +298,11 @@ impl App {
                     .color(PHOSPHOR),
             );
             let cur_bars = self.songs[song_i].sections[sec_i].bars;
-            if theme::tracker_button_sm(ui, "-", false, STEEL).clicked() && cur_bars > 1 {
+            if theme::tracker_button_sm(ui, "-", false, STEEL)
+                .on_hover_text("Shorten this section by one bar (Ctrl+Z to undo)")
+                .clicked()
+                && cur_bars > 1
+            {
                 let before = self.lib.songs[song_i].clone();
                 if editor::resize_section_bars(&mut self.lib.songs[song_i], &sec_name, cur_bars - 1)
                     .is_ok()
@@ -252,7 +317,11 @@ impl App {
                     .size(FONT)
                     .color(AMBER),
             );
-            if theme::tracker_button_sm(ui, "+", false, STEEL).clicked() && cur_bars < 32 {
+            if theme::tracker_button_sm(ui, "+", false, STEEL)
+                .on_hover_text("Add a bar to this section")
+                .clicked()
+                && cur_bars < 32
+            {
                 let before = self.lib.songs[song_i].clone();
                 if editor::resize_section_bars(&mut self.lib.songs[song_i], &sec_name, cur_bars + 1)
                     .is_ok()
@@ -270,13 +339,47 @@ impl App {
             }
             let c_resp = ui.add(
                 TextEdit::singleline(&mut self.chords_buf)
+                    .id(egui::Id::new("chord-field"))
                     .desired_width(132.0)
                     .text_color(CYAN),
             );
-            if c_resp
-                .on_hover_text("Press Enter to apply the chords")
+
+            let enter = c_resp
+                .on_hover_text("One chord per bar. Press Enter to apply (Ctrl+2 to focus).")
                 .lost_focus()
-                && ui.input(|i| i.key_pressed(Key::Enter))
+                && ui.input(|i| i.key_pressed(Key::Enter));
+            let mut chord = None;
+            ui.menu_button("Pick chord", |ui| {
+                let sec = &self.songs[song_i].sections[sec_i];
+                let bar = self.cursor_row / sec.bar.max(1) as usize;
+                ui.label(format!("Replace chord in bar {}", bar + 1));
+                for degree in 1..=7 {
+                    let code = degree.to_string();
+                    if let Ok(notes) = crate::pattern::chords(&code, sec.mode)
+                        && let Some(first) = notes.first()
+                    {
+                        let name = view::chord_name(sec.tonic, *first, sec.mode);
+                        if ui.button(format!("{name}  ({degree})")).clicked() {
+                            let mut chords =
+                                crate::pattern::expand(&self.chords_buf).unwrap_or_default();
+                            if let Some(slot) = chords.get_mut(bar) {
+                                *slot = &code;
+                                chord = Some(chords.join(" "));
+                            }
+                            ui.close();
+                        }
+                    }
+                }
+            });
+            let apply = chord.is_some();
+            if let Some(s) = chord {
+                self.chords_buf = s;
+            }
+            if theme::tracker_button_sm(ui, "Set", false, CYAN)
+                .on_hover_text("Apply these chords (Enter)")
+                .clicked()
+                || enter
+                || apply
             {
                 let before = self.lib.songs[song_i].clone();
                 match editor::set_section_chords(
@@ -290,8 +393,10 @@ impl App {
                         self.set_status(format!("Chords updated: {}", self.chords_buf), PHOSPHOR);
                     }
                     Err(e) => {
-                        self.set_status(format!("Chord error: {e}"), RED_LED);
-                        self.chords_buf_key.0 = usize::MAX;
+                        self.set_status(
+                            format!("Cannot set chords. {e}. Use one chord per bar."),
+                            RED_LED,
+                        );
                     }
                 }
             }
@@ -384,13 +489,75 @@ impl App {
             );
             let t_resp = ui.add(
                 TextEdit::singleline(&mut self.cell_buf)
+                    .id(egui::Id::new("note-field"))
                     .desired_width(92.0)
                     .text_color(AMBER_HOT),
             );
-            if t_resp
-                .on_hover_text("Press Enter to apply this note or effect")
+
+            let enter = t_resp
+                .on_hover_text(
+                    "Enter a note or effect, or choose one from the list (Ctrl+1 to focus)",
+                )
                 .lost_focus()
-                && ui.input(|i| i.key_pressed(Key::Enter))
+                && ui.input(|i| i.key_pressed(Key::Enter));
+            let mut choice = None;
+            ui.menu_button("Pick note", |ui| {
+                let song = &self.songs[song_i];
+                let sec = &song.sections[sec_i];
+                if let Some(track) = song.tracks.get(self.cursor_track) {
+                    if matches!(
+                        track.kind,
+                        TrackKind::Drum | TrackKind::Chord | TrackKind::Drift
+                    ) {
+                        for (label, code) in
+                            [("Normal hit", "x"), ("Loud hit", "X"), ("Soft hit", "o")]
+                        {
+                            if ui.button(label).clicked() {
+                                choice = Some(code.to_string());
+                                ui.close();
+                            }
+                        }
+                    } else {
+                        ui.horizontal(|ui| {
+                            ui.label("Octave");
+                            ui.add(egui::DragValue::new(&mut self.edit_octave).range(1..=6));
+                        });
+                        egui::Grid::new("pitches").num_columns(3).show(ui, |ui| {
+                            for k in 0..12 {
+                                let midi = 12 * (self.edit_octave + 1) + k;
+                                if ui.button(view::note_name(midi)).clicked() {
+                                    choice = Some(view::midi_to_token(
+                                        midi,
+                                        song,
+                                        sec,
+                                        self.cursor_track,
+                                        self.cursor_row as u32,
+                                    ));
+                                    ui.close();
+                                }
+                                if k % 3 == 2 {
+                                    ui.end_row();
+                                }
+                            }
+                        });
+                    }
+                }
+                for (label, code) in [("Rest (silence)", "."), ("Hold previous note", "-")] {
+                    if ui.button(label).clicked() {
+                        choice = Some(code.to_string());
+                        ui.close();
+                    }
+                }
+            });
+            let apply = choice.is_some();
+            if let Some(s) = choice {
+                self.cell_buf = s;
+            }
+            if theme::tracker_button_sm(ui, "Set", false, CYAN)
+                .on_hover_text("Apply this cell (Enter)")
+                .clicked()
+                || enter
+                || apply
             {
                 let before = self.lib.songs[song_i].clone();
                 match editor::set_cell(
@@ -413,8 +580,7 @@ impl App {
                         );
                     }
                     Err(e) => {
-                        self.set_status(format!("Token error: {e}"), RED_LED);
-                        self.cell_buf_key.0 = usize::MAX;
+                        self.set_status(format!("Cannot set note. {e} Try Pick note."), RED_LED);
                     }
                 }
             }
@@ -427,17 +593,17 @@ impl App {
                 .is_some_and(|i| i.voice == VoiceKind::Sample);
             let quick_fx: &[(&str, &str)] = if cur_is_sampled {
                 &[
-                    ("@sus", "@sus"),
-                    ("@leg", "@leg"),
-                    ("@spic", "@spic"),
-                    ("@stac", "@stac"),
-                    ("@pizz", "@pizz"),
-                    ("@trem", "@trem"),
-                    ("@marc", "@marc"),
-                    ("@roll", "@roll"),
-                    ("pp", "e2"),
-                    ("mf", "e5"),
-                    ("ff", "e7"),
+                    ("Sustained", "@sus"),
+                    ("Connected", "@leg"),
+                    ("Bouncing bow", "@spic"),
+                    ("Short", "@stac"),
+                    ("Plucked", "@pizz"),
+                    ("Tremolo", "@trem"),
+                    ("Accented", "@marc"),
+                    ("Roll", "@roll"),
+                    ("Quiet", "e2"),
+                    ("Medium", "e5"),
+                    ("Loud", "e7"),
                     ("Clear", ""),
                 ]
             } else {
@@ -486,7 +652,7 @@ impl App {
                                 self.history.push(before);
                                 self.commit_song_edit(song_i);
                             }
-                            Err(e) => self.set_status(format!("FX ERR: {e}"), RED_LED),
+                            Err(e) => self.set_status(format!("Cannot apply effect. {e}"), RED_LED),
                         }
                     }
                 }

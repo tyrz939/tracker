@@ -9,6 +9,12 @@ pub(super) struct Interaction {
     pub preview: bool,
     pub stage_activity: Option<Instant>,
     pub restore_fullscreen: bool,
+    pub order_pos: Option<usize>,
+    pub highlight: Option<usize>,
+    pub track_reveal: bool,
+    pub navigation: bool,
+    pub export_folder: Option<PathBuf>,
+    pub window_size: Option<[f32; 2]>,
     pub save_error: Option<String>,
 }
 
@@ -37,6 +43,7 @@ impl App {
     }
     pub(super) fn play_selected(&mut self) {
         self.interaction.pending = None;
+        self.interaction.highlight = None;
         self.follow = true;
         self.browse = None;
         self.with_engine(|e| e.play(self.selected));
@@ -67,6 +74,7 @@ impl App {
     }
     pub(super) fn navigate(&mut self, i: usize, v: &View) {
         self.reveal = true;
+        self.interaction.highlight = None;
         if v.playing {
             self.interaction.pending = Some((i, Instant::now() + Duration::from_millis(320)));
         } else {
@@ -134,7 +142,12 @@ impl App {
         let search = egui::Id::new("library-search");
         if egui::Popup::is_any_open(ctx) {
             egui::Popup::close_all(ctx);
-        } else if self.dialog.take().is_some() {
+        } else if self.dialog.is_some() {
+            self.dialog = None;
+        } else if self.interaction.navigation {
+            self.interaction.navigation = false;
+            ctx.memory_mut(|m| m.stop_text_input());
+            self.set_status("Tracker shortcuts active", CYAN);
         } else if ctx.memory(|m| m.has_focus(search) || m.had_focus_last_frame(search)) {
             ctx.memory_mut(|m| m.surrender_focus(search));
         } else if self.stage_mode {
@@ -157,6 +170,7 @@ impl App {
     pub(super) fn finish_close(&mut self, ctx: &egui::Context) {
         self.dialog = None;
         self.closing = true;
+        self.remember();
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 }

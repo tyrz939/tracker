@@ -8,30 +8,48 @@ jane-1 through jane-7 are the first set. demo-1 through demo-4 are a brighter se
 cargo run
 ```
 
-RT opens in **Listen**. Search the library by title, song ID or mood, hover a title for its ID and double-click to play. Click a section on the timeline to jump to its start. Times estimate one pass at the current speed, excluding repeats and the reverb tail. Before playback the timeline previews the first arrangement. **More** includes pitch, octave, speed reset and the seed that chooses alternate patterns and instruments.
 
-Open **Pattern** to edit notes, chords and section order. Press Enter to apply a field, click a row number to jump or double-click a section to repeat it. **Instruments** lets you audition sounds and adjust them for this session. **Mixer** controls the song, effects and individual tracks. The **Song** menu creates songs, saves song files to the sketchbook, reloads the library and exports WAV audio. Saving a song does not save instrument changes.
+RT opens in **Listen** on first launch. Search by title, song ID or mood, or choose a collection. Click a song to select it. Double-click or press Enter to play. Browsing during playback leaves the current song running. Press **F2** or click the playing indicator to find it again. Hover a title for its ID.
+
+The track list shows notes from the first bar when stopped and levels during playback. Click **Mute** or **Solo** again to undo, or **Unmute all** to reset everything. Click a track name to open it in Pattern. Click a timeline section to jump and double-click to loop. Times estimate one pass at the current speed, excluding repeats and the reverb tail. **More** includes restart, transpose, octave, speed reset and the seed that chooses the arrangement.
+
+**Pattern** lets you click a cell and choose **Pick note**, **Effects** or **Pick chord**. The chord picker changes the bar containing the cursor. To edit by hand, type a cell, chord sequence or section order and click **Set** or press Enter. Click a row number to jump. Select a section and use **Earlier** or **Later** to move it. Double-click a section in the order list to hear it on repeat.
+
+In **Instruments**, select a sound, then use **Play C**, double-click or play the keyboard to audition it. Instrument changes are for this session only. Use **Mixer** to change a track’s instrument or level. Drag sliders, click their numbers to type exact values or double-click the rail to reset. Use Shift + wheel to scroll tracks sideways.
+
+**Song** creates songs, saves to the sketchbook, reloads disk edits and exports WAV files. **F7** exports to the working directory’s `exports` folder. Click **Open folder** when done. On Windows RT remembers the last song, volume, workspace and window size in `%APPDATA%\RT\player.json`. Missing or invalid settings are ignored.
+
+The bottom key labels are clickable. Press **F12** to use Tab and Shift+Tab to navigate controls, then Enter or Space to activate. F12 or Esc returns to tracker shortcuts.
 
 | Keys | Action |
 | --- | --- |
-| Space / Esc | Play or pause / dismiss a menu, text focus, dialog or Stage first, otherwise stop |
-| Enter or Shift+Space | Restart |
+| Ctrl+F or / | Find a song, then use Up / Down and Enter |
+| Space / Esc | Play or pause / dismiss the active menu, field, dialog or Stage first, otherwise stop |
+| Enter or Shift+Space | Restart outside a field or library selection |
 | Page Up / Page Down | Previous / next song |
-| F1 / F11 | Help / full-screen Stage |
+| Left / Right in Listen | Previous / next section |
+| + / − in Listen | Raise / lower volume |
+| F1 / F11 | Help / full-screen Stage. Move the mouse to reveal hidden controls |
+| F2 / F3 / F4 / F5 | Listen / Pattern / Instruments / Mixer |
+| F6 / F7 / F8 | New song / export WAV / toggle section loop |
+| Ctrl+Up / Ctrl+Down in Listen | Select a track |
+| F9 / F10 | Toggle mute / solo on the selected track |
 | Ctrl+S / Ctrl+R | Save song / reload library |
 | Ctrl+Z / Ctrl+Y | Undo / redo song edit |
+| Ctrl+1 / Ctrl+2 / Ctrl+3 in Pattern | Focus the note / chords / section order field |
 | Tab / F | Toggle editing / follow playback outside edit mode |
 | Arrows | Move the pattern cursor |
 | Z–M and Q–P / [ and ] | Play notes in Edit, Instruments or Piano / change octave |
 | Period, Delete or Backspace / minus | Rest / hold in Edit |
 
-For silent UI screenshots, launch with `RT_UI_PREVIEW` set to `listen`, `playing`, `pattern`, `instruments`, `mixer`, `stage`, `help` or `empty`. This skips the audio device. Playing and Stage show a fixed playback snapshot. Other values and an unset variable start the normal app. In Stage, move the pointer to reveal the controls after they fade.
+
+For silent UI screenshots, set `RT_UI_PREVIEW` to `listen`, `playing`, `pattern`, `instruments`, `mixer`, `stage`, `help` or `empty`. These modes skip the audio device and preferences. Playing and Stage use a fixed playback snapshot. Unset, empty or unknown values launch the normal app.
 
 The Sketchbook collection (`data/sketch`, with its own README) contains space, dwarf, demo and synth pieces written for two newer voices, a six-operator FM stack (`dx`) and a virtual analog oscillator with hard sync, PWM and a supersaw (`va`), and for a tracker's effect column (`5:a47`, `5:p`, `5:v46`).
 
 The synthesized orchestral instruments (`data/orch`, with its own README) have no songs of their own; the sampled bank falls back on them where a recording is missing. That bank also brought features any song can use: an ensemble voice (`ens`) of independent players with a level-coupled tilt filter, stereo-preserving `body` resonances, dynamic expression hairpins (`5:e3`, `-:e7`), slurs (`:l`), per-note gates (`:g3`), richer chords and inversions, per-section key/mode/meter/tempo rubato, and a stereo concert hall (`[stage]`) with stage seating (`seat` / `depth`).
 
-The Sampled orchestra collection (`data/orch2`, with its own README): `voice = "sample"` playback over a locally baked multi-sample pack (`python tools/bake_orch2.py`), sticky articulations (`:@leg`, `:@spic`, `:@pizz`, `:@trem`, `:@roll`), divisi (`1+3+5`) and run (`1_2_3`) cells, onset compensation, correlated ensemble humanization, phrase shaping and recorded vibrato (`[perform]`), recorded note endings, six section buses, per-seat early reflections, and a measured concert-hall convolution tail (`[hall]`, with automatic procedural fallback when no sample pack is installed).
+The Sampled orchestra collection (`data/orch2`, with its own README) uses `voice = "sample"` playback over a locally baked multi-sample pack (`python tools/bake_orch2.py`), sticky articulations (`:@leg`, `:@spic`, `:@pizz`, `:@trem`, `:@roll`), divisi (`1+3+5`) and run (`1_2_3`) cells, onset compensation, correlated ensemble humanization, phrase shaping and recorded vibrato (`[perform]`), recorded note endings, six section buses, per-seat early reflections, and a measured concert-hall convolution tail (`[hall]`, with automatic procedural fallback when no sample pack is installed).
 
 ```
 cargo run --release -- render space-01-orbit-sunrise out.wav

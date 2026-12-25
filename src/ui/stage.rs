@@ -25,7 +25,7 @@ impl App {
                 rect.left_top() + vec2(18., 18.),
                 Align2::LEFT_CENTER,
                 "Preview, no sound",
-                FontId::proportional(15.),
+                FontId::monospace(15.),
                 Color32::WHITE,
             );
         }
@@ -70,7 +70,7 @@ impl App {
                             self.dialog = Some(Dialog::Help);
                         }
                         ui.scope(|ui| self.visual_controls(ui));
-                        if !self.sunset && ui.available_width() > 200. {
+                        if ui.available_width() > 200. {
                             let (r, _) = ui.allocate_exact_size(
                                 vec2(ui.available_width(), 34.),
                                 Sense::hover(),
@@ -123,7 +123,7 @@ impl App {
                     let p = ui.painter();
                     p.rect_filled(
                         r,
-                        4,
+                        0,
                         if response.hovered() {
                             RULE_BAR
                         } else {
@@ -135,7 +135,7 @@ impl App {
                     } else {
                         tr.name.clone()
                     };
-                    let font = FontId::proportional(13.);
+                    let font = FontId::monospace(13.);
                     let mut job = egui::text::LayoutJob::simple_singleline(
                         label,
                         font,

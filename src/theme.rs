@@ -1,47 +1,40 @@
 //! Shared typography, surfaces and controls. All dimensions are logical points.
-use eframe::egui::{
-    self, Align2, Color32, FontId, Rect, Response, RichText, Sense, Stroke, Ui, pos2, vec2,
-};
+use eframe::egui::{self, Align2, Color32, FontId, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 
 pub const FONT: f32 = 15.;
 pub const FONT_SM: f32 = 13.;
 pub const FONT_LG: f32 = 24.;
-pub const GAP: f32 = 6.;
-pub const PAD: i8 = 14;
-pub const RADIUS: u8 = 6;
-const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
-    let pr = ((r as u16 * a as u16 + 127) / 255) as u8;
-    let pg = ((g as u16 * a as u16 + 127) / 255) as u8;
-    let pb = ((b as u16 * a as u16 + 127) / 255) as u8;
-    Color32::from_rgba_premultiplied(pr, pg, pb, a)
-}
+pub const GAP: f32 = 5.;
 
-pub const VOID: Color32 = Color32::from_rgb(14, 17, 26);
-pub const PANEL: Color32 = Color32::from_rgb(22, 26, 38);
-pub const PANEL_HI: Color32 = Color32::from_rgb(35, 41, 57);
-pub const WELL: Color32 = Color32::from_rgb(12, 15, 24);
-pub const RULE: Color32 = Color32::from_rgb(47, 55, 73);
-pub const RULE_BAR: Color32 = Color32::from_rgb(67, 79, 100);
-pub const ACTIVE: Color32 = Color32::from_rgb(25, 62, 66);
+pub const PAD: i8 = 10;
+pub const RADIUS: u8 = 0;
+// Sixteen flat VGA-style inks. The same dark blue is used behind light text
+// and as the foreground on inverse-video selection bars.
+pub const WELL: Color32 = Color32::from_rgb(3, 8, 28);
+pub const VOID: Color32 = Color32::from_rgb(7, 17, 52);
+pub const PANEL: Color32 = Color32::from_rgb(13, 31, 86);
+pub const PANEL_HI: Color32 = Color32::from_rgb(25, 51, 119);
+pub const RULE: Color32 = Color32::from_rgb(39, 69, 136);
+pub const RULE_BAR: Color32 = Color32::from_rgb(80, 113, 180);
+pub const ACTIVE: Color32 = Color32::from_rgb(6, 71, 99);
+pub const INK: Color32 = Color32::from_rgb(248, 250, 255);
+pub const STEEL: Color32 = Color32::from_rgb(201, 219, 255);
+pub const DIM: Color32 = Color32::from_rgb(168, 192, 240);
+pub const CYAN: Color32 = Color32::from_rgb(78, 241, 255);
+pub const AMBER: Color32 = Color32::from_rgb(255, 222, 92);
+pub const PHOSPHOR: Color32 = Color32::from_rgb(97, 248, 150);
+pub const RED_LED: Color32 = Color32::from_rgb(255, 151, 151);
+pub const MAGENTA: Color32 = Color32::from_rgb(246, 168, 255);
+pub const EDIT_ROW: Color32 = Color32::from_rgb(64, 32, 77);
+pub const FAINT: Color32 = DIM;
 pub const BAR_A: Color32 = VOID;
 pub const BAR_B: Color32 = PANEL;
 pub const BEAT_TINT: Color32 = PANEL_HI;
 pub const PLAY_ROW: Color32 = ACTIVE;
-pub const EDIT_ROW: Color32 = Color32::from_rgb(57, 37, 49);
-pub const CURSOR_CELL: Color32 = rgba(255, 175, 110, 32);
-pub const INK: Color32 = Color32::from_rgb(242, 245, 252);
-pub const STEEL: Color32 = Color32::from_rgb(190, 199, 219);
-pub const DIM: Color32 = Color32::from_rgb(165, 176, 200);
-pub const FAINT: Color32 = Color32::from_rgb(100, 112, 133);
-pub const CYAN: Color32 = Color32::from_rgb(92, 231, 205);
-pub const AMBER: Color32 = Color32::from_rgb(255, 175, 121);
-pub const AMBER_HOT: Color32 = Color32::from_rgb(255, 220, 179);
-pub const PHOSPHOR: Color32 = Color32::from_rgb(165, 239, 222);
-pub const MAGENTA: Color32 = Color32::from_rgb(219, 183, 255);
+pub const CURSOR_CELL: Color32 = RULE;
+pub const AMBER_HOT: Color32 = AMBER;
 pub const COPPER: Color32 = AMBER;
-pub const RED_LED: Color32 = Color32::from_rgb(255, 142, 151);
 pub const SOFT_NOTE: Color32 = STEEL;
-
 pub fn install(ctx: &egui::Context) {
     ctx.set_theme(egui::Theme::Dark);
     let mut v = egui::Visuals::dark();
@@ -53,6 +46,12 @@ pub fn install(ctx: &egui::Context) {
     v.override_text_color = Some(INK);
     v.window_stroke = Stroke::new(1., RULE_BAR);
     v.slider_trailing_fill = true;
+
+    v.window_corner_radius = 0.into();
+    v.menu_corner_radius = 0.into();
+    v.window_shadow = egui::epaint::Shadow::NONE;
+    v.popup_shadow = egui::epaint::Shadow::NONE;
+    v.handle_shape = egui::style::HandleShape::Rect { aspect_ratio: 0.5 };
     for (w, bg, edge, fg) in [
         (&mut v.widgets.noninteractive, PANEL, RULE, STEEL),
         (&mut v.widgets.inactive, PANEL_HI, RULE_BAR, INK),
@@ -68,8 +67,9 @@ pub fn install(ctx: &egui::Context) {
     }
     ctx.set_visuals(v);
     ctx.style_mut_of(egui::Theme::Dark, |s| {
-        s.spacing.item_spacing = vec2(GAP, 5.);
-        s.spacing.button_padding = vec2(8., 4.);
+        s.animation_time = 0.;
+        s.spacing.item_spacing = vec2(GAP, 4.);
+        s.spacing.button_padding = vec2(7., 4.);
         s.spacing.interact_size.y = 24.;
         s.spacing.slider_width = 84.;
         use egui::TextStyle::*;
@@ -79,7 +79,7 @@ pub fn install(ctx: &egui::Context) {
             (Button, FONT),
             (Heading, FONT_LG),
         ] {
-            s.text_styles.insert(style, FontId::proportional(size));
+            s.text_styles.insert(style, FontId::monospace(size));
         }
         s.text_styles.insert(Monospace, FontId::monospace(14.));
     });
@@ -119,17 +119,17 @@ pub fn fit_text(ui: &Ui, text: &str, font_size: f32, max_w: f32) -> String {
 
 pub fn button_width(ui: &Ui, label: &str, size: f32, _active: bool) -> f32 {
     ui.painter()
-        .layout_no_wrap(label.into(), FontId::proportional(size), INK)
+        .layout_no_wrap(label.into(), FontId::monospace(size), INK)
         .size()
         .x
         .ceil()
-        + 18.
+        + 14.
 }
 pub fn tracker_button(ui: &mut Ui, label: &str, active: bool, accent: Color32) -> Response {
     tracker_button_sized(ui, label, active, accent, vec2(36., 30.))
 }
 pub fn tracker_button_sm(ui: &mut Ui, label: &str, active: bool, accent: Color32) -> Response {
-    tracker_button_sized(ui, label, active, accent, vec2(24., 22.))
+    tracker_button_sized(ui, label, active, accent, vec2(26., 24.))
 }
 pub fn focus(ui: &Ui, r: &Response) {
     if r.has_focus() {
@@ -153,44 +153,40 @@ pub fn tracker_button_sized(
         vec2(button_width(ui, label, size, active).max(min.x), min.y),
         Sense::click(),
     );
-    let bg = if r.is_pointer_button_down_on() {
-        RULE_BAR
-    } else if r.hovered() {
-        RULE
+
+    let down = r.is_pointer_button_down_on();
+    let (bg, fg) = if !ui.is_enabled() {
+        (VOID, DIM)
+    } else if down {
+        (INK, VOID)
     } else if active {
-        ACTIVE
+        (if r.hovered() { INK } else { accent }, VOID)
+    } else if r.hovered() {
+        (RULE, INK)
     } else {
-        PANEL_HI
+        (PANEL_HI, INK)
     };
-    surface(ui.painter(), rect, bg);
+    bevel(ui.painter(), rect, bg, down);
     ui.painter().text(
         rect.center(),
         Align2::CENTER_CENTER,
         label,
-        FontId::proportional(size),
-        if active { accent } else { INK },
+        FontId::monospace(size),
+        fg,
     );
     focus(ui, &r);
     r.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
+fn bevel(p: &egui::Painter, r: Rect, bg: Color32, down: bool) {
+    surface(p, r, bg);
+    let (a, b) = if down { (WELL, DIM) } else { (RULE_BAR, WELL) };
+    p.hline(r.x_range(), r.top(), Stroke::new(1., a));
+    p.vline(r.left(), r.y_range(), Stroke::new(1., a));
+    p.hline(r.x_range(), r.bottom() - 1., Stroke::new(2., b));
+    p.vline(r.right() - 1., r.y_range(), Stroke::new(2., b));
+}
 pub fn tab(ui: &mut Ui, label: &str, active: bool) -> Response {
-    let r = ui.add(
-        egui::Button::new(
-            RichText::new(label)
-                .size(16.)
-                .color(if active { CYAN } else { STEEL }),
-        )
-        .frame(false)
-        .min_size(vec2(0., 34.)),
-    );
-    if active || r.hovered() || r.has_focus() {
-        ui.painter().hline(
-            r.rect.x_range(),
-            r.rect.bottom(),
-            Stroke::new(2., if active { CYAN } else { STEEL }),
-        );
-    }
-    r
+    tracker_button_sized(ui, label, active, CYAN, vec2(0., 30.))
 }
 #[derive(Clone, Copy)]
 pub enum Icon {
@@ -203,30 +199,52 @@ pub enum Icon {
 pub fn icon(ui: &mut Ui, kind: Icon, hint: &str) -> Response {
     use Icon::*;
     let primary = matches!(kind, Play | Pause);
-    let d = if primary { 46. } else { 34. };
-    let (r, res) = ui.allocate_exact_size(vec2(d, 46.), Sense::click());
+
+    let w = if primary { 92. } else { 34. };
+    let (r, res) = ui.allocate_exact_size(vec2(w, 36.), Sense::click());
     let p = ui.painter();
-    let c = r.center();
+    let c = r.center() - vec2(if primary { 28. } else { 0. }, 0.);
     let ink = if primary { VOID } else { INK };
-    let fill = match (primary, res.is_pointer_button_down_on(), res.hovered()) {
-        (true, true, _) => STEEL,
-        (true, _, true) => PHOSPHOR,
-        (true, _, _) => CYAN,
-        (_, true, _) => RULE_BAR,
-        (_, _, true) => RULE,
-        _ => Color32::TRANSPARENT,
+    let down = res.is_pointer_button_down_on();
+    let fill = if primary {
+        if down {
+            CYAN
+        } else if res.hovered() {
+            INK
+        } else {
+            AMBER
+        }
+    } else if down {
+        ACTIVE
+    } else if res.hovered() {
+        RULE
+    } else {
+        PANEL_HI
     };
-    p.circle_filled(c, d / 2., fill);
+    bevel(p, r, fill, down);
+    if primary {
+        p.text(
+            r.center() + vec2(10., 0.),
+            Align2::CENTER_CENTER,
+            if matches!(kind, Play) {
+                "Play"
+            } else {
+                "Pause"
+            },
+            FontId::monospace(17.),
+            ink,
+        );
+    }
     let bar = |x| {
         p.rect_filled(
             Rect::from_center_size(c + vec2(x, 0.), vec2(4., 16.)),
-            1,
+            0,
             ink,
         )
     };
     match kind {
         Stop => {
-            p.rect_filled(Rect::from_center_size(c, vec2(13., 13.)), 2, ink);
+            p.rect_filled(Rect::from_center_size(c, vec2(13., 13.)), 0, ink);
         }
         Pause => {
             bar(-4.);
@@ -255,25 +273,38 @@ pub fn icon(ui: &mut Ui, kind: Icon, hint: &str) -> Response {
 }
 
 pub fn section_bar(ui: &mut Ui, title: &str, hint: Option<&str>) {
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 28.), Sense::hover());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.), Sense::hover());
+    if !ui.is_rect_visible(r) {
+        return;
+    }
     let p = ui.painter();
-    p.text(
-        r.left_center(),
+    let a = p.text(
+        r.left_center() + vec2(8., 0.),
         Align2::LEFT_CENTER,
         title,
-        FontId::proportional(16.),
-        INK,
+        FontId::monospace(16.),
+        AMBER,
     );
-    if let Some(h) = hint {
+    let end = if let Some(h) = hint {
         p.text(
-            r.right_center(),
+            r.right_center() - vec2(6., 0.),
             Align2::RIGHT_CENTER,
             h,
-            FontId::proportional(FONT_SM),
-            DIM,
-        );
+            FontId::monospace(FONT_SM),
+            STEEL,
+        )
+        .left()
+            - 6.
+    } else {
+        r.right()
+    };
+    for dy in [-2., 2.] {
+        let y = r.center().y + dy;
+        p.hline(r.left()..=r.left() + 4., y, Stroke::new(1., RULE_BAR));
+        if end > a.right() + 6. {
+            p.hline(a.right() + 6. ..=end, y, Stroke::new(1., RULE_BAR));
+        }
     }
-    p.hline(r.x_range(), r.bottom(), Stroke::new(1., RULE));
 }
 /// Draws a classic segmented stereo VU meter with peak-hold bars.
 pub fn paint_stereo_vu(
@@ -308,13 +339,8 @@ pub fn paint_stereo_vu(
             } else {
                 PHOSPHOR
             };
-            let off_col = if frac >= 0.86 {
-                Color32::from_rgb(36, 12, 22)
-            } else if frac >= 0.66 {
-                Color32::from_rgb(34, 28, 12)
-            } else {
-                Color32::from_rgb(12, 28, 24)
-            };
+
+            let off_col = PANEL_HI;
             let is_peak = pk > 0.02 && s == pk_seg.clamp(0, n - 1);
             let col = if is_peak {
                 AMBER_HOT
@@ -330,7 +356,7 @@ pub fn paint_stereo_vu(
 
 /// Compact horizontal per-channel activity meter inside a pattern column header.
 pub fn paint_channel_vu(p: &egui::Painter, rect: Rect, level: f32, muted: bool) {
-    p.rect_filled(rect, 0.0, Color32::from_rgb(6, 9, 18));
+    p.rect_filled(rect, 0.0, WELL);
     let segs = 12i32;
     let gap = 1.0;
     let sw = ((rect.width() - gap * (segs - 1) as f32) / segs as f32).max(2.0);
@@ -342,7 +368,7 @@ pub fn paint_channel_vu(p: &egui::Painter, rect: Rect, level: f32, muted: bool) 
     for s in 0..segs {
         let x = rect.left() + s as f32 * (sw + gap);
         let col = if s >= lit {
-            Color32::from_rgb(16, 22, 38)
+            PANEL_HI
         } else if s >= segs - 2 {
             MAGENTA
         } else if s >= segs - 5 {

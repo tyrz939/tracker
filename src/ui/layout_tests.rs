@@ -29,7 +29,7 @@ impl App {
             dialog: None,
             closing: false,
             inst_dirty: false,
-            sunset: true,
+
             reveal: false,
             live,
             _stream: None,
@@ -176,7 +176,7 @@ fn theme_widgets_fit_every_label_without_clipping_or_overlap() {
                         "Seed 999",
                         "Unmute all",
                         "Wave + spectrum",
-                        "Sunset",
+                        "Plasma",
                         "Exit Stage",
                         "Pattern",
                         "Instruments",
@@ -726,4 +726,137 @@ fn stage_track_chips_fit_a_large_ensemble() {
             assert!(names[..i].iter().all(|b| !b.bbox.intersects(t.bbox)));
         }
     }
+}
+
+#[test]
+fn search_arrows_and_enter_browse_before_playing() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    frame(&c, &mut a, vec![]);
+    let first = a.selected;
+    tap(&c, &mut a, Key::Slash);
+    assert_eq!(a.tab, WorkspaceTab::Listen);
+    assert!(c.memory(|m| m.has_focus(egui::Id::new("library-search"))));
+    frame(&c, &mut a, vec![egui::Event::Text("felt piano".into())]);
+    assert_eq!(a.search, "felt piano");
+    tap(&c, &mut a, Key::ArrowDown);
+    let target = a.interaction.highlight.unwrap();
+    assert_eq!(a.view().snap.unwrap().song, first);
+    tap(&c, &mut a, Key::Enter);
+    assert_eq!(a.view().snap.unwrap().song, target);
+    assert!(a.songs[target].mood.to_lowercase().contains("felt piano"));
+    tap(&c, &mut a, Key::F2);
+    assert!(a.search.is_empty());
+}
+
+#[test]
+fn listen_mouse_and_function_keys_control_the_same_tracks() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.tab = WorkspaceTab::Listen;
+    click(&c, &mut a, "Solo");
+    assert!(a.view().snap.unwrap().solo[0]);
+    tap(&c, &mut a, Key::F10);
+    assert!(!a.view().snap.unwrap().solo[0]);
+    tap(&c, &mut a, Key::F9);
+    assert!(a.view().snap.unwrap().muted[0]);
+    click(&c, &mut a, "Unmute all");
+    assert!(!a.view().snap.unwrap().muted[0]);
+    tap(&c, &mut a, Key::F8);
+    assert_eq!(a.view().loop_mode, LoopMode::LoopSection);
+    tap(&c, &mut a, Key::F3);
+    assert_eq!(a.tab, WorkspaceTab::Pattern);
+    tap(&c, &mut a, Key::F4);
+    assert_eq!(a.tab, WorkspaceTab::SynthLab);
+    tap(&c, &mut a, Key::F5);
+    assert_eq!(a.tab, WorkspaceTab::Mixer);
+}
+#[test]
+fn invalid_order_input_is_preserved_for_repair() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    frame(&c, &mut a, vec![]);
+    let before = a.lib.songs[a.selected].forms.clone();
+    a.form_buf = "no-such-section".into();
+    click(&c, &mut a, "Set");
+    assert_eq!(a.form_buf, "no-such-section");
+    assert_eq!(a.status_color, RED_LED);
+    assert_eq!(a.lib.songs[a.selected].forms, before);
+}
+#[test]
+fn slider_double_click_restores_initial_value() {
+    let c = egui::Context::default();
+    theme::install(&c);
+    let mut value = 0.6;
+    let mut draw = |events| {
+        let _ = c.run_ui(
+            egui::RawInput {
+                events,
+                ..Default::default()
+            },
+            |ui| {
+                ui.add(Slider::new(&mut value, 0.0..=1.0));
+            },
+        );
+    };
+    draw(vec![]);
+    let pos = pos2(15., 12.);
+    draw(vec![egui::Event::PointerMoved(pos)]);
+    for pressed in [true, false, true, false] {
+        draw(vec![egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        }]);
+    }
+    assert_eq!(value, 0.6);
+}
+
+#[test]
+fn picking_a_library_row_never_restarts_audio_until_play() {
+    let ctx = egui::Context::default();
+    let mut app = App::new_headless(&ctx);
+    app.tab = WorkspaceTab::Listen;
+    let current = app.view().snap.unwrap().song;
+    let i = app.matches().into_iter().find(|&i| i != current).unwrap();
+    let name = player::title(&app.songs[i].name);
+    click(&ctx, &mut app, &name);
+    assert_eq!(app.interaction.highlight, Some(i));
+    app.settle_navigation(&ctx, Instant::now() + Duration::from_secs(2));
+    assert_eq!(app.view().snap.unwrap().song, current);
+    tap(&ctx, &mut app, Key::Enter);
+    assert_eq!(app.view().snap.unwrap().song, i);
+    assert!(app.follow && app.browse.is_none());
+}
+#[test]
+fn preferences_restore_only_valid_values() {
+    let mut app = App::new_headless(&egui::Context::default());
+    let p: preferences::Preferences = serde_json::from_str(
+        r#"{"song":"jane-1","workspace":"Mixer","volume":0.4,"size":[1024,640]}"#,
+    )
+    .unwrap();
+    p.restore(&mut app);
+    assert_eq!(app.songs[app.selected].name, "jane-1");
+    assert_eq!(app.tab, WorkspaceTab::Mixer);
+    assert_eq!(app.view().master, 0.4);
+    assert_eq!(p.size(), [1024., 640.]);
+    let p: preferences::Preferences =
+        serde_json::from_str(r#"{"volume":-12,"size":[10,10]}"#).unwrap();
+    p.restore(&mut app);
+    assert_eq!(app.view().master, 0.4);
+    assert_eq!(p.size(), [1560., 920.]);
+}
+
+#[test]
+fn move_section_and_undo_with_mouse() {
+    let ctx = egui::Context::default();
+    let mut app = App::new_headless(&ctx);
+    app.stop();
+    let i = app.selected;
+    let before = app.lib.songs[i].forms.clone();
+    click(&ctx, &mut app, "Later");
+    assert_ne!(app.lib.songs[i].forms, before);
+    click(&ctx, &mut app, "Undo");
+    assert_eq!(app.lib.songs[i].forms, before);
 }

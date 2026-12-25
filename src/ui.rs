@@ -1,10 +1,15 @@
 //! Listening, live editing and playback. Audio telemetry is sampled once per frame.
 mod controls;
+mod keys;
 #[cfg(test)]
 mod layout_tests;
+mod listening;
 mod pattern;
 mod player;
+mod preferences;
+mod slider;
 mod stage;
+use slider::Slider;
 mod studio;
 use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
@@ -13,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{
     self, Align, Align2, Color32, ComboBox, FontId, Frame, Key, Margin, Rect, RichText, ScrollArea,
-    Sense, Slider, Stroke, TextEdit, Ui, pos2, vec2,
+    Sense, Stroke, TextEdit, Ui, pos2, vec2,
 };
 
 use crate::demo_bg::{self, DemoState};
@@ -132,7 +137,7 @@ pub struct App {
     dialog: Option<Dialog>,
     inst_dirty: bool,
     closing: bool,
-    sunset: bool,
+
     reveal: bool,
 
     live: Arc<Mutex<Live>>,
@@ -194,7 +199,7 @@ pub struct App {
 
 pub fn run() -> eframe::Result {
     let viewport = egui::ViewportBuilder::default()
-        .with_inner_size([1560.0, 920.0])
+        .with_inner_size(preferences::Preferences::read().size())
         .with_min_inner_size([810.0, 500.0])
         .with_title("RT / Music Tracker");
     eframe::run_native(
@@ -263,7 +268,7 @@ impl App {
             dialog: None,
             inst_dirty: false,
             closing: false,
-            sunset: true,
+
             reveal: false,
             live,
             _stream: stream,
@@ -313,6 +318,9 @@ impl App {
                 "Could not read the disk library. Using built-in songs. Reload for details.",
                 RED_LED,
             );
+        }
+        if preview.is_none() {
+            preferences::Preferences::read().restore(&mut app);
         }
         match preview.as_deref() {
             Some("pattern") => app.tab = WorkspaceTab::Pattern,
@@ -428,6 +436,7 @@ impl App {
     fn select_song(&mut self, idx: usize) {
         if idx < self.songs.len() && idx != self.selected {
             self.selected = idx;
+            self.interaction.order_pos = None;
             self.browse = None;
             self.cursor_row = 0;
             self.cursor_track = 0;
@@ -458,6 +467,8 @@ impl App {
 
     fn install_library(&mut self, lib: Library, dir: PathBuf) {
         self.interaction.pending = None;
+        self.interaction.highlight = None;
+        self.interaction.order_pos = None;
         let old = self.view();
         let playing = old.snap.as_ref().filter(|_| old.playing).map(|s| s.song);
         let prior = playing.unwrap_or(self.selected);
@@ -575,7 +586,8 @@ impl App {
         let lib = self.lib.clone();
         let song_idx = self.selected;
         let name = lib.songs[song_idx].name.clone();
-        let out_dir = PathBuf::from("exports");
+        let out_dir = std::env::current_dir().unwrap_or_default().join("exports");
+        self.interaction.export_folder = None;
         let out_path = out_dir.join(format!("{name}-s{seed}.wav"));
         let slot = Arc::clone(&self.export_status);
         self.exporting = true;
@@ -611,6 +623,10 @@ impl App {
         let done = self.export_status.lock().ok().and_then(|mut g| g.take());
         if let Some((msg, ok)) = done {
             self.exporting = false;
+            if ok {
+                self.interaction.export_folder =
+                    std::env::current_dir().ok().map(|p| p.join("exports"));
+            }
             self.set_status(msg, if ok { PHOSPHOR } else { RED_LED });
         }
     }
@@ -650,6 +666,16 @@ impl App {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         self.poll_export();
+        if !self.stage_mode
+            && ui.input(|i| {
+                i.viewport().fullscreen != Some(true) && i.viewport().maximized != Some(true)
+            })
+        {
+            self.interaction.window_size = Some(ui.ctx().content_rect().size().into());
+        }
+        if ui.input(|i| i.viewport().close_requested()) && !self.unsaved() {
+            self.remember();
+        }
         let now = Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32();
         self.last_frame = now;
@@ -796,14 +822,7 @@ impl App {
     }
 
     fn handle_keys(&mut self, ctx: &egui::Context, v: &View) {
-        if ctx.input(|i| i.key_pressed(Key::F1)) {
-            self.dialog = Some(Dialog::Help);
-            return;
-        }
-        if egui::Popup::is_any_open(ctx) {
-            return;
-        }
-        if ctx.egui_wants_keyboard_input() {
+        if self.global_keys(ctx, v) {
             return;
         }
         let song_i = self.selected;
@@ -820,7 +839,7 @@ impl App {
         let mut action_toggle_play = false;
         let mut action_restart = false;
         let action_toggle_edit = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Tab));
-        let mut action_toggle_stage = false;
+
         let mut action_save = false;
         let mut action_reload = false;
         let mut action_undo = false;
@@ -836,9 +855,6 @@ impl App {
             let ctrl = inp.modifiers.ctrl || inp.modifiers.command;
             let shift = inp.modifiers.shift;
 
-            if inp.key_pressed(Key::F11) {
-                action_toggle_stage = true;
-            }
             if inp.key_pressed(Key::Space) {
                 if shift {
                     action_restart = true;
@@ -932,9 +948,6 @@ impl App {
             }
         });
 
-        if action_toggle_stage {
-            self.toggle_stage(ctx);
-        }
         if action_toggle_edit {
             ctx.memory_mut(|m| {
                 m.stop_text_input();
@@ -1114,7 +1127,7 @@ fn song_row(
     let p = ui.painter();
     theme::focus(ui, &resp);
     let bg = if selected {
-        theme::ACTIVE
+        CYAN
     } else if resp.hovered() {
         RULE
     } else {
@@ -1141,11 +1154,11 @@ fn song_row(
         pos2(rect.left() + 8.0, rect.center().y),
         Align2::LEFT_CENTER,
         fitted_left,
-        FontId::proportional(14.),
-        if playing {
+        FontId::monospace(14.),
+        if selected {
+            WELL
+        } else if playing {
             PHOSPHOR
-        } else if selected {
-            AMBER_HOT
         } else {
             INK
         },
@@ -1155,7 +1168,7 @@ fn song_row(
         Align2::RIGHT_CENTER,
         right_tag,
         FontId::monospace(12.0),
-        if selected { CYAN } else { DIM },
+        if selected { WELL } else { DIM },
     );
     resp.on_hover_text(left)
 }
@@ -1175,15 +1188,15 @@ fn cell_color(kind: CellKind) -> Color32 {
 fn voice_tag(v: VoiceKind) -> &'static str {
     match v {
         VoiceKind::Fm => "FM",
-        VoiceKind::Table => "TBL",
-        VoiceKind::Pluck => "PLK",
-        VoiceKind::Bell => "BEL",
-        VoiceKind::Drum => "DRM",
-        VoiceKind::Noise => "NSE",
+        VoiceKind::Table => "Table",
+        VoiceKind::Pluck => "Pluck",
+        VoiceKind::Bell => "Bell",
+        VoiceKind::Drum => "Drum",
+        VoiceKind::Noise => "Noise",
         VoiceKind::Dx => "DX6",
         VoiceKind::Va => "VA",
-        VoiceKind::Ens => "ENS",
-        VoiceKind::Sample => "SMP",
+        VoiceKind::Ens => "Section",
+        VoiceKind::Sample => "Sample",
     }
 }
 

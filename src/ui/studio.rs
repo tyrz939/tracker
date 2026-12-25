@@ -31,7 +31,8 @@ impl App {
                     }
                 });
                 ui.add_space(4.0);
-                let list_h = (ui.available_height() - 4.0).max(80.0);
+                ui.label(RichText::new("Double-click to play").size(13.).color(STEEL));
+let list_h = (ui.available_height() - 4.0).max(80.0);
                 let (wr, _) = ui.allocate_exact_size(vec2(left_w, list_h), Sense::hover());
                 theme::surface(ui.painter(), wr, WELL);
                 let inner = wr.shrink(3.0);
@@ -46,15 +47,15 @@ impl App {
                             }
                             let resp = song_row(ui, &player::title(&inst.name), voice_tag(inst.voice), self.selected_inst == i, false);
                             if resp.clicked() {
-                                picked = Some(i);
+                                picked = Some((i,resp.double_clicked()));
                             }
                         }
                     });
                 });
-                if let Some(i) = picked {
+                if let Some((i,play))=picked{
                     self.selected_inst = i;
                     let midi = 12 * (self.edit_octave + 1);
-                    self.audition(i, midi, 0.9, 320.0);
+                    if play{self.audition(i,midi,0.9,320.0);}
                 }
             });
 
@@ -67,9 +68,10 @@ impl App {
                 let mut changed = false;
                 let mut audition = false;
 
-                ScrollArea::vertical().id_salt("synth-params").max_height(total_h).auto_shrink([false, false]).show(ui, |ui| {
+                ScrollArea::vertical().id_salt(("synth-params",idx)).max_height(total_h).auto_shrink([false, false]).show(ui, |ui| {
                     let inst = &mut self.lib.instruments[idx];
-                    ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
+                    if total_h<460.{ui.spacing_mut().item_spacing.y=3.;}
+ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                     ui.horizontal_wrapped(|ui| {
                         let btn_w = theme::button_width(ui, "Play C", FONT, true).max(46.0);
                         let title_w = (ui.available_width() - btn_w - 10.0).max(60.0);
@@ -97,7 +99,7 @@ impl App {
                         });
                         ui.add_space(12.0);
                         // Live ADSR curve preview
-                        let (er, _) = ui.allocate_exact_size(vec2((right_w - 464.).clamp(92., 400.), 108.), Sense::hover());
+                        let (er, _) = ui.allocate_exact_size(vec2((right_w - 538.).clamp(92., 400.), 108.), Sense::hover());
                         paint_adsr_preview(ui.painter(), er, inst.env);
                         ui.add_space(12.0);
                         ui.vertical(|ui| {
@@ -132,7 +134,7 @@ impl App {
                         ui.horizontal_wrapped(|ui| {
                             changed |= parameter(ui, Slider::new(&mut f.cutoff, 60.0..=16000.0).logarithmic(true).text("Cutoff (Hz)"));
                             changed |= parameter(ui, Slider::new(&mut f.q, 0.5..=12.0).text("Resonance"));
-                            changed |= parameter(ui, Slider::new(&mut f.env, -4.0..=5.0).text("Envelope (octaves)"));
+                            changed |= parameter(ui, Slider::new(&mut f.env, -4.0..=5.0).text("Envelope (oct.)"));
                             changed |= parameter(ui, Slider::new(&mut f.env_ms, 10.0..=3000.0).logarithmic(true).text("Envelope (ms)"));
                         });
                     }
@@ -261,6 +263,14 @@ impl App {
 
     pub(super) fn mixer_view(&mut self, ui: &mut Ui, v: &View) {
         let song_i = self.selected;
+        let editing = ui.input(|i| {
+            i.pointer.any_pressed()
+                || i.pointer.any_released()
+                || i.events
+                    .iter()
+                    .any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))
+        });
+        let previous = editing.then(|| self.lib.songs[song_i].clone());
         let live = v.snap.as_ref().filter(|s| s.song == song_i && v.playing);
         let mut song_changed = false;
         let mut add_trk = false;
@@ -492,6 +502,7 @@ impl App {
         }
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Tracks").monospace().size(FONT).color(AMBER));
+            ui.colored_label(STEEL, "Shift + wheel to scroll sideways");
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 if theme::tracker_button(ui, "+ Add track", false, PHOSPHOR).clicked() {
                     add_trk = true;
@@ -508,7 +519,7 @@ impl App {
             .collect();
         let avail_h = ui.available_height().max(180.);
         let width = ui.available_width();
-        let strip_w = (width / (width / 222.).floor().max(1.)).floor();
+        let strip_w = width / (width / 222.).floor().max(1.);
         ScrollArea::horizontal()
             .id_salt("mixer-x")
             .auto_shrink([false, false])
@@ -529,7 +540,7 @@ impl App {
                         {
                             let ui = &mut ui.new_child(
                                 egui::UiBuilder::new()
-                                    .id_salt(("strip", ti))
+                                    .id_salt(("strip", song_i, ti))
                                     .max_rect(inner)
                                     .layout(egui::Layout::top_down(Align::LEFT)),
                             );
@@ -731,13 +742,16 @@ impl App {
                 self.set_status("Removed track", AMBER);
             }
         } else if song_changed {
+            if let Some(prev) = previous {
+                self.history.push(prev);
+            }
             self.commit_song_edit(song_i);
         }
     }
 }
 
-fn parameter(ui: &mut Ui, slider: Slider<'_>) -> bool {
-    let width = ui.spacing().slider_width + 200.;
+fn parameter(ui: &mut Ui, slider: impl egui::Widget) -> bool {
+    let width = ui.spacing().slider_width + 188.;
     ui.allocate_ui_with_layout(
         vec2(width, 26.),
         egui::Layout::left_to_right(Align::Center),
