@@ -8,7 +8,24 @@ jane-1 through jane-7 are the first set. demo-1 through demo-4 are a brighter se
 cargo run
 ```
 
-Space plays and stops. Enter plays the selected song. The number keys jump to a song. `f` toggles follow. A new take draws alternate patterns and instruments from the next seed.
+RT opens in **Listen**. Search the library by title or song ID, hover a title for its ID and double-click to play. Click a section on the timeline to jump to its start. Times estimate one pass at the current speed, excluding repeats and the reverb tail. Before playback the timeline previews the first arrangement. **More** includes pitch, octave, speed reset and the seed that chooses alternate patterns and instruments.
+
+Open **Pattern** to edit notes, chords and section order. Press Enter to apply a field, click a row number to jump or double-click a section to repeat it. **Instruments** lets you audition sounds and adjust them for this session. **Mixer** controls the song, effects and individual tracks. The **Song** menu creates songs, saves song files to the sketchbook, reloads the library and exports WAV audio. Saving a song does not save instrument changes.
+
+| Keys | Action |
+| --- | --- |
+| Space / Esc | Play or pause / stop |
+| Enter or Shift+Space | Restart |
+| Page Up / Page Down | Previous / next song |
+| F1 / F11 | Help / full-screen Stage |
+| Ctrl+S / Ctrl+R | Save song / reload library |
+| Ctrl+Z / Ctrl+Y | Undo / redo song edit |
+| Tab / F | Toggle editing / follow playback outside edit mode |
+| Arrows | Move the pattern cursor |
+| Z–M and Q–P / [ and ] | Play notes in Edit, Instruments or Piano / change octave |
+| Period, Delete or Backspace / minus | Rest / hold in Edit |
+
+For silent UI screenshots, launch with `RT_UI_PREVIEW` set to `listen`, `playing`, `pattern`, `instruments`, `mixer`, `stage`, `help` or `empty`. This skips the audio device. Playing and Stage show a fixed playback snapshot. Unset the variable for normal use.
 
 The ten songs at the end of the list are the sketchbook (`data/sketch`, with its own README): space, dwarf, demo and synth pieces written for two newer voices, a six-operator FM stack (`dx`) and a virtual analog oscillator with hard sync, PWM and a supersaw (`va`), and for a tracker's effect column (`5:a47`, `5:p`, `5:v46`).
 

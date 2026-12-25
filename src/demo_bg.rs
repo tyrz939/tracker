@@ -93,7 +93,7 @@ impl DemoState {
             time: 0.0,
             scroll_px: 0.0,
             scene: DemoScene::Cracktro,
-            scanlines: true,
+            scanlines: false,
             bass: 0.0,
             mid: 0.0,
             energy: 0.0,
@@ -569,7 +569,7 @@ impl DemoState {
 
     /// Classic Amiga/PC cracktro sine-wave scrolling marquee inside `rect`.
     pub fn paint_sine_scroller(&self, p: &egui::Painter, rect: Rect, text: &str) {
-        theme::draw_bevel(p, rect, WELL, false);
+        theme::surface(p, rect, WELL);
         let clip = rect.shrink(2.0);
         let cp = p.with_clip_rect(clip);
         // Subtle copper horizon line inside the scroller well.
@@ -640,7 +640,7 @@ impl DemoState {
 
 /// Zero-crossing triggered stereo oscilloscope (ProTracker / FT2 style).
 pub fn paint_scope(p: &egui::Painter, rect: Rect, left: &[f32], right: &[f32]) {
-    theme::draw_bevel(p, rect, WELL, false);
+    theme::surface(p, rect, WELL);
     let inner = rect.shrink(3.0);
     // CRT graticule grid.
     let mid = inner.center().y.round();
@@ -702,7 +702,7 @@ pub fn paint_scope(p: &egui::Painter, rect: Rect, left: &[f32], right: &[f32]) {
 
 /// 32-band segmented FFT spectrum analyzer with falling peak caps (FastTracker II / ScreamTracker style).
 pub fn paint_spectrum(p: &egui::Painter, rect: Rect, bands: &[f32; 32], peaks: &[f32; 32]) {
-    theme::draw_bevel(p, rect, WELL, false);
+    theme::surface(p, rect, WELL);
     let inner = rect.shrink(3.0);
     let gap = 2.0;
     let bw = ((inner.width() - gap * 31.0) / 32.0).max(2.0);
