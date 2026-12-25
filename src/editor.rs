@@ -34,6 +34,11 @@ impl History {
         Some(next)
     }
 
+    pub fn rename(&mut self, name: &str) {
+        for s in self.undo.iter_mut().chain(&mut self.redo) {
+            s.name = name.to_owned();
+        }
+    }
     pub fn clear(&mut self) {
         self.undo.clear();
         self.redo.clear();
@@ -157,6 +162,24 @@ pub fn set_cell(
     Ok(())
 }
 
+/// Replace one pitch without changing its dynamics, chance or effects.
+pub fn replace_pitch(old: &str, pitch: &str) -> String {
+    if matches!(pitch, "." | "-") {
+        return pitch.into();
+    }
+    let (body, effects) = old.split_at(old.find(':').unwrap_or(old.len()));
+    let marks = &body[body.trim_end_matches(['!', '?', '~']).len()..];
+    format!("{pitch}{marks}{effects}")
+}
+fn effect_kind(fx: &str) -> char {
+    match fx.chars().next().unwrap_or_default() {
+        'a' | 'k' | 'A' | 'K' => 'a',
+        'u' | 'd' => 'u',
+        's' | 'f' => 's',
+        '<' | '>' => '<',
+        other => other,
+    }
+}
 /// Appends or replaces an effect on the token at `(sec_name, track_name, alt_idx, row)`.
 /// Pass `""` to strip all effects from the cell.
 pub fn set_cell_fx(
@@ -176,7 +199,13 @@ pub fn set_cell_fx(
     let next = if fx.is_empty() {
         base.to_string()
     } else {
-        format!("{base}:{fx}")
+        let mut parts: Vec<_> = cur
+            .split(':')
+            .skip(1)
+            .filter(|x| effect_kind(x) != effect_kind(fx))
+            .collect();
+        parts.push(fx);
+        format!("{base}:{}", parts.join(":"))
     };
     set_cell(song, sec_name, track_name, alt_idx, row, &next)
 }
@@ -241,6 +270,13 @@ pub fn resize_section_bars(song: &mut Song, sec_name: &str, new_bars: u32) -> Re
     if sec.bars == new_bars {
         return Ok(());
     }
+    if let Some(lane) = &sec.tempo {
+        let mut tokens = pattern::expand(lane)?;
+        tokens.resize(new_bars as usize, "100");
+        let next = tokens.join(" ");
+        pattern::tempo(&next, new_bars, bar)?;
+        sec.tempo = Some(next);
+    }
     // Expand chord bar tokens.
     let mut chord_toks: Vec<String> = pattern::expand(&sec.chords)
         .unwrap_or_default()
@@ -278,8 +314,11 @@ pub fn resize_section_bars(song: &mut Song, sec_name: &str, new_bars: u32) -> Re
     Ok(())
 }
 
-/// Duplicates an existing section under a new unique name and appends it to form 0.
+/// Duplicates an existing section under a new unique name and appends it to the chosen arrangement.
 pub fn duplicate_section(song: &mut Song, src_name: &str) -> Result<String, String> {
+    duplicate_in(song, src_name, 0)
+}
+pub fn duplicate_in(song: &mut Song, src_name: &str, form: usize) -> Result<String, String> {
     let src = song
         .sections
         .get(src_name)
@@ -294,7 +333,7 @@ pub fn duplicate_section(song: &mut Song, src_name: &str) -> Result<String, Stri
         idx += 1;
     };
     song.sections.insert(new_name.clone(), src);
-    if let Some(f) = song.forms.first_mut() {
+    if let Some(f) = song.forms.get_mut(form) {
         if !f.is_empty() {
             f.push(' ');
         }
@@ -305,8 +344,11 @@ pub fn duplicate_section(song: &mut Song, src_name: &str) -> Result<String, Stri
     Ok(new_name)
 }
 
-/// Adds a fresh blank section of `bars` bars and appends it to form 0.
+/// Adds a fresh blank section of `bars` bars and appends it to the chosen arrangement.
 pub fn add_blank_section(song: &mut Song, bars: u32) -> String {
+    blank_in(song, bars, 0)
+}
+pub fn blank_in(song: &mut Song, bars: u32, form: usize) -> String {
     let bars = bars.clamp(1, 16);
     let mut name = String::new();
     for c in 'A'..='Z' {
@@ -337,7 +379,7 @@ pub fn add_blank_section(song: &mut Song, bars: u32) -> String {
             ..Default::default()
         },
     );
-    if let Some(f) = song.forms.first_mut() {
+    if let Some(f) = song.forms.get_mut(form) {
         if !f.is_empty() {
             f.push(' ');
         }
