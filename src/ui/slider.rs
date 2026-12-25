@@ -48,11 +48,23 @@ impl<'a, T: Numeric> Slider<'a, T> {
 }
 impl<T: Numeric> egui::Widget for Slider<'_, T> {
     fn ui(self, ui: &mut Ui) -> egui::Response {
-        let id = ui.next_auto_id().with((self.label, "initial"));
+        let id = ui.id().with((ui.next_auto_id(), self.label, "initial"));
         let reset = self.reset.unwrap_or_else(|| {
             T::from_f64(ui.data_mut(|d| *d.get_temp_mut_or_insert_with(id, || self.value.to_f64())))
         });
+        let valid = std::cell::Cell::new(None);
         let mut widget = egui::Slider::new(self.value, self.range)
+            .custom_parser(|text| {
+                let number = text
+                    .trim()
+                    .replace('−', "-")
+                    .replace(',', ".")
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|n| n.is_finite());
+                valid.set(Some(number.is_some()));
+                number
+            })
             .logarithmic(self.log)
             .suffix(self.suffix);
         if !self.label.is_empty() {
@@ -62,6 +74,11 @@ impl<T: Numeric> egui::Widget for Slider<'_, T> {
             widget = widget.fixed_decimals(n);
         }
         let mut r = ui.add(widget);
+        if let Some(ok) = valid.get()
+            && let Some(focus) = ui.memory(|m| m.focused())
+        {
+            ui.data_mut(|d| d.insert_temp(focus.with("invalid-number"), !ok));
+        }
         let rail = r.hover_pos().is_some_and(|pos| {
             if ui.layout().prefer_right_to_left() {
                 pos.x >= r.rect.right() - ui.spacing().slider_width

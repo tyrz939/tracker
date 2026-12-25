@@ -12,7 +12,30 @@ const BANKS: [(SongBank, &str); 8] = [
     (SongBank::Custom, "My songs"),
 ];
 
+pub(super) const EXPORT_HINT: &str =
+    "Export WAV (F7). Mute, solo, speed and transpose are not included.";
+fn bank_for(id: &str, i: usize) -> SongBank {
+    if id.starts_with("custom-") || id.contains("-edit") {
+        SongBank::Custom
+    } else {
+        SongBank::for_song(id, i)
+    }
+}
 pub(super) fn title(id: &str) -> String {
+    if let Some(id) = id.strip_prefix("custom-") {
+        return words(id);
+    }
+    if let Some((base, num)) = id.rsplit_once("-edit") {
+        if num.is_empty() {
+            return format!("{} (edited)", words(base));
+        }
+        if let Some(n) = num.strip_prefix('-').and_then(|s| s.parse::<u32>().ok()) {
+            return format!("{} (edited {n})", words(base));
+        }
+    }
+    words(id)
+}
+fn words(id: &str) -> String {
     let mut words: Vec<_> = id.split(['-', '_']).filter(|s| !s.is_empty()).collect();
     if words.len() > 2 && words[1].parse::<usize>().is_ok() {
         words.drain(..2);
@@ -79,9 +102,18 @@ impl App {
         ));
     }
     pub(super) fn tracker_ui(&mut self, ui: &mut Ui, v: &mut View) {
+        if (self.tab == WorkspaceTab::Listen || self.stage_mode)
+            && v.playing
+            && let Some(s) = &v.snap
+            && s.song != self.selected
+            && self.interaction.pending.is_none()
+        {
+            self.select_song(s.song);
+        }
         if self.stage_mode {
             self.stage_ui(ui, v);
             self.overlay(ui);
+            self.interaction.focused = ui.ctx().memory(|m| m.focused());
             return;
         }
         let frame = || {
@@ -149,8 +181,12 @@ impl App {
 
                         ui.menu_button(if self.unsaved() { "Song *" } else { "Song" }, |ui| {
                             if ui.button("New song").clicked() {
-                                self.create_new_song();
+                                self.request_name(false);
                                 *v = self.view();
+                                ui.close();
+                            }
+                            if self.docs.owns(self.selected) && ui.button("Rename song").clicked() {
+                                self.request_name(true);
                                 ui.close();
                             }
                             if ui.button("Save song     Ctrl+S").clicked() {
@@ -163,7 +199,14 @@ impl App {
                                 ui.close();
                             }
                             if ui
-                                .add_enabled(!self.exporting, egui::Button::new("Export WAV"))
+                                .add_enabled(
+                                    !self.exporting,
+                                    egui::Button::new(format!(
+                                        "Export {}",
+                                        title(&self.songs[self.export_target()].name)
+                                    )),
+                                )
+                                .on_hover_text(EXPORT_HINT)
                                 .clicked()
                             {
                                 self.start_wav_export(v.seed);
@@ -200,7 +243,7 @@ impl App {
                 .exact_size(if listening {
                     (width * 0.25).clamp(244., 388.)
                 } else {
-                    232.
+                    250.
                 })
                 .show(ui, |ui| {
                     if listening {
@@ -214,7 +257,40 @@ impl App {
             .frame(Frame::NONE.fill(VOID).inner_margin(Margin::same(10)))
             .show(ui, |ui| {
                 if listening {
-                    self.listen(ui, v);
+                    if let Some(i) = self
+                        .interaction
+                        .highlight
+                        .filter(|&i| i != self.selected && self.matches().contains(&i))
+                    {
+                        let name = title(&self.songs[i].name);
+                        ui.horizontal_wrapped(|ui| {
+                            ui.colored_label(AMBER, &name);
+                            if small(ui, "Play", false, PHOSPHOR)
+                                .on_hover_text(format!("Play {name}"))
+                                .clicked()
+                            {
+                                self.select_song(i);
+                                self.play_selected();
+                                *v = self.view();
+                            }
+                            if small(ui, "Edit", false, CYAN)
+                                .on_hover_text(format!("Edit {name} without interrupting playback"))
+                                .clicked()
+                            {
+                                self.open_editor(i);
+                            }
+                            if ui
+                                .add_enabled(!self.exporting, egui::Button::new("Export WAV"))
+                                .on_hover_text(format!("{name}\n{EXPORT_HINT}"))
+                                .clicked()
+                            {
+                                self.export_song(i, v.seed);
+                            }
+                        });
+                    }
+                    if self.tab == WorkspaceTab::Listen {
+                        self.listen(ui, v);
+                    }
                 } else {
                     ui.horizontal(|ui| {
                         let name = title(&self.songs[self.selected].name);
@@ -261,8 +337,12 @@ impl App {
                         } else if let Some(s) = v.snap.as_ref().filter(|s| s.song == self.selected)
                         {
                             ui.label(
-                                RichText::new(format!("Row {:03X}    {} voices", s.step, s.voices))
-                                    .color(STEEL),
+                                RichText::new(format!(
+                                    "Row {}    {} voices",
+                                    self.row_text(s.step as usize),
+                                    s.voices
+                                ))
+                                .color(STEEL),
                             );
                         }
                     });
@@ -273,18 +353,37 @@ impl App {
                         WorkspaceTab::Mixer => {
                             ScrollArea::vertical()
                                 .auto_shrink([false, false])
-                                .show(ui, |ui| self.mixer_view(ui, v));
+                                .show(ui, |ui| {
+                                    ui.push_id(
+                                        ("mixer", self.docs.generation, self.selected),
+                                        |ui| self.mixer_view(ui, v),
+                                    );
+                                });
                         }
                         _ => {}
                     }
                 }
             });
         self.overlay(ui);
+        self.interaction.focused = ui.ctx().memory(|m| m.focused());
     }
 
+    pub(super) fn open_editor(&mut self, i: usize) {
+        self.interaction.pending = None;
+        self.interaction.highlight = None;
+        self.select_song(i);
+        self.tab = WorkspaceTab::Pattern;
+        self.track_filter = TrackFilter::All;
+    }
     pub(super) fn overlay(&mut self, ui: &mut Ui) {
         let Some(dialog) = self.dialog else { return };
-
+        if matches!(
+            dialog,
+            Dialog::New | Dialog::Rename | Dialog::PickInstrument | Dialog::UseInstrument
+        ) {
+            self.tools_dialog(ui, dialog);
+            return;
+        }
         let short = ui.ctx().content_rect().height() < 600.;
         let frame = Frame::popup(ui.style())
             .fill(PANEL)
@@ -341,7 +440,20 @@ impl App {
                     "Click a row to jump. Double-click a section to loop."
                 ));
             } else {
-                ui.heading("Unsaved changes");
+                ui.heading(if self.unsaved() {
+                    "Unsaved changes"
+                } else {
+                    "Export in progress"
+                });
+                if dialog == Dialog::Close && self.exporting {
+                    ui.colored_label(
+                        AMBER,
+                        format!(
+                            "Closing now cancels the export of {}.",
+                            self.docs.export_title
+                        ),
+                    );
+                }
                 if !self.dirty_songs.is_empty() {
                     ui.label(format!(
                         "Songs with unsaved edits: {}",
@@ -394,7 +506,7 @@ impl App {
 
     pub(super) fn transport(&mut self, ui: &mut Ui, v: &mut View) {
         let compact = ui.available_width() < 960.;
-        let playing = v.playing && !v.paused;
+        let playing = self.playing_selected(v) && !v.paused;
         ui.horizontal(|ui| {
             if icon(ui, Icon::Previous, "Previous song (Page Up)").clicked() {
                 self.step_song(-1, v);
@@ -554,7 +666,7 @@ impl App {
                     self.with_engine(|e| e.clear_mute_solo());
                 }
                 if self.exporting {
-                    ui.colored_label(AMBER, "Exporting WAV…");
+                    ui.colored_label(AMBER, format!("Exporting {}…", self.docs.export_title));
                 }
                 if !self.dirty_songs.is_empty() {
                     ui.colored_label(AMBER, format!("Unsaved songs  {}", self.dirty_songs.len()));
@@ -566,10 +678,9 @@ impl App {
                     && small(ui, "Open folder", false, CYAN)
                         .on_hover_text(dir.display().to_string())
                         .clicked()
+                    && let Err(err) = std::process::Command::new("explorer.exe").arg(dir).spawn()
                 {
-                    if let Err(err) = std::process::Command::new("explorer.exe").arg(dir).spawn() {
-                        self.set_status(format!("Cannot open folder. {err}"), RED_LED);
-                    }
+                    self.set_status(format!("Cannot open folder. {err}"), RED_LED);
                 }
                 if !self.status.is_empty() {
                     ui.add(
@@ -604,9 +715,7 @@ impl App {
                 self.songs
                     .iter()
                     .enumerate()
-                    .filter(|(i, s)| {
-                        SongBank::for_song(&s.name, *i) == bank && matches_query(s, &query)
-                    })
+                    .filter(|(i, s)| bank_for(&s.name, *i) == bank && matches_query(s, &query))
                     .map(|(i, _)| i),
             );
         }
@@ -653,7 +762,7 @@ impl App {
                         .songs
                         .iter()
                         .enumerate()
-                        .any(|(i, s)| SongBank::for_song(&s.name, i) == b)
+                        .any(|(i, s)| bank_for(&s.name, i) == b)
                     {
                         ui.selectable_value(&mut self.bank_filter, Some(b), name);
                     }
@@ -681,9 +790,7 @@ impl App {
                         .songs
                         .iter()
                         .enumerate()
-                        .filter(|(i, s)| {
-                            SongBank::for_song(&s.name, *i) == bank && matches_query(s, &query)
-                        })
+                        .filter(|(i, s)| bank_for(&s.name, *i) == bank && matches_query(s, &query))
                         .collect();
                     if rows.is_empty() {
                         continue;

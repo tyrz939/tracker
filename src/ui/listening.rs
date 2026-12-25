@@ -65,7 +65,7 @@ impl App {
                 ),
             );
             if v.fallback && song.hall.is_some() {
-                ui.colored_label(AMBER, "Synth fallback")
+                ui.colored_label(AMBER, "Orchestra samples missing")
                     .on_hover_text("Recordings unavailable. Using synthesized parts.");
             }
         });
@@ -85,7 +85,9 @@ impl App {
         let wide = ui.available_width() > 760.;
         let n = song.tracks.len();
         let space = ui.available_height() - 84.;
-        let strip = if space > 205. {
+        let strip = if n > 12 && space > 205. {
+            42.
+        } else if space > 205. {
             (space * 0.22).clamp(44., 105.)
         } else {
             0.
@@ -94,7 +96,7 @@ impl App {
         let spare = body_h - n as f32 * 45.;
         let overview = if spare > 135. { spare } else { 0. };
         let table_h = body_h - overview;
-        let row_h = (table_h / n.max(1) as f32).clamp(30., 45.);
+        let row_h = (table_h / n.max(1) as f32).clamp(if n > 12 { 18. } else { 30. }, 45.);
         let width = ui.available_width() - 14.;
         let track_w = (width * 0.2).clamp(99., 206.);
         let inst_w = (width * 0.24).clamp(119., 260.);
@@ -111,7 +113,11 @@ impl App {
         let (head, _) = ui.allocate_exact_size(vec2(width, 22.), Sense::hover());
         ui.painter().rect_filled(head, 0, PANEL_HI);
         for (col, text) in [
-            "Track",
+            if n as f32 * row_h > table_h {
+                "Track +"
+            } else {
+                "Track"
+            },
             "Instrument",
             "Note",
             if v.playing {
@@ -176,8 +182,8 @@ impl App {
                         PANEL
                     },
                 );
-                let name = format!("{:02} {}", i + 1, tr.name);
-                let label = player::title(inst_name);
+let name=format!("{:02} {}",i+1,picker::track(&tr.name));
+let label=picker::instrument(inst_name);
                 for (j, (text, col)) in [(name.as_str(), INK), (label.as_str(), STEEL), (&cell.text[..], if level > 0.01 { PHOSPHOR } else { CYAN })].into_iter().enumerate() {
                     let fitted = theme::fit_text(ui, text, 14., offsets[j + 1] - offsets[j] - 6.);
                     p.text(r.left_center() + vec2(offsets[j], 0.), Align2::LEFT_CENTER, fitted, FontId::monospace(14.), if quiet { DIM } else { col });
@@ -215,12 +221,12 @@ impl App {
                 let res = ui.interact(info, ui.id().with(("track", i)), Sense::click());
                 theme::focus(ui, &res);
                 if res.on_hover_text(format!("{} · {}\nOpen this track in Pattern", tr.name, inst_name)).clicked() {
-                    self.cursor_track = i;
+self.cursor_track=i;self.track_filter=TrackFilter::All;self.interaction.column_reveal=true;
                     self.cursor_row = step as usize;
                     self.tab = WorkspaceTab::Pattern;
                 }
                 for (j, (name, active, color)) in [("Mute", muted, RED_LED), ("Solo", solo, AMBER)].into_iter().enumerate() {
-                    let b = Rect::from_center_size(r.left_center() + vec2(offsets[4] + 23. + j as f32 * 49., 0.), vec2(46., 28.));
+                    let b = Rect::from_center_size(r.left_center() + vec2(offsets[4] + 23. + j as f32 * 49., 0.), vec2(46., (row_h-1.).min(28.)));
                     let res = ui.interact(b, ui.id().with(("mix", i, j)), Sense::click());
                     let p = ui.painter();
                     p.rect_filled(

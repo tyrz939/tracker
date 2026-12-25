@@ -340,7 +340,7 @@ pub fn paint_stereo_vu(
                 PHOSPHOR
             };
 
-            let off_col = PANEL_HI;
+            let off_col = VOID;
             let is_peak = pk > 0.02 && s == pk_seg.clamp(0, n - 1);
             let col = if is_peak {
                 AMBER_HOT

@@ -9,6 +9,9 @@ pub(super) struct Interaction {
     pub preview: bool,
     pub stage_activity: Option<Instant>,
     pub restore_fullscreen: bool,
+    pub column_reveal: bool,
+    pub hex: bool,
+    pub focused: Option<egui::Id>,
     pub order_pos: Option<usize>,
     pub highlight: Option<usize>,
     pub track_reveal: bool,
@@ -48,15 +51,33 @@ impl App {
         self.browse = None;
         self.with_engine(|e| e.play(self.selected));
     }
+    pub(super) fn flush_navigation(&mut self) -> bool {
+        if let Some((i, _)) = self.interaction.pending.take() {
+            self.select_song(i);
+            true
+        } else {
+            false
+        }
+    }
+    pub(super) fn playing_selected(&self, v: &View) -> bool {
+        v.playing && v.snap.as_ref().is_some_and(|s| s.song == self.selected)
+    }
     pub(super) fn play_pause(&mut self, v: &View) {
-        self.interaction.pending = None;
-        if v.playing {
+        if !self.flush_navigation() && self.playing_selected(v) {
             self.with_engine(|e| e.toggle_pause());
         } else {
             self.play_selected();
         }
     }
     pub(super) fn stop(&mut self) {
+        if self.tab == WorkspaceTab::Pattern
+            && self.follow
+            && let Some(s) = self.view().snap.filter(|s| s.song == self.selected)
+        {
+            self.browse = Some(s.section);
+            self.interaction.order_pos = Some(s.form_pos);
+            self.follow = false;
+        }
         self.interaction.pending = None;
         self.with_engine(|e| {
             e.stop();
@@ -84,10 +105,17 @@ impl App {
     }
     pub(super) fn step_song(&mut self, delta: isize, v: &View) {
         let from = self.interaction.pending.map_or(self.selected, |p| p.0);
-        self.navigate(
-            (from as isize + delta).rem_euclid(self.songs.len() as isize) as usize,
-            v,
-        );
+        let rows = self.matches();
+        if rows.is_empty() {
+            return;
+        }
+        let i = rows
+            .iter()
+            .position(|&i| i == from)
+            .map_or(if delta > 0 { 0 } else { rows.len() - 1 }, |i| {
+                (i as isize + delta).rem_euclid(rows.len() as isize) as usize
+            });
+        self.navigate(rows[i], v);
     }
     pub(super) fn settle_navigation(&mut self, ctx: &egui::Context, now: Instant) {
         if let Some((i, deadline)) = self.interaction.pending {
@@ -135,6 +163,29 @@ impl App {
                     .any(|&b| b > 0.001))
     }
     pub(super) fn escape(&mut self, ctx: &egui::Context) -> bool {
+        // Filter egui's repeated key events before routing them to the global
+        // shortcuts. Plus and minus are volume controls only in Listen.
+        let volume = self.tab == WorkspaceTab::Listen && !self.stage_mode;
+        ctx.input_mut(|i| {
+            i.events.retain(|event| match event {
+                egui::Event::Key {
+                    key,
+                    repeat: true,
+                    pressed: true,
+                    ..
+                } => match key {
+                    Key::ArrowUp
+                    | Key::ArrowDown
+                    | Key::ArrowLeft
+                    | Key::ArrowRight
+                    | Key::OpenBracket
+                    | Key::CloseBracket => true,
+                    Key::Plus | Key::Equals | Key::Minus => volume,
+                    _ => false,
+                },
+                _ => true,
+            })
+        });
         if !ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
             return false;
         }
@@ -142,6 +193,13 @@ impl App {
         let search = egui::Id::new("library-search");
         if egui::Popup::is_any_open(ctx) {
             egui::Popup::close_all(ctx);
+        } else if let Some(id) = self
+            .interaction
+            .focused
+            .take()
+            .filter(|&id| ctx.memory(|m| m.had_focus_last_frame(id) || m.has_focus(id)))
+        {
+            ctx.memory_mut(|m| m.surrender_focus(id));
         } else if self.dialog.is_some() {
             self.dialog = None;
         } else if self.interaction.navigation {
@@ -172,5 +230,106 @@ impl App {
         self.closing = true;
         self.remember();
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+}
+
+impl App {
+    pub(super) fn ensure_playing(&mut self, v: &View) {
+        if !self.playing_selected(v) {
+            self.play_selected();
+        }
+    }
+    pub(super) fn loop_shown(&mut self, v: &View) {
+        let pos = self.order_pos_for_section(v, self.shown_section(v));
+        let current = self.playing_selected(v);
+        let same = current && v.snap.as_ref().is_some_and(|s| s.form_pos == pos);
+        self.interaction.pending = None;
+        self.with_engine(|e| {
+            if same && v.loop_mode == LoopMode::LoopSection {
+                e.set_loop_mode(LoopMode::SongDefault);
+                return;
+            }
+            if !current {
+                e.play_from(self.selected, pos, 0);
+            } else if !same {
+                e.seek(pos, 0);
+            }
+            e.set_paused(false);
+            e.set_loop_mode(LoopMode::LoopSection);
+        });
+    }
+    pub(super) fn save_focused(&mut self, ctx: &egui::Context, v: &View) {
+        let focused = ctx.memory(|m| m.focused());
+        if focused.is_some_and(|id| {
+            ctx.data(|d| d.get_temp::<bool>(id.with("invalid-number")) == Some(true))
+        }) {
+            self.set_status("Not saved. Enter a valid number.", RED_LED);
+            return;
+        }
+        let i = self.selected;
+        let sec = self.shown_section(v);
+        let song = &self.songs[i];
+        let form = self.active_form(v);
+        let before = self.lib.songs[i].clone();
+        let edit = if self.tab == WorkspaceTab::Pattern {
+            if focused == Some(egui::Id::new("order-field")) {
+                Some(editor::set_form(
+                    &mut self.lib.songs[i],
+                    form,
+                    &self.form_buf,
+                ))
+            } else if focused == Some(egui::Id::new("chord-field")) {
+                if self.chords_buf_key != (i, sec) {
+                    self.set_status("Not saved. The section changed.", RED_LED);
+                    return;
+                }
+                Some(editor::set_section_chords(
+                    &mut self.lib.songs[i],
+                    &song.sections[sec].name,
+                    &self.chords_buf,
+                ))
+            } else if focused == Some(egui::Id::new("note-field")) {
+                let (_, s, t, r, alt) = self.cell_buf_key;
+                if self.cell_buf_key.0 != i
+                    || s != sec
+                    || t != self.cursor_track
+                    || r != self.cursor_row
+                    || alt
+                        != v.snap
+                            .as_ref()
+                            .filter(|s| s.song == i && v.playing)
+                            .and_then(|s| s.choice.get(sec)?.get(t))
+                            .copied()
+                            .unwrap_or(0)
+                {
+                    self.set_status(
+                        "The selected cell changed. Check it before saving.",
+                        RED_LED,
+                    );
+                    return;
+                }
+                Some(editor::set_cell(
+                    &mut self.lib.songs[i],
+                    &song.sections[s].name,
+                    &song.tracks[t].name,
+                    alt,
+                    r,
+                    &self.cell_buf,
+                ))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        if let Some(result) = edit {
+            if let Err(err) = result {
+                self.set_status(format!("Not saved. {err}"), RED_LED);
+                return;
+            }
+            self.history.push(before);
+            self.commit_song_edit(i);
+        }
+        self.save_current_song();
     }
 }

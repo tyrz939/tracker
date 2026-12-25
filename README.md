@@ -9,15 +9,17 @@ cargo run
 ```
 
 
-RT opens in **Listen** on first launch. Search by title, song ID or mood, or choose a collection. Click a song to select it. Double-click or press Enter to play. Browsing during playback leaves the current song running. Press **F2** or click the playing indicator to find it again. Hover a title for its ID.
+RT opens in **Listen** on first launch. Search by title, song ID or mood, or choose a collection. Click a song to select it. Double-click or press Enter to play. During playback, single-click another song for **Play**, **Edit** and **Export WAV**. You can edit or export it while the current song keeps playing. Press **F2** or click the playing indicator to find it again. Hover a title for its ID.
 
 The track list shows notes from the first bar when stopped and levels during playback. Click **Mute** or **Solo** again to undo, or **Unmute all** to reset everything. Click a track name to open it in Pattern. Click a timeline section to jump and double-click to loop. Times estimate one pass at the current speed, excluding repeats and the reverb tail. **More** includes restart, transpose, octave, speed reset and the seed that chooses the arrangement.
 
-**Pattern** lets you click a cell and choose **Pick note**, **Effects** or **Pick chord**. The chord picker changes the bar containing the cursor. To edit by hand, type a cell, chord sequence or section order and click **Set** or press Enter. Click a row number to jump. Select a section and use **Earlier** or **Later** to move it. Double-click a section in the order list to hear it on repeat.
+**Pattern** lets you click a cell and choose **Pick note**, **Effects** or **Pick chord**. The chord picker changes the bar containing the cursor. To edit by hand, type a cell, chord sequence or section order and click **Apply** or press Enter. Click a row number to jump. Select a section and use **Earlier** or **Later** to move it. Double-click a section or click **Hear part** to repeat it. Row numbers are decimal by default. Choose **Hex rows** for hexadecimal or **Show codes** to see the stored notes. **Move** sets how far the cursor advances after note entry.
 
-In **Instruments**, select a sound, then use **Play C**, double-click or play the keyboard to audition it. Instrument changes are for this session only. Use **Mixer** to change a track’s instrument or level. Drag sliders, click their numbers to type exact values or double-click the rail to reset. Use Shift + wheel to scroll tracks sideways.
+In **Instruments**, select a sound, then use **Play C**, double-click or play the keyboard to audition it. Use **Use on track** to assign it. In **Mixer**, click an instrument name to search, preview and assign a replacement. Assignments and levels are saved with the song. Edits to the sound itself last for this session only. Drag sliders, click their numbers to type exact values or double-click the rail to reset. Use Shift + wheel to scroll tracks sideways.
 
-**Song** creates songs, saves to the sketchbook, reloads disk edits and exports WAV files. **F7** exports to the working directory’s `exports` folder. Click **Open folder** when done. On Windows RT remembers the last song, volume, workspace and window size in `%APPDATA%\RT\player.json`. Missing or invalid settings are ignored.
+**Song** creates songs, saves to the sketchbook, reloads disk edits and exports WAV files. Name a new song with **F6**. Saving a song from another collection creates an edited copy in `data/sketch` and selects it. Further saves update that file. Use **Song → Rename song** for your own songs. Undo history is separate for each song and clears on reload.
+
+**F7** exports the highlighted song to the working directory’s `exports` folder. Repeated exports get numbered filenames. The WAV ignores live mute, solo, playback speed and transpose. Click **Open folder** when done. On Windows RT remembers the last song, volume, workspace and window size in `%APPDATA%\RT\player.json`. Missing or invalid settings are ignored.
 
 The bottom key labels are clickable. Press **F12** to use Tab and Shift+Tab to navigate controls, then Enter or Space to activate. F12 or Esc returns to tracker shortcuts.
 
@@ -26,7 +28,7 @@ The bottom key labels are clickable. Press **F12** to use Tab and Shift+Tab to n
 | Ctrl+F or / | Find a song, then use Up / Down and Enter |
 | Space / Esc | Play or pause / dismiss the active menu, field, dialog or Stage first, otherwise stop |
 | Enter or Shift+Space | Restart outside a field or library selection |
-| Page Up / Page Down | Previous / next song |
+| Page Up / Page Down | Previous / next song in the filtered library |
 | Left / Right in Listen | Previous / next section |
 | + / − in Listen | Raise / lower volume |
 | F1 / F11 | Help / full-screen Stage. Move the mouse to reveal hidden controls |
@@ -34,7 +36,7 @@ The bottom key labels are clickable. Press **F12** to use Tab and Shift+Tab to n
 | F6 / F7 / F8 | New song / export WAV / toggle section loop |
 | Ctrl+Up / Ctrl+Down in Listen | Select a track |
 | F9 / F10 | Toggle mute / solo on the selected track |
-| Ctrl+S / Ctrl+R | Save song / reload library |
+| Ctrl+S / Ctrl+R | Apply the active field and save / reload library |
 | Ctrl+Z / Ctrl+Y | Undo / redo song edit |
 | Ctrl+1 / Ctrl+2 / Ctrl+3 in Pattern | Focus the note / chords / section order field |
 | Tab / F | Toggle editing / follow playback outside edit mode |

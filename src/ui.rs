@@ -1,10 +1,12 @@
 //! Listening, live editing and playback. Audio telemetry is sampled once per frame.
 mod controls;
+mod files;
 mod keys;
 #[cfg(test)]
 mod layout_tests;
 mod listening;
 mod pattern;
+mod picker;
 mod player;
 mod preferences;
 mod slider;
@@ -128,11 +130,17 @@ fn bus_color(bus: usize) -> Color32 {
 
 #[derive(Clone, Copy, PartialEq)]
 enum Dialog {
+    New,
+    Rename,
+    PickInstrument,
+    UseInstrument,
     Help,
     Reload,
     Close,
 }
 pub struct App {
+    docs: files::Documents,
+    picker: picker::Picker,
     interaction: controls::Interaction,
     dialog: Option<Dialog>,
     inst_dirty: bool,
@@ -171,7 +179,7 @@ pub struct App {
     edit_step: usize,
     edit_octave: i32,
     cell_buf: String,
-    cell_buf_key: (usize, usize, usize, usize),
+    cell_buf_key: (usize, usize, usize, usize, usize),
     chords_buf: String,
     chords_buf_key: (usize, usize),
     form_buf: String,
@@ -259,6 +267,8 @@ impl App {
             .unwrap_or(0);
 
         let mut app = App {
+            docs: files::Documents::load(&lib, sketch_dir.as_deref()),
+            picker: Default::default(),
             interaction: controls::Interaction {
                 preview: preview.is_some(),
                 ..Default::default()
@@ -295,7 +305,7 @@ impl App {
             edit_step: 1,
             edit_octave: 4,
             cell_buf: String::new(),
-            cell_buf_key: (usize::MAX, 0, 0, 0),
+            cell_buf_key: (usize::MAX, 0, 0, 0, 0),
             chords_buf: String::new(),
             chords_buf_key: (usize::MAX, 0),
             form_buf: String::new(),
@@ -435,12 +445,19 @@ impl App {
 
     fn select_song(&mut self, idx: usize) {
         if idx < self.songs.len() && idx != self.selected {
+            self.docs.mixer_before = None;
+            self.docs
+                .histories
+                .insert(self.selected, std::mem::take(&mut self.history));
+            self.history = self.docs.histories.remove(&idx).unwrap_or_default();
             self.selected = idx;
+            self.track_filter = TrackFilter::All;
+            self.interaction.column_reveal = true;
             self.interaction.order_pos = None;
             self.browse = None;
             self.cursor_row = 0;
             self.cursor_track = 0;
-            self.history.clear();
+
             self.cell_buf_key.0 = usize::MAX;
             self.chords_buf_key.0 = usize::MAX;
             self.form_buf_key.0 = usize::MAX;
@@ -484,6 +501,9 @@ impl App {
         });
         self.selected =
             new_index.unwrap_or_else(|| self.selected.min(songs.len().saturating_sub(1)));
+        let generation = self.docs.generation + 1;
+        self.docs = files::Documents::load(&lib, Some(&dir));
+        self.docs.generation = generation;
         self.lib = lib;
         self.songs = songs;
         self.inst_names = inst_names;
@@ -511,84 +531,55 @@ impl App {
     }
 
     fn save_current_song(&mut self) {
+        let copy = !self.docs.owns(self.selected);
         match self.save_song(self.selected) {
-            Ok(path) => self.set_status(format!("Saved {}", path.display()), PHOSPHOR),
-            Err(message) => self.set_status(message, RED_LED),
+            Ok(path) => self.set_status(
+                format!(
+                    "Saved {}{} to {}",
+                    if copy { "copy: " } else { "" },
+                    player::title(&self.songs[self.selected].name),
+                    path.strip_prefix(std::env::current_dir().unwrap_or_default())
+                        .unwrap_or(&path)
+                        .display()
+                ),
+                PHOSPHOR,
+            ),
+            Err(err) => self.set_status(err, RED_LED),
         }
     }
-    fn save_song(&mut self, index: usize) -> Result<PathBuf, String> {
-        let song = &self.lib.songs[index];
-        let toml_text = editor::song_to_toml(song);
-        let dir = self
-            .sketch_dir
-            .clone()
-            .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/data/sketch")));
-        let safe_name: String = song
-            .name
-            .chars()
-            .map(|c| {
-                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
-                    c
-                } else {
-                    '-'
-                }
-            })
-            .collect();
-        let path = dir.join(format!("{safe_name}.toml"));
-        std::fs::create_dir_all(&dir)
-            .and_then(|_| std::fs::write(&path, toml_text))
-            .map_err(|e| format!("Could not save {}. {e}", path.display()))?;
-        self.dirty_songs.remove(&index);
-        Ok(path)
+    fn export_target(&self) -> usize {
+        if self.tab == WorkspaceTab::Listen && !self.stage_mode {
+            self.interaction
+                .highlight
+                .filter(|i| self.matches().contains(i))
+                .unwrap_or(self.selected)
+        } else {
+            self.selected
+        }
     }
-    fn create_new_song(&mut self) {
-        let mut n = 1usize;
-        let name = loop {
-            let cand = format!("custom-{n:02}");
-            if self.lib.songs.iter().all(|s| s.name != cand) {
-                break cand;
-            }
-            n += 1;
-        };
-        let song = editor::new_song_template(&name, &self.inst_names);
-        let by_name: BTreeMap<&str, usize> = self
-            .lib
-            .instruments
-            .iter()
-            .enumerate()
-            .map(|(i, x)| (x.name.as_str(), i))
-            .collect();
-        let compiled = SongData::new(&song, &|k| by_name.get(k).copied().unwrap_or(0));
-        self.lib.songs.push(song);
-        self.songs.push(compiled.clone());
-        let idx = self.songs.len() - 1;
-        self.with_engine(|e| {
-            e.add_song(compiled);
-        });
-        self.bank_filter = None;
-        self.search.clear();
-        self.select_song(idx);
-        self.play_selected();
-        self.dirty_songs.insert(idx);
-        self.tab = WorkspaceTab::Pattern;
-        self.edit_mode = true;
-        self.follow = false;
-        self.set_status(
-            format!("Created {name}. Type notes on your keyboard."),
-            AMBER,
-        );
-    }
-
     fn start_wav_export(&mut self, seed: u32) {
+        let index = self.export_target();
+        self.export_song(index, seed);
+    }
+    fn export_song(&mut self, song_idx: usize, seed: u32) {
         if self.exporting {
             return;
         }
         let lib = self.lib.clone();
-        let song_idx = self.selected;
+
         let name = lib.songs[song_idx].name.clone();
         let out_dir = std::env::current_dir().unwrap_or_default().join("exports");
         self.interaction.export_folder = None;
-        let out_path = out_dir.join(format!("{name}-s{seed}.wav"));
+
+        self.docs.export_title = player::title(&name);
+        let stem = format!("{}-s{seed}", files::slug(&name));
+        let out_path = match files::reserve_wav(&out_dir, &stem) {
+            Ok(p) => p,
+            Err(err) => {
+                self.set_status(format!("Cannot export {name}. {err}"), RED_LED);
+                return;
+            }
+        };
         let slot = Arc::clone(&self.export_status);
         self.exporting = true;
         std::thread::spawn(move || {
@@ -608,7 +599,11 @@ impl App {
                         true,
                     )
                 }
-                Err(e) => (format!("WAV export failed. {e}"), false),
+
+                Err(e) => {
+                    let _ = std::fs::remove_file(&out_path);
+                    (format!("WAV export failed for {name}. {e}"), false)
+                }
             };
             if let Ok(mut g) = slot.lock() {
                 *g = Some(result);
@@ -652,10 +647,24 @@ impl App {
             .unwrap_or(0)
     }
 
-    /// Finds the first order index in the active form that plays `sec_idx`.
+    /// Prefer the exact occurrence selected in the active arrangement.
     fn order_pos_for_section(&self, v: &View, sec_idx: usize) -> usize {
         let song = &self.songs[self.selected];
         let form_ix = self.active_form(v);
+        let Some(form) = song.forms.get(form_ix) else {
+            return 0;
+        };
+        if let Some(pos) = v
+            .snap
+            .as_ref()
+            .filter(|s| s.song == self.selected && self.follow)
+            .map(|s| s.form_pos)
+            .or(self.interaction.order_pos)
+            && form.get(pos) == Some(&sec_idx)
+        {
+            return pos;
+        }
+
         song.forms
             .get(form_ix)
             .and_then(|f| f.iter().position(|&s| s == sec_idx))
@@ -673,7 +682,7 @@ impl eframe::App for App {
         {
             self.interaction.window_size = Some(ui.ctx().content_rect().size().into());
         }
-        if ui.input(|i| i.viewport().close_requested()) && !self.unsaved() {
+        if ui.input(|i| i.viewport().close_requested()) && !self.unsaved() && !self.exporting {
             self.remember();
         }
         let now = Instant::now();
@@ -689,7 +698,10 @@ impl eframe::App for App {
         } else if self.exporting {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
         }
-        if ui.input(|i| i.viewport().close_requested()) && !self.closing && self.unsaved() {
+        if ui.input(|i| i.viewport().close_requested())
+            && !self.closing
+            && (self.unsaved() || self.exporting)
+        {
             ui.ctx()
                 .send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.interaction.save_error = None;
@@ -707,7 +719,10 @@ impl eframe::App for App {
         if !self.escape(ui.ctx()) && self.dialog.is_none() {
             self.handle_keys(ui.ctx(), &v);
         }
-        if v.playing && v.snap.as_ref().is_some_and(|s| s.song != self.selected) {
+        if v.playing
+            && (self.stage_mode || self.tab == WorkspaceTab::Listen)
+            && v.snap.as_ref().is_some_and(|s| s.song != self.selected)
+        {
             v = self.view();
         }
         self.tracker_ui(ui, &mut v);
@@ -832,7 +847,7 @@ impl App {
             .get(sec_i)
             .map(|s| (s.bars * s.bar.max(1)) as usize)
             .unwrap_or(1);
-        let n_tracks = self.songs[song_i].tracks.len().max(1);
+        let tracks = self.visible_tracks(song_i, sec_i);
 
         let mut pressed_notes: Vec<i32> = Vec::new();
         let mut released_notes: Vec<i32> = Vec::new();
@@ -840,7 +855,6 @@ impl App {
         let mut action_restart = false;
         let action_toggle_edit = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Tab));
 
-        let mut action_save = false;
         let mut action_reload = false;
         let mut action_undo = false;
         let mut action_redo = false;
@@ -865,9 +879,7 @@ impl App {
             if inp.key_pressed(Key::Enter) {
                 action_restart = true;
             }
-            if ctrl && inp.key_pressed(Key::S) {
-                action_save = true;
-            }
+
             if ctrl && inp.key_pressed(Key::R) {
                 action_reload = true;
             }
@@ -972,9 +984,7 @@ impl App {
             self.edit_octave = (self.edit_octave + octave_delta).clamp(1, 6);
             self.set_status(format!("Keyboard octave {}", self.edit_octave), CYAN);
         }
-        if action_save {
-            self.save_current_song();
-        }
+
         if action_reload {
             self.request_reload();
         }
@@ -996,12 +1006,18 @@ impl App {
             self.cursor_row =
                 (self.cursor_row as isize + move_row).rem_euclid(rows as isize) as usize;
         }
-        if move_col != 0 {
+        if move_col != 0 && !tracks.is_empty() {
+            let i = tracks
+                .iter()
+                .position(|t| *t == self.cursor_track)
+                .unwrap_or(0);
             self.cursor_track =
-                (self.cursor_track as isize + move_col).rem_euclid(n_tracks as isize) as usize;
+                tracks[(i as isize + move_col).rem_euclid(tracks.len() as isize) as usize];
+            self.interaction.column_reveal = true;
         }
 
         if action_restart {
+            self.flush_navigation();
             self.play_selected();
         } else if action_toggle_play {
             self.play_pause(v);
@@ -1093,10 +1109,10 @@ impl App {
                     self.commit_song_edit(song_i);
                     self.set_status(
                         format!(
-                            "Wrote {} ({}) at {:02X} {}",
+                            "Wrote {} ({}) at {} {}",
                             view::note_name(midi),
                             tok,
-                            self.cursor_row,
+                            self.row_text(self.cursor_row),
                             tr_name
                         ),
                         PHOSPHOR,

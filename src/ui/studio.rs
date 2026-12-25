@@ -45,7 +45,7 @@ let list_h = (ui.available_height() - 4.0).max(80.0);
                             {
                                 continue;
                             }
-                            let resp = song_row(ui, &player::title(&inst.name), voice_tag(inst.voice), self.selected_inst == i, false);
+let resp=song_row(ui,&picker::instrument(&inst.name),voice_tag(inst.voice),self.selected_inst==i,false).on_hover_text(&inst.name);
                             if resp.clicked() {
                                 picked = Some((i,resp.double_clicked()));
                             }
@@ -74,8 +74,8 @@ let list_h = (ui.available_height() - 4.0).max(80.0);
 ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                     ui.horizontal_wrapped(|ui| {
                         let btn_w = theme::button_width(ui, "Play C", FONT, true).max(46.0);
-                        let title_w = (ui.available_width() - btn_w - 10.0).max(60.0);
-                        let raw_title = format!("{} [{}]", player::title(&inst.name), voice_tag(inst.voice));
+let title_w=(ui.available_width()-btn_w-theme::button_width(ui,"Use on track...",FONT,true)-24.).max(60.);
+let raw_title=format!("{} [{}]",picker::instrument(&inst.name),voice_tag(inst.voice));
                         let fitted = theme::fit_text(ui, &raw_title, FONT, title_w);
                         let (tr, _) = ui.allocate_exact_size(vec2(title_w, 24.0), Sense::hover());
                         ui.painter().with_clip_rect(tr).text(pos2(tr.left(), tr.center().y), Align2::LEFT_CENTER, fitted, FontId::monospace(FONT), AMBER);
@@ -83,7 +83,7 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                             if theme::tracker_button(ui, "Play C", false, PHOSPHOR).clicked() {
                                 audition = true;
                             }
-                        });
+if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.dialog=Some(Dialog::UseInstrument);self.picker.search.clear();}});
                     });
                     ui.add_space(4.0);
 
@@ -265,12 +265,20 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
         let song_i = self.selected;
         let editing = ui.input(|i| {
             i.pointer.any_pressed()
-                || i.pointer.any_released()
-                || i.events
-                    .iter()
-                    .any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))
+                || i.events.iter().any(|e| {
+                    matches!(
+                        e,
+                        egui::Event::Key {
+                            pressed: true,
+                            repeat: false,
+                            ..
+                        }
+                    )
+                })
         });
-        let previous = editing.then(|| self.lib.songs[song_i].clone());
+        if editing {
+            self.docs.mixer_before = Some(self.lib.songs[song_i].clone());
+        }
         let live = v.snap.as_ref().filter(|s| s.song == song_i && v.playing);
         let mut song_changed = false;
         let mut add_trk = false;
@@ -540,7 +548,13 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                         {
                             let ui = &mut ui.new_child(
                                 egui::UiBuilder::new()
-                                    .id_salt(("strip", song_i, ti))
+                                    .id_salt((
+                                        "strip",
+                                        self.docs.generation,
+                                        song_i,
+                                        ti,
+                                        &self.lib.songs[song_i].tracks[ti].name,
+                                    ))
                                     .max_rect(inner)
                                     .layout(egui::Layout::top_down(Align::LEFT)),
                             );
@@ -564,12 +578,13 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                                 let hdr_w = (inner.width() - del_w).max(40.0);
                                 let hdr_txt = theme::fit_text(
                                     ui,
-                                    &format!("{:02} {}", ti + 1, tr.name),
+                                    &format!("{:02} {}", ti + 1, picker::track(&tr.name)),
                                     FONT_SM,
                                     hdr_w - 2.0,
                                 );
-                                let (hr, _) =
+                                let (hr, res) =
                                     ui.allocate_exact_size(vec2(hdr_w, 20.0), Sense::hover());
+                                res.on_hover_text(&tr.name);
                                 ui.painter().with_clip_rect(hr).text(
                                     pos2(hr.left(), hr.center().y),
                                     Align2::LEFT_CENTER,
@@ -599,19 +614,18 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                             ui.add_space(2.0);
 
                             // Instrument picker
-                            ComboBox::from_id_salt(("trk-inst", ti))
-                                .width(inner.width())
-                                .selected_text(&tr.inst)
-                                .show_ui(ui, |ui| {
-                                    for name in &self.inst_names {
-                                        if ui
-                                            .selectable_value(&mut tr.inst, name.clone(), name)
-                                            .changed()
-                                        {
-                                            song_changed = true;
-                                        }
-                                    }
-                                });
+                            if ui
+                                .add_sized(
+                                    [inner.width(), 25.],
+                                    egui::Button::new(picker::instrument(&tr.inst)).truncate(),
+                                )
+                                .on_hover_text(format!("{} · Choose instrument", tr.inst))
+                                .clicked()
+                            {
+                                self.picker.track = ti;
+                                self.picker.search.clear();
+                                self.dialog = Some(Dialog::PickInstrument);
+                            }
 
                             // Track kind
                             ComboBox::from_id_salt(("trk-kind", ti))
@@ -636,14 +650,16 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                                 });
 
                             // Live vertical VU + faders
-                            let vu_h = (sr.height() - 288.).clamp(12., 156.);
-                            let (vr, _) =
-                                ui.allocate_exact_size(vec2(inner.width(), vu_h), Sense::hover());
-                            theme::paint_stereo_vu(ui.painter(), vr, pk, pk, pk, pk);
+                            ui.horizontal(|ui| {
+                                let (vr, _) =
+                                    ui.allocate_exact_size(vec2(23., 38.), Sense::hover());
+                                theme::paint_stereo_vu(ui.painter(), vr, pk, pk, pk, pk);
+                                ui.spacing_mut().slider_width = (inner.width() - 155.).max(36.);
+                                song_changed |= ui
+                                    .add(Slider::new(&mut tr.vel, 0.0..=1.3).text("Volume"))
+                                    .changed();
+                            });
 
-                            song_changed |= ui
-                                .add(Slider::new(&mut tr.vel, 0.0..=1.3).text("Volume"))
-                                .changed();
                             song_changed |= ui
                                 .add(Slider::new(&mut tr.pan, -1.0..=1.0).text("Pan"))
                                 .changed();
@@ -661,6 +677,13 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                 });
             });
 
+        if toggle_m.is_some()
+            || toggle_s.is_some()
+            || bus_mute_toggle.is_some()
+            || bus_solo_toggle.is_some()
+        {
+            self.ensure_playing(v);
+        }
         if let Some(ti) = toggle_m {
             self.with_engine(|e| e.toggle_mute(ti));
         }
@@ -680,10 +703,8 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                 .all(|&ti| live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false));
             self.with_engine(|e| {
                 for &ti in &members {
-                    let cur = e
-                        .playhead()
-                        .and_then(|s| s.muted.get(ti).copied())
-                        .unwrap_or(false);
+                    let cur = live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false);
+
                     if cur == all_muted {
                         e.toggle_mute(ti);
                     }
@@ -703,10 +724,8 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                 .all(|&ti| live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false));
             self.with_engine(|e| {
                 for &ti in &members {
-                    let cur = e
-                        .playhead()
-                        .and_then(|s| s.solo.get(ti).copied())
-                        .unwrap_or(false);
+                    let cur = live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false);
+
                     if cur == all_solo {
                         e.toggle_solo(ti);
                     }
@@ -742,7 +761,7 @@ ui.spacing_mut().slider_width = if right_w < 800. { 66. } else { 92. };
                 self.set_status("Removed track", AMBER);
             }
         } else if song_changed {
-            if let Some(prev) = previous {
+            if let Some(prev) = self.docs.mixer_before.take() {
                 self.history.push(prev);
             }
             self.commit_song_edit(song_i);

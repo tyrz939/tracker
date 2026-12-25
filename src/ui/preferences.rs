@@ -41,6 +41,9 @@ impl Preferences {
         }
         if let Some(v) = self.volume.filter(|v| (0. ..=1.).contains(v)) {
             a.with_engine(|e| e.set_master(v));
+            if v == 0. {
+                a.set_status("Volume is zero. Raise Volume to hear audio.", AMBER);
+            }
         }
         a.tab = match self.workspace.as_str() {
             "Pattern" => WorkspaceTab::Pattern,

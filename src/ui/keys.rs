@@ -36,7 +36,7 @@ impl App {
                 let p = ui.painter();
                 let mut key_rect = r;
                 key_rect.set_right(r.left() + key_w);
-                p.rect_filled(r, 0, if res.hovered() { INK } else { CYAN });
+                p.rect_filled(r, 0, if res.hovered() { INK } else { STEEL });
                 p.rect_filled(key_rect, 0, WELL);
                 p.text(
                     key_rect.center(),
@@ -56,7 +56,7 @@ impl App {
                 if res
                     .on_hover_text(match key {
                         Key::F6 => "Create a new song without discarding edits",
-                        Key::F7 => "Render this song to a WAV file in exports",
+                        Key::F7 => player::EXPORT_HINT,
                         Key::F8 => "Repeat this section or return to normal playback",
                         Key::F9 | Key::F10 => "Toggle the selected track (Ctrl+Up/Down)",
                         _ => label,
@@ -93,34 +93,14 @@ impl App {
                     self.reveal = true;
                 }
             }
-            Key::F6 => self.create_new_song(),
+            Key::F6 => self.request_name(false),
             Key::F7 => self.start_wav_export(v.seed),
-            Key::F8 => {
-                let looping = v.loop_mode == LoopMode::LoopSection;
-                let pos = self.order_pos_for_section(v, self.shown_section(v));
-                self.with_engine(|e| {
-                    if !looping
-                        && v.playing
-                        && self.tab == WorkspaceTab::Pattern
-                        && self.browse.is_some()
-                    {
-                        e.seek(pos, 0);
-                    }
-                    if !looping && !v.playing {
-                        e.play_from(self.selected, pos, 0);
-                    }
-                    e.set_loop_mode(if looping {
-                        LoopMode::SongDefault
-                    } else {
-                        LoopMode::LoopSection
-                    });
-                });
-            }
+            Key::F8 => self.loop_shown(v),
+
             Key::F9 | Key::F10 => {
                 let i = self.cursor_track;
-                if !v.playing {
-                    self.play_selected();
-                }
+                self.ensure_playing(v);
+
                 self.with_engine(|e| {
                     if key == Key::F9 {
                         e.toggle_mute(i)
@@ -134,6 +114,10 @@ impl App {
         }
     }
     pub(super) fn global_keys(&mut self, ctx: &egui::Context, v: &View) -> bool {
+        if ctx.input(|i| (i.modifiers.ctrl || i.modifiers.command) && i.key_pressed(Key::S)) {
+            self.save_focused(ctx, v);
+            return true;
+        }
         if egui::Popup::is_any_open(ctx) {
             return true;
         }
@@ -245,9 +229,15 @@ impl App {
             i.key_pressed(Key::ArrowRight) as isize - i.key_pressed(Key::ArrowLeft) as isize
         });
         if jump != 0 {
-            let len = self.songs[self.selected].forms[self.active_form(v)]
-                .len()
-                .max(1);
+            let Some(form) = self.songs[self.selected]
+                .forms
+                .get(self.active_form(v))
+                .filter(|f| !f.is_empty())
+            else {
+                return true;
+            };
+            let len = form.len();
+
             let pos = v.snap.as_ref().map_or(0, |s| s.form_pos);
             let to = (pos as isize + jump).rem_euclid(len as isize) as usize;
             self.with_engine(|e| {

@@ -1,6 +1,22 @@
 use super::*;
 impl App {
-    fn visible_tracks(&self, song_i: usize, sec_i: usize) -> Vec<usize> {
+    fn clamp_track(&mut self, i: usize, s: usize) {
+        let tracks = self.visible_tracks(i, s);
+        if !tracks.contains(&self.cursor_track)
+            && let Some(&t) = tracks.first()
+        {
+            self.cursor_track = t;
+            self.interaction.column_reveal = true;
+        }
+    }
+    pub(super) fn row_text(&self, row: usize) -> String {
+        if self.interaction.hex {
+            format!("{row:02X}")
+        } else {
+            format!("{row:02}")
+        }
+    }
+    pub(super) fn visible_tracks(&self, song_i: usize, sec_i: usize) -> Vec<usize> {
         let song = &self.songs[song_i];
         let n = song.tracks.len();
         let orchestral_like = song.hall.is_some() || song.stage.is_some() || n > 8;
@@ -49,7 +65,8 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             if theme::tracker_button_sm(ui, "+ Add", false, PHOSPHOR).clicked() {
                 let before = self.lib.songs[song_idx].clone();
-                let name = editor::add_blank_section(&mut self.lib.songs[song_idx], 4);
+                let name = editor::blank_in(&mut self.lib.songs[song_idx], 4, form_ix);
+                self.interaction.order_pos = Some(form.len());
                 self.history.push(before);
                 self.commit_song_edit(song_idx);
                 if let Some(si) = self.songs[song_idx]
@@ -70,8 +87,9 @@ impl App {
                     .map(|s| s.name.clone())
                 {
                     let before = self.lib.songs[song_idx].clone();
-                    match editor::duplicate_section(&mut self.lib.songs[song_idx], &sec_name) {
+                    match editor::duplicate_in(&mut self.lib.songs[song_idx], &sec_name, form_ix) {
                         Ok(new_name) => {
+                            self.interaction.order_pos = Some(form.len());
                             self.history.push(before);
                             self.commit_song_edit(song_idx);
                             if let Some(si) = self.songs[song_idx]
@@ -88,14 +106,15 @@ impl App {
                     }
                 }
             }
-            let sect_loop = v.loop_mode == LoopMode::LoopSection;
-            if theme::tracker_button_sm(ui, "Loop", sect_loop, AMBER).clicked() {
-                let next = if sect_loop {
-                    LoopMode::SongDefault
-                } else {
-                    LoopMode::LoopSection
-                };
-                self.with_engine(|e| e.set_loop_mode(next));
+            let sect_loop = v.loop_mode == LoopMode::LoopSection
+                && snap.is_some_and(|s| {
+                    s.form_pos == self.order_pos_for_section(v, self.shown_section(v))
+                });
+            if theme::tracker_button_sm(ui, "Hear part", sect_loop, AMBER)
+                .on_hover_text("Play just this section on repeat (F8)")
+                .clicked()
+            {
+                self.loop_shown(v);
             }
         });
         ui.add_space(4.0);
@@ -114,13 +133,13 @@ impl App {
             let resp = ui.add(
                 TextEdit::singleline(&mut self.form_buf)
                     .id(egui::Id::new("order-field"))
-                    .desired_width((ui.available_width() - 48.).max(60.)),
+                    .desired_width((ui.available_width() - 62.).max(60.)),
             );
             let enter = resp
                 .on_hover_text("Type section names in order and press Enter (Ctrl+3 to focus)")
                 .lost_focus()
                 && ui.input(|i| i.key_pressed(Key::Enter));
-            if theme::tracker_button_sm(ui, "Set", false, CYAN)
+            if theme::tracker_button_sm(ui, "Apply", false, CYAN)
                 .on_hover_text("Apply this section order (Enter)")
                 .clicked()
                 || enter
@@ -375,7 +394,7 @@ impl App {
             if let Some(s) = chord {
                 self.chords_buf = s;
             }
-            if theme::tracker_button_sm(ui, "Set", false, CYAN)
+            if theme::tracker_button_sm(ui, "Apply", false, CYAN)
                 .on_hover_text("Apply these chords (Enter)")
                 .clicked()
                 || enter
@@ -413,9 +432,18 @@ impl App {
                 self.lib.songs[song_i] = next;
                 self.commit_song_edit(song_i);
             }
-            if theme::tracker_button_sm(ui, &format!("Step {}", self.edit_step), false, AMBER)
-                .on_hover_text("Rows to advance after each note")
-                .clicked()
+            if theme::tracker_button_sm(
+                ui,
+                &format!(
+                    "Move {} row{}",
+                    self.edit_step,
+                    if self.edit_step == 1 { "" } else { "s" }
+                ),
+                false,
+                AMBER,
+            )
+            .on_hover_text("Rows to advance after each note")
+            .clicked()
             {
                 self.edit_step = match self.edit_step {
                     0 => 1,
@@ -436,7 +464,11 @@ impl App {
             }
             if theme::tracker_button_sm(
                 ui,
-                if self.raw_view { "Raw" } else { "Notes" },
+                if self.raw_view {
+                    "Show notes"
+                } else {
+                    "Show codes"
+                },
                 self.raw_view,
                 CYAN,
             )
@@ -444,9 +476,16 @@ impl App {
             {
                 self.raw_view = !self.raw_view;
             }
+            if theme::tracker_button_sm(ui, "Hex rows", self.interaction.hex, CYAN)
+                .on_hover_text("Use hexadecimal row numbers instead of decimal")
+                .clicked()
+            {
+                self.interaction.hex = !self.interaction.hex;
+            }
         });
 
         // Quick Cell & Effect Editor bar (always accessible when editing or inspecting a cell)
+        self.clamp_track(song_i, sec_i);
         let cur_track_name = self.songs[song_i]
             .tracks
             .get(self.cursor_track)
@@ -460,7 +499,7 @@ impl App {
                     .copied()
             })
             .unwrap_or(0);
-        let key = (song_i, sec_i, self.cursor_track, self.cursor_row);
+        let key = (song_i, sec_i, self.cursor_track, self.cursor_row, cur_alt);
         if self.cell_buf_key != key {
             let toks = editor::expanded_tokens(
                 &self.lib.songs[song_i],
@@ -478,8 +517,8 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.label(
                 RichText::new(format!(
-                    "Row {:02X}    Track {:02}   {}",
-                    self.cursor_row,
+                    "Row {}    Track {:02}   {}",
+                    self.row_text(self.cursor_row),
                     self.cursor_track + 1,
                     cur_track_name
                 ))
@@ -551,9 +590,9 @@ impl App {
             });
             let apply = choice.is_some();
             if let Some(s) = choice {
-                self.cell_buf = s;
+                self.cell_buf = editor::replace_pitch(&self.cell_buf, &s);
             }
-            if theme::tracker_button_sm(ui, "Set", false, CYAN)
+            if theme::tracker_button_sm(ui, "Apply", false, CYAN)
                 .on_hover_text("Apply this cell (Enter)")
                 .clicked()
                 || enter
@@ -573,8 +612,9 @@ impl App {
                         self.commit_song_edit(song_i);
                         self.set_status(
                             format!(
-                                "Set [{:02X} {cur_track_name}] = {}",
-                                self.cursor_row, self.cell_buf
+                                "Set [{} {cur_track_name}] = {}",
+                                self.row_text(self.cursor_row),
+                                self.cell_buf
                             ),
                             PHOSPHOR,
                         );
@@ -662,15 +702,18 @@ impl App {
         // Orchestral / large-track filter bar (hide silent tracks or focus one choir bus).
         let orchestral_like =
             self.songs[song_i].hall.is_some() || self.songs[song_i].stage.is_some() || n_tracks > 8;
-        let vis_tracks = self.visible_tracks(song_i, sec_i);
+        let old_filter = self.track_filter;
         if orchestral_like {
             ui.add_space(2.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new(format!("View {}/{n_tracks}", vis_tracks.len()))
-                        .monospace()
-                        .size(FONT_SM)
-                        .color(DIM),
+                    RichText::new(format!(
+                        "View {}/{n_tracks}",
+                        self.visible_tracks(song_i, sec_i).len()
+                    ))
+                    .monospace()
+                    .size(FONT_SM)
+                    .color(DIM),
                 );
                 if theme::tracker_button_sm(ui, "All", self.track_filter == TrackFilter::All, CYAN)
                     .clicked()
@@ -705,7 +748,7 @@ impl App {
                 }
                 if self.songs[song_i].hall.is_some() {
                     let badge = if v.fallback {
-                        "Synth fallback"
+                        "Orchestra samples missing"
                     } else {
                         "Sampled hall"
                     };
@@ -714,11 +757,19 @@ impl App {
                             .monospace()
                             .size(FONT_SM)
                             .color(if v.fallback { AMBER } else { PHOSPHOR }),
+                    )
+                    .on_hover_text(
+                        "Without the orchestra sample pack, RT uses synthesized sounds.",
                     );
                 }
             });
         }
-        ui.add_space(4.0);
+        if self.track_filter != old_filter {
+            self.clamp_track(song_i, sec_i);
+            self.interaction.column_reveal = true;
+        }
+        let vis_tracks = self.visible_tracks(song_i, sec_i);
+        ui.add_space(4.);
 
         // Pattern Grid Well
         let avail_h = ui.available_height().max(80.0);
@@ -738,6 +789,21 @@ impl App {
                 // Channel headers
                 let (h_rect, h_resp) =
                     ui.allocate_exact_size(vec2(total_w, HEAD_H), Sense::click());
+                if self.interaction.column_reveal
+                    && let Some(col) = vis_tracks.iter().position(|&t| t == self.cursor_track)
+                {
+                    ui.scroll_to_rect(
+                        Rect::from_min_size(
+                            pos2(
+                                h_rect.left() + GUTTER_W + CHORD_W + col as f32 * col_w,
+                                h_rect.top(),
+                            ),
+                            vec2(col_w, HEAD_H),
+                        ),
+                        Some(Align::Center),
+                    );
+                    self.interaction.column_reveal = false;
+                }
                 h_resp
                     .clone()
                     .on_hover_text("M mutes a track. S plays it solo.");
@@ -803,9 +869,11 @@ impl App {
             });
 
         if let Some(ti) = mute_toggle {
+            self.ensure_playing(v);
             self.with_engine(|e| e.toggle_mute(ti));
         }
         if let Some(ti) = solo_toggle {
+            self.ensure_playing(v);
             self.with_engine(|e| e.toggle_solo(ti));
         }
         if let Some(row) = jump_to_row {
@@ -845,7 +913,7 @@ impl App {
 
     #[allow(clippy::too_many_arguments)]
     fn paint_channel_headers(
-        &self,
+        &mut self,
         ui: &Ui,
         rect: Rect,
         resp: &egui::Response,
@@ -951,7 +1019,7 @@ impl App {
                 } else if s_rect.contains(pos) {
                     *solo_toggle = Some(i);
                 } else if col_r.contains(pos) {
-                    *mute_toggle = Some(i);
+                    self.cursor_track = i;
                 }
             }
             if let Some(pos) = rclicked_pos
@@ -1077,7 +1145,7 @@ impl App {
         if let Some(row) = play_row.filter(|_| self.follow) {
             let y = rect.top() + row as f32 * ROW_H;
             ui.scroll_to_rect(
-                Rect::from_min_size(pos2(rect.left(), y), vec2(10.0, ROW_H)),
+                Rect::from_min_size(pos2(ui.clip_rect().center().x - 5., y), vec2(10.0, ROW_H)),
                 Some(Align::Center),
             );
         }
@@ -1140,12 +1208,8 @@ impl App {
                 );
             }
 
-            // Row number (hex)
-            let label = if row < 256 {
-                format!("{row:02X}")
-            } else {
-                format!("{row:03X}")
-            };
+            let label = self.row_text(row);
+
             let num_col = if is_play {
                 PHOSPHOR
             } else if is_cursor_row {

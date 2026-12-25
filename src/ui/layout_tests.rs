@@ -25,6 +25,8 @@ impl App {
             ring_pos: 0,
         }));
         App {
+            docs: files::Documents::load(&lib, None),
+            picker: Default::default(),
             interaction: Default::default(),
             dialog: None,
             closing: false,
@@ -56,7 +58,7 @@ impl App {
             edit_step: 1,
             edit_octave: 4,
             cell_buf: String::new(),
-            cell_buf_key: (usize::MAX, 0, 0, 0),
+            cell_buf_key: (usize::MAX, 0, 0, 0, 0),
             chords_buf: String::new(),
             chords_buf_key: (usize::MAX, 0),
             form_buf: String::new(),
@@ -439,7 +441,15 @@ fn overlays_fit_the_viewport() {
     let ctx = egui::Context::default();
     let mut app = App::new_headless(&ctx);
     for size in [vec2(1024., 640.), vec2(1560., 920.), vec2(2560., 1440.)] {
-        for dialog in [Dialog::Help, Dialog::Reload, Dialog::Close] {
+        for dialog in [
+            Dialog::Help,
+            Dialog::Reload,
+            Dialog::Close,
+            Dialog::New,
+            Dialog::Rename,
+            Dialog::PickInstrument,
+            Dialog::UseInstrument,
+        ] {
             app.dialog = Some(dialog);
             let screen = Rect::from_min_size(pos2(0., 0.), size);
             let raw = egui::RawInput {
@@ -582,6 +592,8 @@ fn navigation_coalesces_until_settled() {
     let c = egui::Context::default();
     let mut a = App::new_headless(&c);
     let start = a.selected;
+    let rows = a.matches();
+    let pos = rows.iter().position(|i| *i == start).unwrap();
     frame(&c, &mut a, vec![]);
     for _ in 0..5 {
         frame(&c, &mut a, vec![key(Key::PageDown, true)]);
@@ -589,13 +601,13 @@ fn navigation_coalesces_until_settled() {
     assert_eq!(a.view().snap.unwrap().song, start);
     assert_eq!(
         a.interaction.pending.unwrap().0,
-        (start + 1) % a.songs.len()
+        rows[(pos + 1) % rows.len()]
     );
     frame(&c, &mut a, vec![key(Key::PageDown, false)]);
     tap(&c, &mut a, Key::PageDown);
     assert_eq!(a.view().snap.unwrap().song, start);
     a.settle_navigation(&c, Instant::now() + Duration::from_secs(1));
-    assert_eq!(a.view().snap.unwrap().song, (start + 2) % a.songs.len());
+    assert_eq!(a.view().snap.unwrap().song, rows[(pos + 2) % rows.len()]);
 }
 #[test]
 fn reload_follows_playing_name() {
@@ -669,7 +681,7 @@ fn status_survives_simultaneous_audio_export_and_edit_warnings() {
         "No device",
         "Could not save song",
         "Unsaved songs",
-        "Exporting WAV",
+        "Exporting",
         "Unmute all",
     ] {
         assert!(
@@ -778,7 +790,7 @@ fn invalid_order_input_is_preserved_for_repair() {
     frame(&c, &mut a, vec![]);
     let before = a.lib.songs[a.selected].forms.clone();
     a.form_buf = "no-such-section".into();
-    click(&c, &mut a, "Set");
+    click(&c, &mut a, "Apply");
     assert_eq!(a.form_buf, "no-such-section");
     assert_eq!(a.status_color, RED_LED);
     assert_eq!(a.lib.songs[a.selected].forms, before);
@@ -859,4 +871,467 @@ fn move_section_and_undo_with_mouse() {
     assert_ne!(app.lib.songs[i].forms, before);
     click(&ctx, &mut app, "Undo");
     assert_eq!(app.lib.songs[i].forms, before);
+}
+
+// Tests exercise the real library loader in a private sketchbook. No test
+// writes to the user's songs, exports or preferences.
+struct Sketchbook(PathBuf);
+impl Sketchbook {
+    fn new(a: &mut App) -> Self {
+        use std::fs;
+        let parent = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+        fs::create_dir_all(&parent).unwrap();
+        let dir = parent.join(format!(
+            "test-sketch-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&dir).unwrap();
+        let book = Self(dir);
+        for entry in fs::read_dir("data/sketch").unwrap().flatten() {
+            if entry.path().extension().is_some_and(|x| x == "toml") {
+                fs::copy(entry.path(), book.0.join(entry.file_name())).unwrap();
+            }
+        }
+        a.stop();
+        a.install_library(engine::library_live(&book.0).unwrap(), book.0.clone());
+        book
+    }
+}
+impl Drop for Sketchbook {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+#[test]
+fn edit_save_reload_and_restart_every_collection() {
+    let mut a = App::new_headless(&Default::default());
+    let book = Sketchbook::new(&mut a);
+    let mut banks = HashSet::new();
+    let ids = a
+        .songs
+        .iter()
+        .enumerate()
+        .filter(|(i, s)| banks.insert(SongBank::for_song(&s.name, *i)))
+        .map(|(_, s)| s.name.clone())
+        .collect::<Vec<_>>();
+    for id in ids {
+        let index = a.songs.iter().position(|s| s.name == id).unwrap();
+        a.select_song(index);
+        let owned = a.docs.owns(index);
+        let original = a.lib.songs[index].gain;
+        a.lib.songs[index].gain = 0.81;
+        a.commit_song_edit(index);
+        let path = a.save_song(index).unwrap_or_else(|e| panic!("{id}: {e}"));
+        let saved = a.songs[a.selected].name.clone();
+        assert_eq!(path.parent().unwrap(), book.0);
+        assert_eq!(owned, id == saved);
+        if !owned {
+            assert_eq!(a.lib.songs[index].gain, original);
+            assert!(player::title(&saved).contains("edited"));
+        }
+        a.lib.songs[a.selected].gain = 0.82;
+        a.commit_song_edit(a.selected);
+        assert_eq!(a.save_song(a.selected).unwrap(), path);
+        a.reload_from_disk();
+        assert_eq!(a.songs[a.selected].name, saved);
+        assert!(a.status.starts_with("Reloaded"), "{}", a.status);
+        let startup = engine::library_live(&book.0).unwrap();
+        assert!(crate::model::check(&startup).is_empty());
+        assert_eq!(
+            startup.songs.iter().find(|s| s.name == saved).unwrap().gain,
+            0.82
+        );
+        if !owned {
+            assert_eq!(
+                startup.songs.iter().find(|s| s.name == id).unwrap().gain,
+                original
+            );
+        }
+    }
+}
+#[test]
+fn invalid_save_and_numbered_exports_protect_existing_files() {
+    let mut a = App::new_headless(&Default::default());
+    let book = Sketchbook::new(&mut a);
+    let i = a.selected;
+    let path = a.save_song(i).unwrap();
+    let before = std::fs::read(&path).unwrap();
+    a.lib.songs[i].forms = vec!["MissingSection".into()];
+    assert!(a.save_song(i).is_err());
+    assert_eq!(std::fs::read(path).unwrap(), before);
+    let wav = files::reserve_wav(&book.0, "demo").unwrap();
+    std::fs::write(&wav, "old").unwrap();
+    assert!(
+        files::reserve_wav(&book.0, "demo")
+            .unwrap()
+            .ends_with("demo-2.wav")
+    );
+    assert_eq!(std::fs::read(wav).unwrap(), b"old");
+}
+#[test]
+fn changes_preserve_other_effects_and_bar_lanes() {
+    let lib = engine::library();
+    let mut s = lib
+        .songs
+        .iter()
+        .find(|s| s.sections.values().any(|x| x.tempo.is_some()))
+        .unwrap()
+        .clone();
+    let name = s
+        .sections
+        .iter()
+        .find(|(_, x)| x.tempo.is_some())
+        .unwrap()
+        .0
+        .clone();
+    let bar = s.sec_bar(&s.sections[&name]);
+    let bars = s.sections[&name].bars;
+    let original =
+        crate::pattern::tempo(s.sections[&name].tempo.as_ref().unwrap(), bars, bar).unwrap();
+    for n in [bars + 1, bars, 1] {
+        editor::resize_section_bars(&mut s, &name, n).unwrap();
+        let lane =
+            crate::pattern::tempo(s.sections[&name].tempo.as_ref().unwrap(), n, bar).unwrap();
+        if n == bars {
+            assert_eq!(lane, original);
+        }
+    }
+    let t = s.tracks[0].name.clone();
+    let token = editor::replace_pitch("5!:e6:v46", "5,");
+    assert_eq!(token, "5,!:e6:v46");
+    editor::set_cell(&mut s, &name, &t, 0, 0, &token).unwrap();
+    editor::set_cell_fx(&mut s, &name, &t, 0, 0, "e4").unwrap();
+    assert_eq!(editor::expanded_tokens(&s, &name, &t, 0)[0], "5,!:v46:e4");
+}
+#[test]
+fn key_repeats_do_not_trigger_transport_or_commands() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.stop();
+    for k in [Key::Enter, Key::Space, Key::F6, Key::F9, Key::F10, Key::F11] {
+        // egui calculates repeat from keys_down, regardless of the incoming flag.
+        let _ = c.run_ui(
+            egui::RawInput {
+                events: vec![key(k, true)],
+                ..Default::default()
+            },
+            |_| {},
+        );
+        frame(&c, &mut a, vec![key(k, true)]);
+
+        frame(&c, &mut a, vec![key(k, false)]);
+        assert!(
+            a.dialog.is_none() && !a.stage_mode && !a.view().playing,
+            "{k:?}"
+        );
+    }
+}
+#[test]
+fn escape_blurs_fields_before_stopping() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    frame(&c, &mut a, vec![]);
+    for field in ["note-field", "chord-field", "order-field"] {
+        let id = egui::Id::new(field);
+        c.memory_mut(|m| m.request_focus(id));
+        frame(&c, &mut a, vec![]);
+        assert!(c.memory(|m| m.has_focus(id)));
+        tap(&c, &mut a, Key::Escape);
+        assert!(a.view().playing, "{field}");
+        assert!(!c.memory(|m| m.has_focus(id)));
+    }
+    tap(&c, &mut a, Key::Escape);
+    assert!(!a.view().playing);
+}
+#[test]
+fn pending_song_wins_over_old_playback_and_respects_filters() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    for k in [Key::Space, Key::Enter] {
+        a.search = if k == Key::Space {
+            "jane-1"
+        } else {
+            "demo-01-cracktro"
+        }
+        .into();
+        let expected = a.matches()[0];
+        tap(&c, &mut a, Key::PageDown);
+        assert_eq!(a.interaction.pending.unwrap().0, expected);
+        tap(&c, &mut a, k);
+        assert_eq!(a.view().snap.unwrap().song, expected);
+        assert!(a.interaction.pending.is_none());
+    }
+    a.tab = WorkspaceTab::Listen;
+    a.songs[a.selected].forms.clear();
+    tap(&c, &mut a, Key::ArrowRight);
+}
+#[test]
+fn edit_and_export_highlight_and_name_new_song_without_playback_change() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.tab = WorkspaceTab::Listen;
+    let old = a.selected;
+    let other = a.matches().into_iter().find(|&i| i != old).unwrap();
+    a.interaction.highlight = Some(other);
+    assert_eq!(a.export_target(), other);
+    click(&c, &mut a, "Edit");
+    assert_eq!(a.selected, other);
+    assert_eq!(a.view().snap.unwrap().song, old);
+    tap(&c, &mut a, Key::F6);
+    assert!(a.dialog == Some(Dialog::New));
+    a.docs.name = "New Test".into();
+    a.name_song(false).unwrap();
+    assert_eq!(a.songs[a.selected].name, "custom-new-test");
+    a.docs.name = "Another Day".into();
+    a.name_song(true).unwrap();
+    assert_eq!(player::title(&a.songs[a.selected].name), "Another Day");
+    assert_eq!(a.view().snap.unwrap().song, old);
+}
+
+#[test]
+fn repeated_part_and_new_sections_use_the_active_arrangement() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let i = a.selected;
+    a.stop();
+    let first = a.lib.songs[i].forms[0].clone();
+    let src = first.split_whitespace().next().unwrap();
+    a.lib.songs[i].forms = vec![first.clone(), format!("{src} {src}")];
+    let name = editor::duplicate_in(&mut a.lib.songs[i], src, 1).unwrap();
+    let blank = editor::blank_in(&mut a.lib.songs[i], 2, 1);
+    assert_eq!(a.lib.songs[i].forms[0], first);
+    assert!(a.lib.songs[i].forms[1].ends_with(&format!("{name} {blank}")));
+    a.commit_song_edit(i);
+    for seed in 1..100 {
+        a.change_seed(seed, false);
+        if a.active_form(&a.view()) == 1 {
+            break;
+        }
+    }
+    assert_eq!(a.active_form(&a.view()), 1);
+    for pos in [1, 2] {
+        let sec = a.songs[i].forms[1][pos];
+        a.browse = Some(sec);
+        a.follow = false;
+        a.interaction.order_pos = Some(pos);
+        a.loop_shown(&a.view());
+        let v = a.view();
+        assert_eq!(v.snap.unwrap().form_pos, pos);
+        assert!(v.loop_mode == LoopMode::LoopSection);
+        a.follow = true;
+        a.stop();
+        assert_eq!(a.shown_section(&a.view()), sec);
+    }
+}
+#[test]
+fn picker_assignment_history_is_local_to_each_song() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let i = a.selected;
+    let old = a.lib.songs[i].tracks[0].inst.clone();
+    let j = a.inst_names.iter().position(|n| n != &old).unwrap();
+    a.tab = WorkspaceTab::Mixer;
+    a.dialog = Some(Dialog::PickInstrument);
+    a.picker.search = a.inst_names[j].clone();
+    for _ in 0..4 {
+        frame(&c, &mut a, vec![]);
+    }
+    click(&c, &mut a, "Use");
+    assert_eq!(a.lib.songs[i].tracks[0].inst, a.inst_names[j]);
+    a.select_song((i + 1) % a.songs.len());
+    assert!(!a.history.can_undo());
+    a.select_song(i);
+    assert_eq!(
+        a.history.undo(a.lib.songs[i].clone()).unwrap().tracks[0].inst,
+        old
+    );
+    assert_eq!(picker::instrument("o2_fl"), "Flute");
+    assert_eq!(picker::track("vc"), "Cello");
+}
+#[test]
+fn focused_save_applies_valid_order_and_rejects_bad_text() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let book = Sketchbook::new(&mut a);
+    frame(&c, &mut a, vec![]);
+    let id = egui::Id::new("order-field");
+    c.memory_mut(|m| m.request_focus(id));
+    let orig = a.form_buf.clone();
+    a.form_buf = "NotASection".into();
+    a.save_focused(&c, &a.view());
+    assert!(a.status.starts_with("Not saved"), "{}", a.status);
+    a.form_buf = format!("{orig} {orig}");
+    let expected = a.form_buf.clone();
+    let form = a.active_form(&a.view());
+    a.save_focused(&c, &a.view());
+    let disk = engine::library_live(&book.0).unwrap();
+    assert_eq!(disk.songs[a.selected].forms[form], expected);
+}
+#[test]
+fn cursor_skips_filtered_tracks_and_alternatives_refresh_the_note() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.stop();
+    let i = a
+        .songs
+        .iter()
+        .position(|s| s.tracks.len() > 12 && s.tracks.iter().any(|t| t.bus != s.tracks[0].bus))
+        .unwrap();
+    a.select_song(i);
+    a.track_filter = TrackFilter::Bus(a.songs[i].tracks[0].bus);
+    let visible = a.visible_tracks(i, a.shown_section(&a.view()));
+    for t in visible.iter().cycle().skip(1).take(visible.len()) {
+        tap(&c, &mut a, Key::ArrowRight);
+        assert_eq!(a.cursor_track, *t);
+    }
+    a.track_filter = TrackFilter::All;
+    a.cursor_track = a.songs[i].tracks.len() - 1;
+    a.interaction.column_reveal = true;
+    frame(&c, &mut a, vec![]);
+    assert!(!a.interaction.column_reveal);
+    a.play_selected();
+    let mut v = a.view();
+    let sec = a.shown_section(&v);
+    let t = a.cursor_track;
+    let _ = c.run_ui(Default::default(), |ui| a.tracker_ui(ui, &mut v));
+    a.cell_buf = "stale".into();
+    v.snap.as_mut().unwrap().choice[sec][t] += 1;
+    let _ = c.run_ui(Default::default(), |ui| a.tracker_ui(ui, &mut v));
+    assert_ne!(a.cell_buf, "stale");
+}
+#[test]
+fn stopped_track_switches_start_the_selected_song() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    for (tab, button) in [(WorkspaceTab::Pattern, "M"), (WorkspaceTab::Mixer, "Solo")] {
+        a.stop();
+        a.tab = tab;
+        click(&c, &mut a, button);
+        let v = a.view();
+        assert!(v.playing, "{tab:?}");
+        let s = v.snap.unwrap();
+        assert!(s.muted[0] || s.solo[0]);
+    }
+    a.stop();
+    a.stage_mode = true;
+    let label = picker::track(&a.songs[a.selected].tracks[0].name);
+    click(&c, &mut a, &label);
+    assert!(a.view().snap.unwrap().muted[0]);
+}
+#[test]
+fn volume_zero_and_closing_mid_export_are_visible() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let p: preferences::Preferences = serde_json::from_str(r#"{"volume":0}"#).unwrap();
+    p.restore(&mut a);
+    assert!(a.status.contains("Volume is zero"));
+    a.exporting = true;
+    a.docs.export_title = "Example".into();
+    a.dialog = Some(Dialog::Close);
+    frame(&c, &mut a, vec![]);
+    assert!(
+        frame(&c, &mut a, vec![])
+            .iter()
+            .any(|t| t.text.contains("cancels the export of Example"))
+    );
+}
+
+fn pointer(pos: egui::Pos2, pressed: bool) -> egui::Event {
+    egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: Default::default(),
+    }
+}
+#[test]
+fn mixer_number_drag_undo_and_numeric_escape() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.tab = WorkspaceTab::Mixer;
+    frame(&c, &mut a, vec![]);
+    let labels = frame(&c, &mut a, vec![]);
+    let gain = labels.iter().find(|t| t.text == "Gain").unwrap();
+    let pos = labels
+        .iter()
+        .filter(|t| {
+            t.bbox.right() < gain.bbox.left()
+                && (t.bbox.center().y - gain.bbox.center().y).abs() < 4.
+                && t.text.parse::<f64>().is_ok()
+        })
+        .max_by(|a, b| a.bbox.right().total_cmp(&b.bbox.right()))
+        .unwrap()
+        .bbox
+        .center();
+    let before = a.lib.songs[a.selected].gain;
+    frame(&c, &mut a, vec![egui::Event::PointerMoved(pos)]);
+    frame(&c, &mut a, vec![pointer(pos, true)]);
+    let end = pos + vec2(31., 0.);
+    frame(&c, &mut a, vec![egui::Event::PointerMoved(end)]);
+    frame(&c, &mut a, vec![pointer(end, false)]);
+    assert_ne!(before, a.lib.songs[a.selected].gain);
+    assert_eq!(
+        a.history
+            .undo(a.lib.songs[a.selected].clone())
+            .unwrap()
+            .gain,
+        before
+    );
+    frame(&c, &mut a, vec![egui::Event::PointerMoved(pos)]);
+    for pressed in [true, false] {
+        frame(&c, &mut a, vec![pointer(pos, pressed)]);
+    }
+    assert!(c.egui_wants_keyboard_input());
+    tap(&c, &mut a, Key::Escape);
+    assert!(a.view().playing);
+}
+#[test]
+fn slider_reset_does_not_cross_document_or_strip_boundaries() {
+    let c = egui::Context::default();
+    theme::install(&c);
+    for (key, start) in [
+        ((0, 1, 0), 0.1),
+        ((0, 2, 0), 0.2),
+        ((0, 2, 1), 0.6),
+        ((1, 2, 1), 0.9),
+    ] {
+        let mut value = start;
+        let mut draw = |events| {
+            let _ = c.run_ui(
+                egui::RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    ui.push_id(key, |ui| {
+                        ui.add(Slider::new(&mut value, 0.0..=1.0).text("Volume"))
+                    });
+                },
+            );
+        };
+        let pos = pos2(15., 12.);
+        // Separate the pairs by more than the multi-click interval.
+        for _ in 0..45 {
+            draw(vec![]);
+        }
+        draw(vec![egui::Event::PointerMoved(pos)]);
+        for pressed in [true, false, true, false] {
+            draw(vec![pointer(pos, pressed)]);
+        }
+        assert_eq!(value, start, "{key:?}");
+    }
+}
+
+#[test]
+fn pattern_header_selects_instead_of_muting() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let label = format!("02 {}", a.songs[a.selected].tracks[1].name);
+    click(&c, &mut a, &label);
+    assert_eq!(a.cursor_track, 1);
+    assert!(!a.view().snap.unwrap().muted[1]);
 }

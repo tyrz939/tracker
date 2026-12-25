@@ -97,7 +97,8 @@ impl App {
                 self.transport(ui, v);
             });
     }
-    fn stage_tracks(&self, ui: &mut Ui, v: &View) {
+    fn stage_tracks(&mut self, ui: &mut Ui, v: &View) {
+        let mut toggle = None;
         let tracks = &self.songs[self.selected].tracks;
         let snap = v.snap.as_ref().filter(|s| s.song == self.selected);
         let rows = tracks
@@ -131,9 +132,9 @@ impl App {
                         },
                     );
                     let label = if muted {
-                        format!("Off · {}", tr.name)
+                        format!("Off · {}", picker::track(&tr.name))
                     } else {
-                        tr.name.clone()
+                        picker::track(&tr.name)
                     };
                     let font = FontId::monospace(13.);
                     let mut job = egui::text::LayoutJob::simple_singleline(
@@ -156,10 +157,14 @@ impl App {
                         .on_hover_text(format!("{} · Toggle mute", tr.name))
                         .clicked()
                     {
-                        self.with_engine(|e| e.toggle_mute(i));
+                        toggle = Some(i);
                     }
                 }
             });
+        }
+        if let Some(i) = toggle {
+            self.ensure_playing(v);
+            self.with_engine(|e| e.toggle_mute(i));
         }
     }
 }
