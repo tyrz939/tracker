@@ -963,13 +963,18 @@ fn invalid_save_and_numbered_exports_protect_existing_files() {
     a.lib.songs[i].forms = vec!["MissingSection".into()];
     assert!(a.save_song(i).is_err());
     assert_eq!(std::fs::read(path).unwrap(), before);
-    let wav = files::reserve_wav(&book.0, "demo").unwrap();
-    std::fs::write(&wav, "old").unwrap();
-    assert!(
-        files::reserve_wav(&book.0, "demo")
-            .unwrap()
-            .ends_with("demo-2.wav")
-    );
+    let publish = |bytes: &str| {
+        files::publish_wav(&book.0, "demo", |p| {
+            std::fs::write(p, bytes).map_err(|e| e.to_string())
+        })
+        .unwrap()
+        .0
+    };
+    let wav = publish("old");
+    assert!(files::publish_wav::<()>(&book.0, "cancel", |_| Err("cancelled".into())).is_err());
+    assert!(!book.0.join("cancel.wav").exists());
+
+    assert!(publish("new").ends_with("demo-2.wav"));
     assert_eq!(std::fs::read(wav).unwrap(), b"old");
 }
 #[test]
@@ -1204,24 +1209,41 @@ fn cursor_skips_filtered_tracks_and_alternatives_refresh_the_note() {
     assert_ne!(a.cell_buf, "stale");
 }
 #[test]
-fn stopped_track_switches_start_the_selected_song() {
+fn stopped_track_switches_wait_for_play_and_leave_other_songs_alone() {
     let c = egui::Context::default();
     let mut a = App::new_headless(&c);
-    for (tab, button) in [(WorkspaceTab::Pattern, "M"), (WorkspaceTab::Mixer, "Solo")] {
-        a.stop();
+    a.stop();
+    a.follow = false;
+    a.browse = Some(1);
+    for (tab, button, solo) in [
+        (WorkspaceTab::Pattern, "M", false),
+        (WorkspaceTab::Mixer, "Solo", true),
+    ] {
         a.tab = tab;
         click(&c, &mut a, button);
-        let v = a.view();
-        assert!(v.playing, "{tab:?}");
-        let s = v.snap.unwrap();
-        assert!(s.muted[0] || s.solo[0]);
+        assert!(!a.view().playing);
+        assert!(a.switch_on(None, 0, solo));
+        assert!(!a.follow);
+        assert_eq!(a.browse, Some(1));
     }
-    a.stop();
     a.stage_mode = true;
     let label = picker::track(&a.songs[a.selected].tracks[0].name);
-    click(&c, &mut a, &label);
-    assert!(a.view().snap.unwrap().muted[0]);
+    click(&c, &mut a, &format!("Off · {label}"));
+    assert!(!a.view().playing);
+    assert!(!a.switch_on(None, 0, false));
+    a.stage_mode = false;
+    a.play_selected();
+    let old = a.selected;
+    assert!(a.view().snap.unwrap().solo[0]);
+    a.open_editor((a.selected + 1) % a.songs.len());
+    tap(&c, &mut a, Key::F9);
+    tap(&c, &mut a, Key::F10);
+    assert_eq!(a.view().snap.unwrap().song, old);
+    a.start_at(0, 0);
+    let s = a.view().snap.unwrap();
+    assert!(s.muted[0] && s.solo[0]);
 }
+
 #[test]
 fn volume_zero_and_closing_mid_export_are_visible() {
     let c = egui::Context::default();
@@ -1330,8 +1352,301 @@ fn slider_reset_does_not_cross_document_or_strip_boundaries() {
 fn pattern_header_selects_instead_of_muting() {
     let c = egui::Context::default();
     let mut a = App::new_headless(&c);
-    let label = format!("02 {}", a.songs[a.selected].tracks[1].name);
+    let label = format!("02 {}", picker::track(&a.songs[a.selected].tracks[1].name));
     click(&c, &mut a, &label);
     assert_eq!(a.cursor_track, 1);
     assert!(!a.view().snap.unwrap().muted[1]);
+}
+
+#[test]
+fn held_backspace_delete_and_arrows_reach_the_search_field() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.tab = WorkspaceTab::Listen;
+    frame(&c, &mut a, vec![]);
+    c.memory_mut(|m| m.request_focus(egui::Id::new("library-search")));
+    frame(&c, &mut a, vec![egui::Event::Text("abcdef".into())]);
+    for k in [Key::Backspace, Key::ArrowLeft, Key::Delete] {
+        for _ in 0..2 {
+            frame(&c, &mut a, vec![key(k, true)]);
+        }
+        frame(&c, &mut a, vec![key(k, false)]);
+    }
+    assert_eq!(a.search, "ab");
+    for _ in 0..2 {
+        frame(
+            &c,
+            &mut a,
+            vec![key(Key::C, true), egui::Event::Text("c".into())],
+        );
+    }
+    frame(&c, &mut a, vec![key(Key::C, false)]);
+    assert_eq!(a.search, "abcc");
+    assert!(a.view().playing);
+}
+#[test]
+fn save_all_reports_every_conflict_and_still_writes_good_songs() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let book = Sketchbook::new(&mut a);
+    let indices = (0..a.songs.len())
+        .filter(|&i| a.docs.owns(i))
+        .take(3)
+        .collect::<Vec<_>>();
+    for &i in indices.iter().rev() {
+        a.lib.songs[i].gain = 0.73;
+        a.commit_song_edit(i);
+    }
+    for &i in &indices[..2] {
+        a.lib.songs[i].forms = vec!["MissingPart".into()];
+    }
+    std::fs::write(book.0.join("broken.toml"), "[").unwrap();
+    a.dialog = Some(Dialog::Close);
+    a.save_and_close(&c);
+    let msg = a.interaction.save_error.as_ref().unwrap();
+    let positions = indices[..2]
+        .iter()
+        .map(|&i| msg.find(&player::title(&a.songs[i].name)).unwrap())
+        .collect::<Vec<_>>();
+    assert!(positions[0] < positions[1]);
+    assert!(!a.closing);
+    assert_eq!(a.dirty_songs.len(), 2);
+    assert!(!a.dirty_songs.contains(&indices[2]));
+}
+#[test]
+fn external_changes_offer_copy_deleted_files_can_be_recreated() {
+    let mut a = App::new_headless(&Default::default());
+    let _book = Sketchbook::new(&mut a);
+    let i = a.selected;
+    let path = a.save_song(i).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(a.save_song(i).unwrap(), path);
+    let changed = format!(
+        "{}\n# another editor\n",
+        std::fs::read_to_string(&path).unwrap()
+    );
+    std::fs::write(&path, &changed).unwrap();
+    a.commit_song_edit(i);
+    assert!(a.save_song(i).is_err());
+    assert_eq!(a.docs.conflict, Some(i));
+    assert!(a.dirty_songs.contains(&i));
+    a.save_target(i, true);
+    assert_eq!(std::fs::read_to_string(path).unwrap(), changed);
+    assert!(a.docs.conflict.is_none());
+    assert_ne!(a.selected, i);
+    assert!(a.songs[a.selected].name.ends_with("-edit"));
+}
+#[test]
+fn rename_then_reuse_numbered_title_and_save_from_highlight() {
+    let mut a = App::new_headless(&Default::default());
+    let book = Sketchbook::new(&mut a);
+    let title = "Symphony 5 Allegro";
+    a.docs.name = title.into();
+    a.name_song(false).unwrap();
+    let i = a.selected;
+    assert_eq!(player::title(&a.songs[i].name), title);
+    let original = a.save_song(i).unwrap();
+    a.tab = WorkspaceTab::Listen;
+    a.select_song(0);
+    a.interaction.highlight = Some(i);
+    a.request_name(true);
+    assert_eq!(a.docs.name, title);
+    a.docs.name = "Bar".into();
+    a.name_song(true).unwrap();
+    a.save_current_song();
+    assert_eq!(
+        engine::read_song(&std::fs::read_to_string(&original).unwrap())
+            .unwrap()
+            .name,
+        "custom-bar"
+    );
+    a.docs.name = title.into();
+    a.name_song(false).unwrap();
+    let new_path = a.save_song(a.selected).unwrap();
+    assert_ne!(new_path, original);
+    assert_eq!(a.matches()[0], i);
+    assert!(crate::model::check(&engine::library_live(&book.0).unwrap()).is_empty());
+}
+#[test]
+fn save_copy_keeps_original_player_and_switches() {
+    let mut a = App::new_headless(&Default::default());
+    let _book = Sketchbook::new(&mut a);
+    let i = (0..a.songs.len()).find(|&i| !a.docs.owns(i)).unwrap();
+    a.select_song(i);
+    let n = a.songs.len();
+    a.save_current_song();
+    assert_eq!(a.songs.len(), n);
+    assert_eq!(a.status, "No changes to save");
+    a.start_at(0, 4);
+    a.with_engine(|e| {
+        e.toggle_mute(0);
+        e.toggle_solo(1);
+        e.set_paused(true);
+    });
+    let original = a.view().snap.unwrap();
+    a.lib.songs[i].gain = 0.91;
+    a.commit_song_edit(i);
+    a.save_current_song();
+    let v = a.view();
+    let now = v.snap.unwrap();
+    assert!(v.paused);
+    assert_eq!(
+        (now.song, now.step, now.form),
+        (i, original.step, original.form)
+    );
+    assert_eq!(now.solo, original.solo);
+    assert_eq!(now.muted, original.muted);
+    assert_ne!(a.selected, i);
+    assert!(a.status.contains("variations"));
+}
+#[test]
+fn temporary_loop_and_edit_position_survive_transport_correctly() {
+    let mut a = App::new_headless(&Default::default());
+    a.with_engine(|e| e.set_loop_mode(LoopMode::PlayOnce));
+    a.edit_mode = true;
+    a.browse = Some(1);
+    a.follow = false;
+    a.play_selected();
+    assert!(!a.follow);
+    assert_eq!(a.browse, Some(1));
+    a.loop_shown(&a.view());
+    assert!(a.view().loop_mode == LoopMode::LoopSection);
+    a.stop();
+    assert!(a.view().loop_mode == LoopMode::PlayOnce);
+    a.loop_shown(&a.view());
+    a.select_song((a.selected + 1) % a.songs.len());
+    a.play_selected();
+    assert!(a.view().loop_mode == LoopMode::PlayOnce);
+}
+#[test]
+fn picker_is_bound_to_song_and_assigning_clears_variants() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let i = a.selected;
+    let other = (i + 1) % a.songs.len();
+    a.navigate(other, &a.view());
+    a.picker.bind(&mut a.interaction, i, &a.songs[i].name, 0);
+    assert!(a.interaction.pending.is_none());
+    a.lib.songs[i].tracks[0].alt = vec![a.inst_names[0].clone()];
+    a.assign_instrument(0, 0);
+    assert!(a.lib.songs[i].tracks[0].alt.is_empty());
+    a.dialog = Some(Dialog::PickInstrument);
+    a.select_song(other);
+    frame(&c, &mut a, vec![]);
+    assert!(a.dialog.is_none());
+    a.dialog = Some(Dialog::UseInstrument);
+    a.selected_inst = usize::MAX;
+    a.install_library(a.lib.clone(), PathBuf::new());
+    assert!(a.dialog.is_none());
+    assert!(a.selected_inst < a.inst_names.len());
+}
+#[test]
+fn vertical_cursor_scroll_reaches_last_row() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.stop();
+    a.edit_mode = true;
+    let i = a.selected;
+    let s = a.shown_section(&a.view());
+    let name = a.songs[i].sections[s].name.clone();
+    editor::resize_section_bars(&mut a.lib.songs[i], &name, 12).unwrap();
+    a.commit_song_edit(i);
+    frame(&c, &mut a, vec![]);
+    tap(&c, &mut a, Key::ArrowUp);
+    assert!(a.cursor_row > 40);
+    for _ in 0..30 {
+        frame(&c, &mut a, vec![]);
+    }
+    let number = a.row_text(a.cursor_row);
+    let labels = frame(&c, &mut a, vec![]);
+    assert!(
+        labels
+            .iter()
+            .any(|t| t.text == number && t.clip.contains_rect(t.bbox))
+    );
+}
+
+#[test]
+fn invalid_instrument_or_octave_is_rejected_before_commit() {
+    let mut a = App::new_headless(&Default::default());
+    let i = a
+        .songs
+        .iter()
+        .position(|s| s.name.starts_with("orch2-"))
+        .unwrap();
+    a.select_song(i);
+    let (track, octave) = (0..a.lib.songs[i].tracks.len())
+        .find_map(|ti| {
+            let mut song = a.lib.songs[i].clone();
+            song.tracks[ti].octave = 0;
+            a.validate_song(&song).is_err().then_some((ti, 0))
+        })
+        .unwrap();
+    let before = a.lib.songs[i].tracks[track].octave;
+    assert!(!a.change_octave(track, octave));
+    assert_eq!(a.lib.songs[i].tracks[track].octave, before);
+    assert_eq!(a.status_color, RED_LED);
+    let old = a.lib.songs[i].tracks[track].inst.clone();
+    let sound = a
+        .inst_names
+        .iter()
+        .position(|n| {
+            let mut song = a.lib.songs[i].clone();
+            song.tracks[track].inst = n.clone();
+            song.tracks[track].alt.clear();
+            a.validate_song(&song).is_err()
+        })
+        .unwrap();
+    a.assign_instrument(track, sound);
+    assert_eq!(a.lib.songs[i].tracks[track].inst, old);
+    assert!(!a.history.can_undo());
+}
+#[test]
+fn keyboard_cancel_does_not_create_a_song() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    let n = a.songs.len();
+    a.request_name(false);
+    a.docs.name = "Do not create".into();
+    for _ in 0..4 {
+        frame(&c, &mut a, vec![]);
+    }
+    tap(&c, &mut a, Key::Tab);
+    tap(&c, &mut a, Key::Tab);
+    tap(&c, &mut a, Key::Enter);
+    assert!(a.dialog.is_none());
+    assert_eq!(a.songs.len(), n);
+}
+
+#[test]
+fn listening_switches_are_silent_and_the_scroll_hint_reports_visible_rows() {
+    let c = egui::Context::default();
+    let mut a = App::new_headless(&c);
+    a.stop();
+    a.tab = WorkspaceTab::Listen;
+    let i = a
+        .songs
+        .iter()
+        .enumerate()
+        .max_by_key(|(_, song)| song.tracks.len())
+        .unwrap()
+        .0;
+    a.select_song(i);
+    let n = a.songs[i].tracks.len();
+    let labels = frame(&c, &mut a, vec![]);
+    let visible = labels.iter().filter(|t| t.text == "Mute").count();
+    assert!(visible > 0);
+    if visible < n {
+        assert!(
+            labels
+                .iter()
+                .any(|t| t.text.contains(&format!("of {n}, scroll for more")))
+        );
+    }
+    click(&c, &mut a, "Mute");
+    assert!(a.switch_on(None, 0, false));
+    assert!(!a.view().playing);
+    click(&c, &mut a, "Unmute all");
+    assert!(!a.switch_on(None, 0, false));
+    assert!(!a.view().playing);
 }

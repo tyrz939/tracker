@@ -2,6 +2,7 @@ use super::*;
 use theme::{Icon, PAD, VOID, icon, tracker_button as button, tracker_button_sm as small};
 
 const BANKS: [(SongBank, &str); 8] = [
+    (SongBank::Custom, "My songs"),
     (SongBank::Sketch, "Sketchbook"),
     (SongBank::Orch2, "Sampled orchestra"),
     (SongBank::Boot2, "Bootstrap remastered"),
@@ -9,7 +10,6 @@ const BANKS: [(SongBank, &str); 8] = [
     (SongBank::Orch, "Synth orchestra"),
     (SongBank::Demo, "Demos"),
     (SongBank::Jane, "Jane"),
-    (SongBank::Custom, "My songs"),
 ];
 
 pub(super) const EXPORT_HINT: &str =
@@ -23,7 +23,7 @@ fn bank_for(id: &str, i: usize) -> SongBank {
 }
 pub(super) fn title(id: &str) -> String {
     if let Some(id) = id.strip_prefix("custom-") {
-        return words(id);
+        return display_words(id, false);
     }
     if let Some((base, num)) = id.rsplit_once("-edit") {
         if num.is_empty() {
@@ -36,8 +36,11 @@ pub(super) fn title(id: &str) -> String {
     words(id)
 }
 fn words(id: &str) -> String {
+    display_words(id, true)
+}
+fn display_words(id: &str, numbered: bool) -> String {
     let mut words: Vec<_> = id.split(['-', '_']).filter(|s| !s.is_empty()).collect();
-    if words.len() > 2 && words[1].parse::<usize>().is_ok() {
+    if numbered && words.len() > 2 && words[1].parse::<usize>().is_ok() {
         words.drain(..2);
     }
 
@@ -185,11 +188,15 @@ impl App {
                                 *v = self.view();
                                 ui.close();
                             }
-                            if self.docs.owns(self.selected) && ui.button("Rename song").clicked() {
+                            let target = self.export_target();
+                            let title_text = title(&self.songs[target].name);
+                            if self.docs.owns(target)
+                                && ui.button(format!("Rename {title_text}")).clicked()
+                            {
                                 self.request_name(true);
                                 ui.close();
                             }
-                            if ui.button("Save song     Ctrl+S").clicked() {
+                            if ui.button(format!("Save {title_text}    Ctrl+S")).clicked() {
                                 self.save_current_song();
                                 ui.close();
                             }
@@ -202,7 +209,7 @@ impl App {
                                 .add_enabled(
                                     !self.exporting,
                                     egui::Button::new(format!(
-                                        "Export {}",
+                                        "Export WAV · {}",
                                         title(&self.songs[self.export_target()].name)
                                     )),
                                 )
@@ -468,8 +475,11 @@ impl App {
                 }
                 if dialog == Dialog::Close {
                     if let Some(err) = &self.interaction.save_error {
-                        ui.colored_label(RED_LED, err);
+                        ScrollArea::vertical().max_height(135.).show(ui, |ui| {
+                            ui.colored_label(RED_LED, err);
+                        });
                     }
+                    self.conflict_button(ui);
                     if !self.dirty_songs.is_empty()
                         && button(ui, "Save songs and close", true, CYAN).clicked()
                     {
@@ -543,6 +553,7 @@ impl App {
             .on_hover_text("Cycle repeat modes. Auto follows the song setting.")
             .clicked()
             {
+                self.interaction.restore_loop = None;
                 self.with_engine(|e| e.set_loop_mode(v.loop_mode.next()));
             }
 
@@ -651,19 +662,30 @@ impl App {
             });
         });
 
-        let muted = v
-            .snap
-            .as_ref()
-            .is_some_and(|s| s.muted.iter().chain(&s.solo).any(|&b| b));
+        let muted = if self.playing_selected(v) {
+            v.snap
+                .as_ref()
+                .is_some_and(|s| s.muted.iter().chain(&s.solo).any(|&b| b))
+        } else {
+            self.interaction
+                .switches
+                .get(&self.selected)
+                .is_some_and(|s| !s.is_empty())
+        };
+
         if muted || self.exporting || self.unsaved() || !self.status.is_empty() {
             ui.spacing_mut().interact_size.y = 16.;
             ui.horizontal_wrapped(|ui| {
+                self.conflict_button(ui);
                 if muted
                     && small(ui, "Unmute all", true, AMBER)
                         .on_hover_text("Clear all mute and solo settings")
                         .clicked()
                 {
-                    self.with_engine(|e| e.clear_mute_solo());
+                    if self.playing_selected(v) {
+                        self.with_engine(|e| e.clear_mute_solo());
+                    }
+                    self.interaction.switches.remove(&self.selected);
                 }
                 if self.exporting {
                     ui.colored_label(AMBER, format!("Exporting {}…", self.docs.export_title));
@@ -1079,16 +1101,15 @@ impl App {
         }
         if let Some(i) = jump {
             self.interaction.pending = None;
-            self.with_engine(|e| {
-                if res.double_clicked() {
-                    e.set_loop_mode(LoopMode::LoopSection);
-                }
-                if snap.is_some() {
-                    e.seek(i, 0)
-                } else {
-                    e.play_from(self.selected, i, 0)
-                }
-            });
+            if snap.is_some() {
+                self.with_engine(|e| e.seek(i, 0));
+            } else {
+                self.start_at(i, 0);
+            }
+            if res.double_clicked() {
+                self.repeat_part();
+            }
+
             self.follow = true;
             self.browse = None;
         }
@@ -1105,4 +1126,17 @@ fn row_seconds(sec: &crate::seq::SecData, row: u32, speed: f32) -> f32 {
         .map_or(sec.step_ticks as f32 / 60., |b| 60. / (b * sec.beat as f32));
     base / (speed * sec.tempo.get(row as usize).copied().unwrap_or(1.))
         + sec.pauses.get(row as usize).copied().unwrap_or(0) as f32 / 1000.
+}
+
+impl App {
+    fn conflict_button(&mut self, ui: &mut Ui) {
+        if let Some(i) = self.docs.conflict
+            && ui
+                .button(format!("Save {} as copy", title(&self.songs[i].name)))
+                .clicked()
+        {
+            self.save_target(i, true);
+            self.interaction.save_error = None;
+        }
+    }
 }

@@ -108,14 +108,14 @@ impl App {
         let cols = tracks.len().div_ceil(rows).max(1);
         let gap = 6.;
         let w = ((ui.available_width() + gap) / cols as f32 - gap).min(205.);
-        let any_solo = snap.is_some_and(|s| s.solo.iter().any(|&x| x));
+        let any_solo = self.any_solo(snap);
         for row in 0..rows {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 for (i, tr) in tracks.iter().enumerate().skip(row * cols).take(cols) {
-                    let muted = snap.is_some_and(|s| {
-                        s.muted.get(i) == Some(&true) || (any_solo && s.solo.get(i) != Some(&true))
-                    });
+                    let muted = self.switch_on(snap, i, false)
+                        || (any_solo && !self.switch_on(snap, i, true));
+
                     let level = snap
                         .and_then(|s| s.track_peaks.get(i))
                         .copied()
@@ -163,8 +163,7 @@ impl App {
             });
         }
         if let Some(i) = toggle {
-            self.ensure_playing(v);
-            self.with_engine(|e| e.toggle_mute(i));
+            self.toggle_track(v, i, false);
         }
     }
 }

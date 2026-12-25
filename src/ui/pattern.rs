@@ -263,21 +263,18 @@ impl App {
         if let Some((pos, sec_i, dbl)) = click_order {
             self.interaction.order_pos = Some(pos);
             if v.playing && snap.is_some() {
-                self.with_engine(|e| {
-                    e.seek(pos, 0);
-                    if dbl {
-                        e.set_loop_mode(LoopMode::LoopSection);
-                    }
-                });
+                self.with_engine(|e| e.seek(pos, 0));
+                if dbl {
+                    self.repeat_part();
+                }
+
                 self.follow = true;
                 self.browse = None;
             } else if dbl {
                 self.follow = true;
                 self.browse = None;
-                self.with_engine(|e| {
-                    e.play_from(song_idx, pos, 0);
-                    e.set_loop_mode(LoopMode::LoopSection);
-                });
+                self.start_at(pos, 0);
+                self.repeat_part();
             } else {
                 self.browse = Some(sec_i);
                 self.follow = false;
@@ -804,9 +801,24 @@ impl App {
                     );
                     self.interaction.column_reveal = false;
                 }
-                h_resp
-                    .clone()
-                    .on_hover_text("M mutes a track. S plays it solo.");
+                if let Some(p) = h_resp.hover_pos() {
+                    let x = p.x - h_rect.left() - GUTTER_W - CHORD_W;
+                    if x >= 0.
+                        && let Some(&track) = vis_tracks.get((x / col_w) as usize)
+                    {
+                        let tr = &self.songs[song_i].tracks[track];
+                        let inst = live
+                            .and_then(|s| s.inst.get(track))
+                            .or_else(|| tr.insts.first())
+                            .and_then(|&i| self.inst_names.get(i))
+                            .map_or("", String::as_str);
+                        h_resp.clone().on_hover_text(format!(
+                            "{} · {inst}\nClick to select. M mutes, S solos.",
+                            tr.name
+                        ));
+                    }
+                }
+
                 self.paint_channel_headers(
                     ui,
                     h_rect,
@@ -855,6 +867,17 @@ impl App {
                         resp.on_hover_text(
                             "Click a cell to select it. Double-click to play from here.",
                         );
+                        let reveal = std::mem::take(&mut self.interaction.row_reveal);
+                        if reveal {
+                            let y = rect.top() + self.cursor_row as f32 * ROW_H;
+                            ui.scroll_to_rect(
+                                Rect::from_min_size(
+                                    pos2(ui.clip_rect().center().x - 1., y),
+                                    vec2(2., ROW_H),
+                                ),
+                                None,
+                            );
+                        }
                         self.paint_pattern_rows(
                             ui,
                             rect,
@@ -862,19 +885,17 @@ impl App {
                             sec_i,
                             &vis_tracks,
                             rows,
-                            play_row,
+                            if reveal { None } else { play_row },
                             live,
                         );
                     });
             });
 
         if let Some(ti) = mute_toggle {
-            self.ensure_playing(v);
-            self.with_engine(|e| e.toggle_mute(ti));
+            self.toggle_track(v, ti, false);
         }
         if let Some(ti) = solo_toggle {
-            self.ensure_playing(v);
-            self.with_engine(|e| e.toggle_solo(ti));
+            self.toggle_track(v, ti, true);
         }
         if let Some(row) = jump_to_row {
             let fpos = self.order_pos_for_section(v, sec_i);
@@ -882,7 +903,7 @@ impl App {
             if v.playing && live.is_some() {
                 self.with_engine(|e| e.seek(fpos, row));
             } else {
-                self.with_engine(|e| e.play_from(song_i, fpos, row));
+                self.start_at(fpos, row);
             }
         }
         if let Some((row, ti, dbl)) = click_cell {
@@ -893,7 +914,7 @@ impl App {
                 if v.playing && live.is_some() {
                     self.with_engine(|e| e.seek(fpos, row as u32));
                 } else {
-                    self.with_engine(|e| e.play_from(song_i, fpos, row as u32));
+                    self.start_at(fpos, row as u32);
                 }
             } else {
                 // Audition the track's instrument briefly when selecting a track cell while stopped.
@@ -972,8 +993,8 @@ impl App {
                 continue;
             }
             let col_r = Rect::from_min_size(pos2(x, rect.top()), vec2(col_w, HEAD_H));
-            let muted = snap.and_then(|s| s.muted.get(i).copied()).unwrap_or(false);
-            let solo = snap.and_then(|s| s.solo.get(i).copied()).unwrap_or(false);
+            let muted = self.switch_on(snap, i, false);
+            let solo = self.switch_on(snap, i, true);
             let pk = snap
                 .and_then(|s| s.track_peaks.get(i).copied())
                 .unwrap_or(0.0);
@@ -1040,7 +1061,7 @@ impl App {
             };
             let name_txt = theme::fit_text(
                 ui,
-                &format!("{:02} {}", i + 1, tr.name),
+                &format!("{:02} {}", i + 1, picker::track(&tr.name)),
                 FONT_SM,
                 (name_clip.width() - 2.0).max(8.0),
             );
@@ -1097,6 +1118,7 @@ impl App {
                 .get(inst_i)
                 .map(String::as_str)
                 .unwrap_or("-");
+            let inst_lbl = picker::instrument(inst_lbl);
             let alts = sec.tokens.get(i).map(Vec::len).unwrap_or(0);
             let alt = snap
                 .and_then(|s| s.choice.get(sec_i).and_then(|c| c.get(i)).copied())
@@ -1263,7 +1285,7 @@ impl App {
                         egui::StrokeKind::Inside,
                     );
                 }
-                let muted = snap.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false);
+                let muted = self.switch_on(snap, ti, false);
                 let alt = snap
                     .and_then(|s| s.choice.get(sec_i).and_then(|c| c.get(ti)).copied())
                     .unwrap_or(0);

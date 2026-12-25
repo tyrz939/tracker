@@ -112,15 +112,21 @@ impl App {
         ];
         let (head, _) = ui.allocate_exact_size(vec2(width, 22.), Sense::hover());
         ui.painter().rect_filled(head, 0, PANEL_HI);
+        let scroll_hint = format!(
+            "{} of {n}, scroll for more",
+            (table_h / row_h).floor() as usize
+        );
         for (col, text) in [
-            if n as f32 * row_h > table_h {
-                "Track +"
-            } else {
-                "Track"
-            },
+            "Track",
             "Instrument",
             "Note",
-            if v.playing {
+            if n as f32 * row_h > table_h {
+                if level_w > 221. {
+                    &scroll_hint
+                } else {
+                    "Scroll"
+                }
+            } else if v.playing {
                 "Level"
             } else if wide {
                 "First bar"
@@ -150,6 +156,15 @@ impl App {
                 table.scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible);
         }
 
+        let states: Vec<_> = (0..n)
+            .map(|i| {
+                (
+                    self.switch_on(snap, i, false),
+                    self.switch_on(snap, i, true),
+                )
+            })
+            .collect();
+        let any_solo = self.any_solo(snap);
         table.show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.;
             for (i, tr) in song.tracks.iter().enumerate() {
@@ -161,9 +176,7 @@ impl App {
                 if !ui.clip_rect().contains_rect(r.shrink(1.)) {
                     continue;
                 }
-                let muted = snap.is_some_and(|s| s.muted.get(i) == Some(&true));
-                let solo = snap.is_some_and(|s| s.solo.get(i) == Some(&true));
-                let quiet = muted || (!solo && snap.is_some_and(|s| s.solo.iter().any(|b| *b)));
+let(muted,solo)=states[i];let quiet=muted||(!solo&&any_solo);
                 let inst = snap.and_then(|s| s.inst.get(i).copied()).or_else(|| tr.insts.first().copied()).unwrap_or(0);
                 let hz = self.hz.get(inst).copied().unwrap_or(60.);
                 let alt = snap.and_then(|s| s.choice.get(sec_i)?.get(i)).copied().unwrap_or(0);
@@ -244,9 +257,9 @@ self.cursor_track=i;self.track_filter=TrackFilter::All;self.interaction.column_r
                     theme::focus(ui, &res);
                     if res
                         .on_hover_text(if j == 0 {
-                            "Mute or restore this track. Starts playback if stopped."
+                            "Mute or restore this track. Applies on next play if stopped."
                         } else {
-                            "Hear only selected tracks. Click again to undo. Starts playback if stopped."
+                            "Hear only selected tracks. Click again to undo. Applies on next play if stopped."
                         })
                         .clicked()
                     {
@@ -259,25 +272,14 @@ self.cursor_track=i;self.track_filter=TrackFilter::All;self.interaction.column_r
             && let Some(to) = section_map(ui, sec, snap, sec_i, overview)
         {
             self.interaction.pending = None;
-            self.with_engine(|e| {
-                if v.playing {
-                    e.seek(snap.map_or(0, |s| s.form_pos), to)
-                } else {
-                    e.play_from(self.selected, 0, to)
-                }
-            });
+            if v.playing {
+                self.with_engine(|e| e.seek(snap.map_or(0, |s| s.form_pos), to));
+            } else {
+                self.start_at(0, to);
+            }
         }
         if let Some((i, j)) = toggle {
-            if !v.playing {
-                self.play_selected();
-            }
-            self.with_engine(|e| {
-                if j == 0 {
-                    e.toggle_mute(i)
-                } else {
-                    e.toggle_solo(i)
-                }
-            });
+            self.toggle_track(v, i, j == 1);
         }
         if strip > 0. {
             let (r, res) =

@@ -3,6 +3,9 @@ use super::*;
 
 #[derive(Default)]
 pub(super) struct Interaction {
+    pub switches: BTreeMap<usize, HashSet<(usize, bool)>>,
+    pub restore_loop: Option<(usize, LoopMode)>,
+    pub row_reveal: bool,
     // Keep the actual song selected until the user settles on a destination.
     pub pending: Option<(usize, Instant)>,
     pub audition_until: Option<Instant>,
@@ -29,6 +32,11 @@ pub(super) fn preview_mode(value: &str) -> Option<&str> {
     .then_some(value)
 }
 
+pub(super) fn pressed(input: &egui::InputState, key: Key) -> bool {
+    input.events.iter().any(
+        |event| matches!(event,egui::Event::Key{key:k,pressed:true,repeat:false,..} if *k==key),
+    )
+}
 impl App {
     pub(super) fn active_form(&self, v: &View) -> usize {
         let song = &self.songs[self.selected];
@@ -47,9 +55,11 @@ impl App {
     pub(super) fn play_selected(&mut self) {
         self.interaction.pending = None;
         self.interaction.highlight = None;
-        self.follow = true;
-        self.browse = None;
-        self.with_engine(|e| e.play(self.selected));
+        if !self.edit_mode {
+            self.follow = true;
+            self.browse = None;
+        }
+        self.start_at(0, 0);
     }
     pub(super) fn flush_navigation(&mut self) -> bool {
         if let Some((i, _)) = self.interaction.pending.take() {
@@ -78,6 +88,7 @@ impl App {
             self.interaction.order_pos = Some(s.form_pos);
             self.follow = false;
         }
+        self.restore_loop();
         self.interaction.pending = None;
         self.with_engine(|e| {
             e.stop();
@@ -163,30 +174,9 @@ impl App {
                     .any(|&b| b > 0.001))
     }
     pub(super) fn escape(&mut self, ctx: &egui::Context) -> bool {
-        // Filter egui's repeated key events before routing them to the global
-        // shortcuts. Plus and minus are volume controls only in Listen.
-        let volume = self.tab == WorkspaceTab::Listen && !self.stage_mode;
-        ctx.input_mut(|i| {
-            i.events.retain(|event| match event {
-                egui::Event::Key {
-                    key,
-                    repeat: true,
-                    pressed: true,
-                    ..
-                } => match key {
-                    Key::ArrowUp
-                    | Key::ArrowDown
-                    | Key::ArrowLeft
-                    | Key::ArrowRight
-                    | Key::OpenBracket
-                    | Key::CloseBracket => true,
-                    Key::Plus | Key::Equals | Key::Minus => volume,
-                    _ => false,
-                },
-                _ => true,
-            })
-        });
-        if !ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
+        if !ctx.input(|i| pressed(i, Key::Escape))
+            || !ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape))
+        {
             return false;
         }
         // egui drops the focused widget at the beginning of an Escape frame.
@@ -216,14 +206,21 @@ impl App {
         true
     }
     pub(super) fn save_and_close(&mut self, ctx: &egui::Context) {
-        for i in self.dirty_songs.iter().copied().collect::<Vec<_>>() {
+        let mut pending: Vec<_> = self.dirty_songs.iter().copied().collect();
+        pending.sort_unstable();
+        let mut failures = Vec::new();
+        for i in pending {
             if let Err(err) = self.save_song(i) {
-                self.interaction.save_error = Some(err.clone());
-                self.set_status(err, RED_LED);
-                return;
+                failures.push(format!("{} — {err}", player::title(&self.songs[i].name)));
             }
         }
-        self.finish_close(ctx);
+        if failures.is_empty() {
+            self.finish_close(ctx);
+        } else {
+            let message = failures.join("\n");
+            self.interaction.save_error = Some(message.clone());
+            self.set_status(message, RED_LED);
+        }
     }
     pub(super) fn finish_close(&mut self, ctx: &egui::Context) {
         self.dialog = None;
@@ -234,29 +231,101 @@ impl App {
 }
 
 impl App {
-    pub(super) fn ensure_playing(&mut self, v: &View) {
-        if !self.playing_selected(v) {
-            self.play_selected();
+    pub(super) fn switch_on(&self, snap: Option<&Snap>, track: usize, solo: bool) -> bool {
+        if let Some(s) = snap.filter(|s| s.song == self.selected) {
+            return (if solo { &s.solo } else { &s.muted }).get(track) == Some(&true);
+        }
+        self.interaction
+            .switches
+            .get(&self.selected)
+            .is_some_and(|set| set.contains(&(track, solo)))
+    }
+    pub(super) fn any_solo(&self, snap: Option<&Snap>) -> bool {
+        if let Some(s) = snap.filter(|s| s.song == self.selected) {
+            return s.solo.contains(&true);
+        }
+        self.interaction
+            .switches
+            .get(&self.selected)
+            .is_some_and(|set| set.iter().any(|(_, solo)| *solo))
+    }
+    pub(super) fn toggle_track(&mut self, v: &View, t: usize, solo: bool) {
+        if t >= self.songs[self.selected].tracks.len() {
+            return;
+        }
+        if self.playing_selected(v) {
+            self.with_engine(|e| {
+                if solo {
+                    e.toggle_solo(t)
+                } else {
+                    e.toggle_mute(t)
+                }
+            });
+        } else {
+            let set = self.interaction.switches.entry(self.selected).or_default();
+            if !set.insert((t, solo)) {
+                set.remove(&(t, solo));
+            }
         }
     }
+    pub(super) fn restore_loop(&mut self) {
+        if let Some((_, mode)) = self.interaction.restore_loop.take() {
+            self.with_engine(|e| e.set_loop_mode(mode));
+        }
+    }
+    pub(super) fn start_at(&mut self, pos: usize, row: u32) {
+        if self
+            .interaction
+            .restore_loop
+            .is_some_and(|(i, _)| i != self.selected)
+        {
+            self.restore_loop();
+        }
+        let pending = self.interaction.switches.remove(&self.selected);
+        self.with_engine(|e| {
+            e.play_from(self.selected, pos, row);
+            if let Some(set) = &pending {
+                e.clear_mute_solo();
+                for &(t, solo) in set {
+                    if solo {
+                        e.toggle_solo(t)
+                    } else {
+                        e.toggle_mute(t)
+                    }
+                }
+            }
+        });
+    }
+    pub(super) fn repeat_part(&mut self) {
+        let old = self
+            .interaction
+            .restore_loop
+            .map(|(_, m)| m)
+            .unwrap_or_else(|| self.view().loop_mode);
+        self.interaction.restore_loop = Some((self.selected, old));
+        self.with_engine(|e| e.set_loop_mode(LoopMode::LoopSection));
+    }
+
     pub(super) fn loop_shown(&mut self, v: &View) {
         let pos = self.order_pos_for_section(v, self.shown_section(v));
         let current = self.playing_selected(v);
         let same = current && v.snap.as_ref().is_some_and(|s| s.form_pos == pos);
         self.interaction.pending = None;
-        self.with_engine(|e| {
-            if same && v.loop_mode == LoopMode::LoopSection {
-                e.set_loop_mode(LoopMode::SongDefault);
-                return;
+        if same && v.loop_mode == LoopMode::LoopSection {
+            if self.interaction.restore_loop.is_some() {
+                self.restore_loop();
+            } else {
+                self.with_engine(|e| e.set_loop_mode(LoopMode::SongDefault));
             }
-            if !current {
-                e.play_from(self.selected, pos, 0);
-            } else if !same {
-                e.seek(pos, 0);
-            }
-            e.set_paused(false);
-            e.set_loop_mode(LoopMode::LoopSection);
-        });
+            return;
+        }
+        if !current {
+            self.start_at(pos, 0);
+        } else if !same {
+            self.with_engine(|e| e.seek(pos, 0));
+        }
+        self.with_engine(|e| e.set_paused(false));
+        self.repeat_part();
     }
     pub(super) fn save_focused(&mut self, ctx: &egui::Context, v: &View) {
         let focused = ctx.memory(|m| m.focused());

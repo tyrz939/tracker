@@ -83,7 +83,7 @@ let raw_title=format!("{} [{}]",picker::instrument(&inst.name),voice_tag(inst.vo
                             if theme::tracker_button(ui, "Play C", false, PHOSPHOR).clicked() {
                                 audition = true;
                             }
-if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.dialog=Some(Dialog::UseInstrument);self.picker.search.clear();}});
+if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.picker.bind(&mut self.interaction,self.selected,&self.songs[self.selected].name,0);self.dialog=Some(Dialog::UseInstrument);}});
                     });
                     ui.add_space(4.0);
 
@@ -482,12 +482,8 @@ if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.dialog=
                     if members.is_empty() {
                         continue;
                     }
-                    let all_muted = members
-                        .iter()
-                        .all(|&ti| live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false));
-                    let all_solo = members
-                        .iter()
-                        .all(|&ti| live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false));
+                    let all_muted = members.iter().all(|&ti| self.switch_on(live, ti, false));
+                    let all_solo = members.iter().all(|&ti| self.switch_on(live, ti, true));
                     if theme::tracker_button_sm(
                         ui,
                         &format!("{lbl}({})", members.len()),
@@ -564,9 +560,9 @@ if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.dialog=
                                 ui.spacing_mut().interact_size.y = 20.;
                                 ui.spacing_mut().button_padding.y = 2.;
                             }
-                            let muted =
-                                live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false);
-                            let solo = live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false);
+                            let muted = self.switch_on(live, ti, false);
+                            let solo = self.switch_on(live, ti, true);
+
                             let pk = live
                                 .and_then(|s| s.track_peaks.get(ti).copied())
                                 .unwrap_or(0.0);
@@ -622,8 +618,13 @@ if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.dialog=
                                 .on_hover_text(format!("{} · Choose instrument", tr.inst))
                                 .clicked()
                             {
-                                self.picker.track = ti;
-                                self.picker.search.clear();
+                                self.picker.bind(
+                                    &mut self.interaction,
+                                    song_i,
+                                    &self.songs[song_i].name,
+                                    ti,
+                                );
+
                                 self.dialog = Some(Dialog::PickInstrument);
                             }
 
@@ -669,69 +670,42 @@ if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.dialog=
                             song_changed |= ui
                                 .add(Slider::new(&mut tr.gate, 0.1..=1.0).text("Gate"))
                                 .changed();
-                            song_changed |= ui
-                                .add(Slider::new(&mut tr.octave, 0..=7).text("Octave"))
-                                .changed();
+                            let mut octave = tr.octave;
+                            if ui
+                                .add(Slider::new(&mut octave, 0..=7).text("Octave"))
+                                .changed()
+                            {
+                                song_changed |= self.change_octave(ti, octave);
+                            }
                         }
                     }
                 });
             });
 
-        if toggle_m.is_some()
-            || toggle_s.is_some()
-            || bus_mute_toggle.is_some()
-            || bus_solo_toggle.is_some()
-        {
-            self.ensure_playing(v);
-        }
-        if let Some(ti) = toggle_m {
-            self.with_engine(|e| e.toggle_mute(ti));
-        }
-        if let Some(ti) = toggle_s {
-            self.with_engine(|e| e.toggle_solo(ti));
-        }
-        if let Some(bus) = bus_mute_toggle {
-            let members: Vec<usize> = self.songs[song_i]
-                .tracks
-                .iter()
-                .enumerate()
-                .filter(|(_, t)| t.bus == bus)
-                .map(|(idx, _)| idx)
-                .collect();
-            let all_muted = members
-                .iter()
-                .all(|&ti| live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false));
-            self.with_engine(|e| {
-                for &ti in &members {
-                    let cur = live.and_then(|s| s.muted.get(ti).copied()).unwrap_or(false);
-
-                    if cur == all_muted {
-                        e.toggle_mute(ti);
+        for (solo, track, bus) in [
+            (false, toggle_m, bus_mute_toggle),
+            (true, toggle_s, bus_solo_toggle),
+        ] {
+            if let Some(t) = track {
+                self.toggle_track(v, t, solo);
+            }
+            if let Some(bus) = bus {
+                let members: Vec<_> = self.songs[song_i]
+                    .tracks
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, t)| t.bus == bus)
+                    .map(|(i, _)| i)
+                    .collect();
+                let all = members.iter().all(|&i| self.switch_on(live, i, solo));
+                for i in members {
+                    if self.switch_on(live, i, solo) == all {
+                        self.toggle_track(v, i, solo);
                     }
                 }
-            });
+            }
         }
-        if let Some(bus) = bus_solo_toggle {
-            let members: Vec<usize> = self.songs[song_i]
-                .tracks
-                .iter()
-                .enumerate()
-                .filter(|(_, t)| t.bus == bus)
-                .map(|(idx, _)| idx)
-                .collect();
-            let all_solo = members
-                .iter()
-                .all(|&ti| live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false));
-            self.with_engine(|e| {
-                for &ti in &members {
-                    let cur = live.and_then(|s| s.solo.get(ti).copied()).unwrap_or(false);
 
-                    if cur == all_solo {
-                        e.toggle_solo(ti);
-                    }
-                }
-            });
-        }
         if add_trk {
             let before = self.lib.songs[song_i].clone();
             let inst = self
@@ -766,6 +740,17 @@ if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.dialog=
             }
             self.commit_song_edit(song_i);
         }
+    }
+    pub(super) fn change_octave(&mut self, track: usize, octave: i32) -> bool {
+        let i = self.selected;
+        let old = self.lib.songs[i].tracks[track].octave;
+        self.lib.songs[i].tracks[track].octave = octave;
+        if let Err(err) = self.validate_song(&self.lib.songs[i]) {
+            self.lib.songs[i].tracks[track].octave = old;
+            self.set_status(format!("Octave unchanged. {err}"), RED_LED);
+            return false;
+        }
+        true
     }
 }
 

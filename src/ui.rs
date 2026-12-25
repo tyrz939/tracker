@@ -483,7 +483,14 @@ impl App {
     }
 
     fn install_library(&mut self, lib: Library, dir: PathBuf) {
+        self.restore_loop();
+        self.interaction.switches.clear();
         self.interaction.pending = None;
+        self.picker = Default::default();
+        self.dialog = None;
+        self.selected_inst = self
+            .selected_inst
+            .min(lib.instruments.len().saturating_sub(1));
         self.interaction.highlight = None;
         self.interaction.order_pos = None;
         let old = self.view();
@@ -531,16 +538,29 @@ impl App {
     }
 
     fn save_current_song(&mut self) {
-        let copy = !self.docs.owns(self.selected);
-        match self.save_song(self.selected) {
+        self.save_target(self.export_target(), false);
+    }
+    fn save_target(&mut self, i: usize, force_copy: bool) {
+        if !force_copy && !self.docs.owns(i) && !self.dirty_songs.contains(&i) {
+            self.set_status("No changes to save", STEEL);
+            return;
+        }
+        let copy = force_copy || !self.docs.owns(i);
+        let playing = copy && self.view().snap.is_some_and(|s| s.song == i);
+        match self.write_song(i, force_copy) {
             Ok(path) => self.set_status(
                 format!(
-                    "Saved {}{} to {}",
+                    "Saved {}{} to {}{}",
                     if copy { "copy: " } else { "" },
-                    player::title(&self.songs[self.selected].name),
+                    player::title(&self.songs[self.docs.saved_index].name),
                     path.strip_prefix(std::env::current_dir().unwrap_or_default())
                         .unwrap_or(&path)
-                        .display()
+                        .display(),
+                    if playing {
+                        " · Original still playing. The copy may use different variations."
+                    } else {
+                        ""
+                    }
                 ),
                 PHOSPHOR,
             ),
@@ -573,20 +593,17 @@ impl App {
 
         self.docs.export_title = player::title(&name);
         let stem = format!("{}-s{seed}", files::slug(&name));
-        let out_path = match files::reserve_wav(&out_dir, &stem) {
-            Ok(p) => p,
-            Err(err) => {
-                self.set_status(format!("Cannot export {name}. {err}"), RED_LED);
-                return;
-            }
-        };
+
         let slot = Arc::clone(&self.export_status);
         self.exporting = true;
         std::thread::spawn(move || {
             let mut x = crate::render::play_once(&lib, song_idx, seed);
             let _gain = crate::render::level(&mut x, -15.0, -1.5);
-            let result = match crate::render::write_wav(&out_path, &x) {
-                Ok(written) => {
+            let result = match files::publish_wav(&out_dir, &stem, |p| {
+                crate::render::write_wav(p, &x).map_err(|e| e.to_string())
+            }) {
+                Err(err) => (format!("Cannot export {name}. {err}"), false),
+                Ok((out_path, written)) => {
                     let st = crate::render::stats(&written);
                     (
                         format!(
@@ -598,11 +615,6 @@ impl App {
                         ),
                         true,
                     )
-                }
-
-                Err(e) => {
-                    let _ = std::fs::remove_file(&out_path);
-                    (format!("WAV export failed for {name}. {e}"), false)
                 }
             };
             if let Ok(mut g) = slot.lock() {
@@ -853,7 +865,8 @@ impl App {
         let mut released_notes: Vec<i32> = Vec::new();
         let mut action_toggle_play = false;
         let mut action_restart = false;
-        let action_toggle_edit = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Tab));
+        let action_toggle_edit = ctx.input(|i| controls::pressed(i, Key::Tab))
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Tab));
 
         let mut action_reload = false;
         let mut action_undo = false;
@@ -869,24 +882,24 @@ impl App {
             let ctrl = inp.modifiers.ctrl || inp.modifiers.command;
             let shift = inp.modifiers.shift;
 
-            if inp.key_pressed(Key::Space) {
+            if controls::pressed(inp, Key::Space) {
                 if shift {
                     action_restart = true;
                 } else {
                     action_toggle_play = true;
                 }
             }
-            if inp.key_pressed(Key::Enter) {
+            if controls::pressed(inp, Key::Enter) {
                 action_restart = true;
             }
 
-            if ctrl && inp.key_pressed(Key::R) {
+            if ctrl && controls::pressed(inp, Key::R) {
                 action_reload = true;
             }
-            if ctrl && inp.key_pressed(Key::Z) {
+            if ctrl && controls::pressed(inp, Key::Z) {
                 action_undo = true;
             }
-            if ctrl && inp.key_pressed(Key::Y) {
+            if ctrl && controls::pressed(inp, Key::Y) {
                 action_redo = true;
             }
             if inp.key_pressed(Key::OpenBracket) {
@@ -927,16 +940,16 @@ impl App {
             }
 
             if self.edit_mode {
-                if inp.key_pressed(Key::Delete)
-                    || inp.key_pressed(Key::Backspace)
-                    || inp.key_pressed(Key::Period)
+                if controls::pressed(inp, Key::Delete)
+                    || controls::pressed(inp, Key::Backspace)
+                    || controls::pressed(inp, Key::Period)
                 {
                     action_clear_cell = true;
                 }
-                if inp.key_pressed(Key::Minus) {
+                if controls::pressed(inp, Key::Minus) {
                     action_hold_cell = true;
                 }
-            } else if !ctrl && inp.key_pressed(Key::F) {
+            } else if !ctrl && controls::pressed(inp, Key::F) {
                 self.follow = !self.follow;
                 if self.follow {
                     self.browse = None;
@@ -950,7 +963,10 @@ impl App {
                 let base = 12 * (self.edit_octave + 1);
                 for &(key, semi) in QWERTY_PIANO {
                     let midi = base + semi;
-                    if piano_active && inp.key_pressed(key) && !self.held_midi.contains(&midi) {
+                    if piano_active
+                        && controls::pressed(inp, key)
+                        && !self.held_midi.contains(&midi)
+                    {
                         pressed_notes.push(midi);
                     }
                     if inp.key_released(key) && self.held_midi.contains(&midi) {
@@ -1003,6 +1019,11 @@ impl App {
             self.step_song(move_song, v);
         }
         if move_row != 0 {
+            self.interaction.row_reveal = true;
+            if self.follow {
+                self.browse = Some(sec_i);
+                self.follow = false;
+            }
             self.cursor_row =
                 (self.cursor_row as isize + move_row).rem_euclid(rows as isize) as usize;
         }
@@ -1059,6 +1080,7 @@ impl App {
             {
                 self.history.push(before);
                 self.commit_song_edit(song_i);
+                self.interaction.row_reveal = true;
                 self.cursor_row = (self.cursor_row + self.edit_step) % rows;
             }
         }
@@ -1117,6 +1139,7 @@ impl App {
                         ),
                         PHOSPHOR,
                     );
+                    self.interaction.row_reveal = true;
                     self.cursor_row = (self.cursor_row + self.edit_step) % rows;
                 }
             }

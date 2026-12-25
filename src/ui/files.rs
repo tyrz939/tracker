@@ -7,6 +7,10 @@ use std::{fs, io::Write, path::Path};
 #[derive(Default)]
 pub(super) struct Documents {
     originals: Vec<Song>,
+    loaded: BTreeMap<usize, String>,
+    pub conflict: Option<usize>,
+    pub rename_target: Option<usize>,
+    pub saved_index: usize,
     paths: BTreeMap<usize, PathBuf>,
     owned: HashSet<usize>,
     pub histories: BTreeMap<usize, History>,
@@ -36,6 +40,7 @@ impl Documents {
                     && let Ok(s) = engine::read_song(&text)
                     && let Some(i) = lib.songs.iter().position(|x| x.name == s.name)
                 {
+                    docs.loaded.insert(i, text);
                     docs.paths.insert(i, path);
                     docs.owned.insert(i);
                 }
@@ -80,22 +85,34 @@ fn write_checked(path: &Path, content: &str, replace: bool) -> Result<(), String
     };
     write().map_err(|e| format!("Cannot save {}. {e}", path.display()))
 }
-pub(super) fn reserve_wav(dir: &Path, stem: &str) -> Result<PathBuf, String> {
+/// Only publish the WAV name once all bytes have been written. A close during
+/// rendering cannot leave an empty recording in the list of finished exports.
+pub(super) fn publish_wav<T>(
+    dir: &Path,
+    stem: &str,
+    write: impl FnOnce(&Path) -> Result<T, String>,
+) -> Result<(PathBuf, T), String> {
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    for number in 1.. {
-        let name = if number == 1 {
-            format!("{stem}.wav")
-        } else {
-            format!("{stem}-{number}.wav")
-        };
-        let path = dir.join(name);
-        match fs::File::create_new(&path) {
-            Ok(_) => return Ok(path),
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e.to_string()),
+    let tmp = dir.join(format!(".{stem}-{}.part", std::process::id()));
+    fs::File::create_new(&tmp).map_err(|e| e.to_string())?;
+    let result = write(&tmp).and_then(|value| {
+        for number in 1.. {
+            let name = if number == 1 {
+                format!("{stem}.wav")
+            } else {
+                format!("{stem}-{number}.wav")
+            };
+            let path = dir.join(name);
+            match fs::hard_link(&tmp, &path) {
+                Ok(()) => return Ok((path, value)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e.to_string()),
+            }
         }
-    }
-    unreachable!()
+        unreachable!()
+    });
+    let _ = fs::remove_file(tmp);
+    result
 }
 impl App {
     fn append_song(&mut self, song: Song) -> usize {
@@ -117,8 +134,10 @@ impl App {
         idx
     }
     pub(super) fn request_name(&mut self, rename: bool) {
+        let target = self.export_target();
+        self.docs.rename_target = rename.then_some(target);
         self.docs.name = if rename {
-            player::title(&self.songs[self.selected].name)
+            player::title(&self.songs[target].name)
         } else {
             String::new()
         };
@@ -128,6 +147,7 @@ impl App {
         self.dialog = Some(if rename { Dialog::Rename } else { Dialog::New });
     }
     pub(super) fn name_song(&mut self, rename: bool) -> Result<(), String> {
+        let target = self.docs.rename_target.unwrap_or(self.selected);
         let slug = slug(&self.docs.name);
         if slug.is_empty() || slug.len() > 120 {
             return Err("Enter a short name with letters or numbers.".into());
@@ -137,19 +157,24 @@ impl App {
             .songs
             .iter()
             .enumerate()
-            .any(|(i, s)| s.name == id && (!rename || i != self.selected))
+            .any(|(i, s)| s.name == id && (!rename || i != target))
         {
             return Err("That name is taken. Choose another.".into());
         }
         self.interaction.pending = None;
         self.interaction.highlight = None;
         if rename {
-            let i = self.selected;
+            let i = target;
             if !self.docs.owns(i) {
                 return Err("Save an editable copy first.".into());
             }
             self.lib.songs[i].name = id.clone();
-            self.history.rename(&id);
+            if i == self.selected {
+                self.history.rename(&id);
+            } else if let Some(h) = self.docs.histories.get_mut(&i) {
+                h.rename(&id);
+            }
+            self.interaction.highlight = Some(i);
             self.commit_song_edit(i);
         } else {
             let idx = self.append_song(editor::new_song_template(&id, &self.inst_names));
@@ -159,6 +184,7 @@ impl App {
             self.edit_mode = true;
             self.follow = false;
         }
+        self.collapsed_banks.remove(&SongBank::Custom);
         self.search.clear();
         self.bank_filter = None;
         self.reveal = true;
@@ -172,14 +198,49 @@ impl App {
         );
         Ok(())
     }
+    pub(super) fn validate_song(&self, song: &Song) -> Result<(), String> {
+        let lib = Library {
+            songs: vec![song.clone()],
+            instruments: self.lib.instruments.clone(),
+        };
+        match crate::model::check(&lib)
+            .into_iter()
+            .find(|msg| msg.starts_with("song "))
+        {
+            Some(err) if err.contains(" MIDI ") && err.contains("outside") => Err(format!(
+                "Some notes are outside this instrument’s range. {err}"
+            )),
+            Some(err) if err.contains("unsupported @") => Err(format!(
+                "This instrument cannot play the selected articulation. {err}"
+            )),
+            Some(err) => Err(err),
+            None => Ok(()),
+        }
+    }
     pub(super) fn save_song(&mut self, index: usize) -> Result<PathBuf, String> {
+        self.write_song(index, false)
+    }
+    pub(super) fn write_song(&mut self, index: usize, force_copy: bool) -> Result<PathBuf, String> {
         let dir = self
             .sketch_dir
             .clone()
             .ok_or("Sketchbook unavailable. Reload the library before saving.")?;
         let mut song = self.lib.songs[index].clone();
-        let copy = !self.docs.owns(index);
-        let old_path = self.docs.paths.get(&index);
+        let copy = force_copy || !self.docs.owns(index);
+        let old_path = self.docs.paths.get(&index).filter(|_| !copy);
+        let mut names = HashSet::new();
+        for entry in fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
+            let file = entry.path();
+            if Some(&file) != old_path
+                && file.extension().is_some_and(|x| x == "toml")
+                && entry.file_name() != "instruments.toml"
+                && let Ok(data) = fs::read_to_string(file)
+                && let Ok(other) = engine::read_song(&data)
+            {
+                names.insert(other.name);
+            }
+        }
+
         if copy {
             let base = format!("{}-edit", song.name);
             song.name = (1..)
@@ -191,40 +252,76 @@ impl App {
                     }
                 })
                 .find(|id| {
-                    !self.songs.iter().any(|s| &s.name == id)
+                    !names.contains(id)
+                        && !self.songs.iter().any(|s| &s.name == id)
                         && !dir.join(format!("{id}.toml")).exists()
                 })
                 .unwrap();
         }
-        let path = old_path
-            .cloned()
-            .unwrap_or_else(|| dir.join(format!("{}.toml", song.name)));
+        let path = old_path.cloned().unwrap_or_else(|| {
+            (1..)
+                .map(|n| {
+                    dir.join(if n == 1 {
+                        format!("{}.toml", song.name)
+                    } else {
+                        format!("{}-{n}.toml", song.name)
+                    })
+                })
+                .find(|p| !p.exists())
+                .unwrap()
+        });
         if path.parent() != Some(dir.as_path()) {
             return Err("Invalid song filename.".into());
         }
         let text = editor::song_to_toml(&song);
         let parsed =
             engine::read_song(&text).map_err(|e| format!("Cannot save {}. {e}", song.name))?;
-        // Validate against the actual on-disk library, without other unsaved edits.
-        let mut disk =
-            engine::library_live(&dir).map_err(|e| format!("Cannot read sketchbook. {e}"))?;
-        if let Some(old) = old_path {
-            let prev = engine::read_song(&fs::read_to_string(old).map_err(|e| e.to_string())?)?;
-            if prev.name != self.docs.originals[index].name {
-                return Err("The song changed on disk. Reload before saving.".into());
-            }
-            if let Some(i) = disk.songs.iter().position(|s| s.name == prev.name) {
-                disk.songs.remove(i);
-            }
+        self.validate_song(&parsed)
+            .map_err(|err| format!("Cannot save. {err}"))?;
+        if names.contains(&song.name)
+            || self
+                .songs
+                .iter()
+                .enumerate()
+                .any(|(i, s)| i != index && s.name == song.name)
+        {
+            return Err("That song name is already in use.".into());
         }
-        disk.songs.push(parsed);
-        if let Some(e) = crate::model::check(&disk).into_iter().next() {
-            return Err(format!("Cannot save. {e}"));
+        let replace = if let Some(old) = old_path {
+            match fs::read_to_string(old) {
+                Ok(data) if self.docs.loaded.get(&index) == Some(&data) => true,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+                _ => {
+                    self.docs.conflict.get_or_insert(index);
+                    return Err(
+                        "File changed outside RT. Save a copy to keep both versions.".into(),
+                    );
+                }
+            }
+        } else {
+            false
+        };
+        write_checked(&path, &text, replace)?;
+        if self.docs.conflict == Some(index) {
+            self.docs.conflict = None;
         }
-        write_checked(&path, &text, old_path.is_some())?;
+
         let target = if copy {
             let playing = self.view();
             let idx = self.append_song(song.clone());
+            self.collapsed_banks.remove(&SongBank::Custom);
+            if let Some(s) = playing.snap.as_ref().filter(|s| s.song == index) {
+                let set = self.interaction.switches.entry(idx).or_default();
+                for (solo, flags) in [(false, &s.muted), (true, &s.solo)] {
+                    for (t, &on) in flags.iter().enumerate() {
+                        if on {
+                            set.insert((t, solo));
+                        }
+                    }
+                }
+            } else if let Some(pending) = self.interaction.switches.get(&index).cloned() {
+                self.interaction.switches.insert(idx, pending);
+            }
             self.lib.songs[index] = self.docs.originals[index].clone();
             self.commit_song_edit(index);
             if index == self.selected {
@@ -235,20 +332,23 @@ impl App {
                 self.reveal = true;
                 self.bank_filter = None;
                 self.search.clear();
-                if playing.snap.is_some_and(|s| s.song == index) {
-                    self.play_selected();
-                    if playing.paused {
-                        self.with_engine(|e| e.set_paused(true));
-                    }
+                if playing.snap.is_some_and(|s| s.song == index) && self.tab == WorkspaceTab::Listen
+                {
+                    self.interaction.highlight = Some(idx);
                 }
             } else if let Some(mut h) = self.docs.histories.remove(&index) {
                 h.rename(&song.name);
                 self.docs.histories.insert(idx, h);
             }
+            if self.interaction.highlight == Some(index) {
+                self.interaction.highlight = Some(idx);
+            }
             idx
         } else {
             index
         };
+        self.docs.saved_index = target;
+        self.docs.loaded.insert(target, text);
         self.docs.originals[target] = song;
         self.docs.paths.insert(target, path.clone());
         self.dirty_songs.remove(&index);

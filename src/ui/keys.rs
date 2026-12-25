@@ -98,30 +98,24 @@ impl App {
             Key::F8 => self.loop_shown(v),
 
             Key::F9 | Key::F10 => {
-                let i = self.cursor_track;
-                self.ensure_playing(v);
-
-                self.with_engine(|e| {
-                    if key == Key::F9 {
-                        e.toggle_mute(i)
-                    } else {
-                        e.toggle_solo(i)
-                    }
-                });
+                self.toggle_track(v, self.cursor_track, key == Key::F10);
             }
             Key::F11 => self.toggle_stage(ctx),
             _ => {}
         }
     }
     pub(super) fn global_keys(&mut self, ctx: &egui::Context, v: &View) -> bool {
-        if ctx.input(|i| (i.modifiers.ctrl || i.modifiers.command) && i.key_pressed(Key::S)) {
+        if ctx.input(|i| (i.modifiers.ctrl || i.modifiers.command) && controls::pressed(i, Key::S))
+        {
             self.save_focused(ctx, v);
             return true;
         }
         if egui::Popup::is_any_open(ctx) {
             return true;
         }
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::F12)) {
+        if ctx.input(|i| controls::pressed(i, Key::F12))
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::F12))
+        {
             self.interaction.navigation = !self.interaction.navigation;
             ctx.memory_mut(|m| m.stop_text_input());
             self.set_status(
@@ -136,7 +130,7 @@ impl App {
         }
         if let Some((key, _)) = ACTIONS
             .iter()
-            .find(|(k, _)| ctx.input(|i| i.key_pressed(*k)))
+            .find(|(k, _)| ctx.input(|i| controls::pressed(i, *k)))
         {
             self.run_key(*key, ctx, v);
             return true;
@@ -156,7 +150,8 @@ impl App {
         }
         let typing = ctx.egui_wants_keyboard_input();
         if ctx.input(|i| {
-            i.modifiers.command && i.key_pressed(Key::F) || (!typing && i.key_pressed(Key::Slash))
+            i.modifiers.command && controls::pressed(i, Key::F)
+                || (!typing && controls::pressed(i, Key::Slash))
         }) {
             if self.stage_mode {
                 self.toggle_stage(ctx);
@@ -190,7 +185,7 @@ impl App {
             self.interaction.track_reveal = true;
             return true;
         }
-        let enter = ctx.input(|i| i.key_pressed(Key::Enter));
+        let enter = ctx.input(|i| controls::pressed(i, Key::Enter));
         if delta != 0 || enter && (searching || self.interaction.highlight.is_some()) {
             let rows = self.matches();
             if !rows.is_empty() {
@@ -240,13 +235,12 @@ impl App {
 
             let pos = v.snap.as_ref().map_or(0, |s| s.form_pos);
             let to = (pos as isize + jump).rem_euclid(len as isize) as usize;
-            self.with_engine(|e| {
-                if v.playing {
-                    e.seek(to, 0)
-                } else {
-                    e.play_from(self.selected, to, 0)
-                }
-            });
+            if self.playing_selected(v) {
+                self.with_engine(|e| e.seek(to, 0));
+            } else {
+                self.start_at(to, 0);
+            }
+
             return true;
         }
         false
