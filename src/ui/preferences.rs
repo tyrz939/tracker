@@ -11,6 +11,10 @@ pub(super) struct Preferences {
     size: Option<[f32; 2]>,
 }
 fn file() -> Option<PathBuf> {
+    // Tests must never read or replace the real settings.
+    if cfg!(test) {
+        return None;
+    }
     std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
