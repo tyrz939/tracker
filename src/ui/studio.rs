@@ -736,6 +736,14 @@ if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.picker.
             }
         } else if song_changed {
             if let Some(prev) = self.docs.mixer_before.take() {
+                let song = &self.lib.songs[song_i];
+                if (&prev.key, prev.mode) != (&song.key, song.mode)
+                    && let Err(err) = self.validate_change(&prev, song)
+                {
+                    self.lib.songs[song_i] = prev;
+                    self.set_status(format!("Key unchanged. {err}"), RED_LED);
+                    return;
+                }
                 self.history.push(prev);
             }
             self.commit_song_edit(song_i);
@@ -743,13 +751,13 @@ if theme::tracker_button(ui,"Use on track...",false,CYAN).clicked(){self.picker.
     }
     pub(super) fn change_octave(&mut self, track: usize, octave: i32) -> bool {
         let i = self.selected;
-        let old = self.lib.songs[i].tracks[track].octave;
-        self.lib.songs[i].tracks[track].octave = octave;
-        if let Err(err) = self.validate_song(&self.lib.songs[i]) {
-            self.lib.songs[i].tracks[track].octave = old;
+        let mut changed = self.lib.songs[i].clone();
+        changed.tracks[track].octave = octave;
+        if let Err(err) = self.validate_change(&self.lib.songs[i], &changed) {
             self.set_status(format!("Octave unchanged. {err}"), RED_LED);
             return false;
         }
+        self.lib.songs[i] = changed;
         true
     }
 }

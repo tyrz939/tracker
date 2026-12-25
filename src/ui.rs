@@ -541,7 +541,8 @@ impl App {
         self.save_target(self.export_target(), false);
     }
     fn save_target(&mut self, i: usize, force_copy: bool) {
-        if !force_copy && !self.docs.owns(i) && !self.dirty_songs.contains(&i) {
+        let unsaved = self.docs.owns(i) && !self.docs.on_disk(i);
+        if !force_copy && !unsaved && !self.dirty_songs.contains(&i) {
             self.set_status("No changes to save", STEEL);
             return;
         }

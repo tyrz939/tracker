@@ -1650,3 +1650,56 @@ fn listening_switches_are_silent_and_the_scroll_hint_reports_visible_rows() {
     assert!(!a.switch_on(None, 0, false));
     assert!(!a.view().playing);
 }
+#[test]
+fn saving_a_copy_keeps_the_cell_being_edited() {
+    let mut a = App::new_headless(&Default::default());
+    let _book = Sketchbook::new(&mut a);
+    let i = (0..a.songs.len())
+        .find(|&i| !a.docs.owns(i) && a.songs[i].sections.len() > 1 && a.songs[i].tracks.len() > 2)
+        .unwrap();
+    a.select_song(i);
+    a.tab = WorkspaceTab::Pattern;
+    a.edit_mode = true;
+    (a.follow, a.browse) = (false, Some(1));
+    (a.cursor_row, a.cursor_track) = (7, 2);
+    a.commit_song_edit(i);
+    a.save_target(i, false);
+    assert_ne!(a.selected, i);
+    assert_eq!((a.follow, a.browse), (false, Some(1)));
+    assert_eq!((a.cursor_row, a.cursor_track), (7, 2));
+}
+#[test]
+fn saving_an_unedited_song_leaves_its_file_and_comments_alone() {
+    let mut a = App::new_headless(&Default::default());
+    let book = Sketchbook::new(&mut a);
+    let i = (0..a.songs.len()).find(|&i| a.docs.owns(i)).unwrap();
+    let path = book.0.join(format!("{}.toml", a.songs[i].name));
+    let before = std::fs::read(&path).unwrap();
+    a.save_target(i, false);
+    assert_eq!(a.status, "No changes to save");
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    std::fs::remove_file(&path).unwrap();
+    a.save_target(i, false);
+    assert!(path.exists());
+}
+#[test]
+fn an_out_of_range_song_can_still_be_repaired() {
+    let mut a = App::new_headless(&Default::default());
+    let (i, t) = (0..a.songs.len())
+        .find_map(|i| {
+            let song = &a.lib.songs[i];
+            (0..song.tracks.len()).find_map(|t| {
+                let mut worse = song.clone();
+                worse.tracks[t].octave += 3;
+                a.validate_change(song, &worse).is_err().then_some((i, t))
+            })
+        })
+        .unwrap();
+    a.select_song(i);
+    let good = a.lib.songs[i].tracks[t].octave;
+    assert!(!a.change_octave(t, good + 3));
+    assert_eq!(a.lib.songs[i].tracks[t].octave, good);
+    a.lib.songs[i].tracks[t].octave = good + 3;
+    assert!(a.change_octave(t, good));
+    assert!(a.validate_song(&a.lib.songs[i]).is_ok());
+}

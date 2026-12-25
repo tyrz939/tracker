@@ -48,6 +48,10 @@ impl Documents {
         }
         docs
     }
+    /// True while the song still has its own file on disk.
+    pub fn on_disk(&self, i: usize) -> bool {
+        self.paths.get(&i).is_some_and(|p| p.exists())
+    }
     pub fn owns(&self, i: usize) -> bool {
         self.owned.contains(&i)
     }
@@ -60,6 +64,20 @@ pub(super) fn slug(name: &str) -> String {
         .to_lowercase()
 }
 
+/// Windows briefly refuses to replace a file while a virus scanner or indexer
+/// reads it, typically right after the previous save. Wait it out.
+fn replace_file(tmp: &Path, path: &Path) -> std::io::Result<()> {
+    let mut tries = 0;
+    loop {
+        match fs::rename(tmp, path) {
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && tries < 15 => {
+                tries += 1;
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            done => return done,
+        }
+    }
+}
 fn write_checked(path: &Path, content: &str, replace: bool) -> Result<(), String> {
     let write = || -> std::io::Result<()> {
         let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
@@ -73,7 +91,7 @@ fn write_checked(path: &Path, content: &str, replace: bool) -> Result<(), String
         drop(file);
         let result = result.and_then(|_| {
             if replace {
-                fs::rename(&tmp, path)
+                replace_file(&tmp, path)
             } else {
                 fs::hard_link(&tmp, path)
             }
@@ -198,15 +216,28 @@ impl App {
         );
         Ok(())
     }
-    pub(super) fn validate_song(&self, song: &Song) -> Result<(), String> {
+    /// Whether an edit leaves the song with more problems than it had, so that
+    /// a song that is already out of range can still be repaired step by step.
+    pub(super) fn validate_change(&self, before: &Song, after: &Song) -> Result<(), String> {
+        let Err(err) = self.validate_song(after) else {
+            return Ok(());
+        };
+        if self.song_errors(after).len() > self.song_errors(before).len() {
+            return Err(err);
+        }
+        Ok(())
+    }
+    fn song_errors(&self, song: &Song) -> Vec<String> {
         let lib = Library {
             songs: vec![song.clone()],
             instruments: self.lib.instruments.clone(),
         };
-        match crate::model::check(&lib)
-            .into_iter()
-            .find(|msg| msg.starts_with("song "))
-        {
+        let mut errs = crate::model::check(&lib);
+        errs.retain(|msg| msg.starts_with("song "));
+        errs
+    }
+    pub(super) fn validate_song(&self, song: &Song) -> Result<(), String> {
+        match self.song_errors(song).into_iter().next() {
             Some(err) if err.contains(" MIDI ") && err.contains("outside") => Err(format!(
                 "Some notes are outside this instrument’s range. {err}"
             )),
@@ -327,7 +358,12 @@ impl App {
             if index == self.selected {
                 let mut history = std::mem::take(&mut self.history);
                 history.rename(&song.name);
+                // The copy has the same sections, so stay at the same cell.
+                let place = (self.browse, self.follow, self.interaction.order_pos);
+                let cursor = (self.cursor_row, self.cursor_track, self.track_filter);
                 self.select_song(idx);
+                (self.browse, self.follow, self.interaction.order_pos) = place;
+                (self.cursor_row, self.cursor_track, self.track_filter) = cursor;
                 self.history = history;
                 self.reveal = true;
                 self.bank_filter = None;

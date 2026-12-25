@@ -72,7 +72,7 @@ impl App {
         let mut candidate = self.lib.songs[s].clone();
         candidate.tracks[t].inst = name.clone();
         candidate.tracks[t].alt.clear();
-        if let Err(err) = self.validate_song(&candidate) {
+        if let Err(err) = self.validate_change(&self.lib.songs[s], &candidate) {
             self.set_status(
                 format!("Cannot use this sound on that track. {err}"),
                 RED_LED,
