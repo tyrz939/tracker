@@ -10,6 +10,9 @@ recordings, articulations, divisi/runs, section buses, and Huddersfield concert-
   and run `cargo` with `--frozen --offline --release`.
 - **Legacy compatibility:** all 32 legacy songs (`jane-*`, `demo-1..4`, `data/music/*`, `data/sketch/*`)
   must remain byte-for-byte identical. Never alter existing RNG draw order or legacy DSP branches.
+- **Pentium III build (`p3` feature, `docs/p3.md`):** anything that changes a sound for speed goes in `src/fast.rs`,
+  `src/fastfx.rs` or behind `Engine::set_fast`, never in the plain path. A change to a voice or an effect must be
+  made in both, and in `src/fx8010.rs` if it is an effect: `cargo test --no-default-features --features p3` compares them.
 - **Draft without touching `src/engine.rs`:** pass `--file path/to/draft.toml` to any analysis/render command.
   (`--live` reloads `data/sketch`, `data/orch`, and `data/orch2` from disk; `data/music` stays embedded.)
 

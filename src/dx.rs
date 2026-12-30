@@ -88,19 +88,19 @@ pub fn check(ops: &[Op]) -> Result<(), String> {
 /// One note of a `dx` instrument.
 #[derive(Clone, Debug)]
 pub struct DxVoice {
-    n: usize,
-    phase: [f32; MAX_OPS],
+    pub(crate) n: usize,
+    pub(crate) phase: [f32; MAX_OPS],
     /// Cycles a sample.
-    step: [f32; MAX_OPS],
-    fixed: [bool; MAX_OPS],
-    level: [f32; MAX_OPS],
-    env: [Adsr; MAX_OPS],
-    to: [i8; MAX_OPS],
-    fb: [f32; MAX_OPS],
+    pub(crate) step: [f32; MAX_OPS],
+    pub(crate) fixed: [bool; MAX_OPS],
+    pub(crate) level: [f32; MAX_OPS],
+    pub(crate) env: [Adsr; MAX_OPS],
+    pub(crate) to: [i8; MAX_OPS],
+    pub(crate) fb: [f32; MAX_OPS],
     /// Each operator's last two outputs: the feedback reads their mean, which keeps it from
     /// ringing at the Nyquist.
-    last: [[f32; 2]; MAX_OPS],
-    pans: [(f32, f32); MAX_OPS],
+    pub(crate) last: [[f32; 2]; MAX_OPS],
+    pub(crate) pans: [(f32, f32); MAX_OPS],
 }
 
 impl DxVoice {

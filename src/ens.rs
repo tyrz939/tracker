@@ -298,12 +298,12 @@ impl EnsVoice {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "orch"))]
 mod tests {
     use super::*;
     use crate::engine::library;
+    use crate::measure::{RATE, fft, fold_db};
     use crate::model::VoiceKind;
-    use crate::render::{RATE, fft, fold_db};
     use crate::voice::{Curve, Prepared, Voice, VoiceFx};
 
     fn render_voice(prep: &Prepared, hz: f32, pan: f32, expr: Option<f32>, secs: f32) -> (Vec<f32>, Vec<f32>) {

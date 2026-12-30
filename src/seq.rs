@@ -399,6 +399,8 @@ pub struct Player {
     /// Optional song voice cap; `None` uses the legacy 48 oldest-first rule.
     cap: Option<u32>,
     drift_wait: Vec<u32>,
+    /// Where a step's notes are listed: kept, so that not every step asks for memory.
+    notes: Vec<i32>,
     /// Live mixer controls per track.
     pub muted: Vec<bool>,
     pub solo: Vec<bool>,
@@ -471,6 +473,7 @@ impl Player {
             cur: vec![None; ntr],
             cap: data.polyphony,
             drift_wait: vec![0; ntr],
+            notes: Vec::with_capacity(16),
             muted: vec![false; ntr],
             solo: vec![false; ntr],
             track_peaks: vec![0.0; ntr],
@@ -697,17 +700,8 @@ impl Player {
         self.target
     }
 
-    /// Renders `n` samples from sample `now` into the dry bus and the reverb, echo and chorus
-    /// sends (each a stereo pair).
-    pub fn render(
-        &mut self,
-        data: &SongData,
-        insts: &[Prepared],
-        now: u64,
-        sr: f32,
-        out: [&mut [f32]; 8],
-    ) {
-        let n = out[0].len();
+    /// Lets the meters fall by `n` samples and starts every note that begins in them.
+    fn sequence(&mut self, data: &SongData, insts: &[Prepared], now: u64, sr: f32, n: usize) {
         let dt_s = n as f32 / sr.max(1.0);
         // Smooth time-constant decay for per-track meters (~140ms fall) & trigger flashes (~180ms).
         let peak_decay = (-dt_s / 0.14).exp();
@@ -729,6 +723,79 @@ impl Player {
                 self.elapsed_samples += n as u64;
             }
         }
+    }
+
+    #[cfg(feature = "p3")]
+    pub(crate) fn sounding(&self) -> usize {
+        self.voices.len()
+    }
+
+    /// Ends every voice at once, as if none had been struck. The song goes on.
+    #[cfg(feature = "p3")]
+    pub(crate) fn cut(&mut self) {
+        self.voices.clear();
+        self.cur.fill(None);
+    }
+
+    /// Whether [`Player::render_fast`] plays this song: one without the orchestra's mixer.
+    #[cfg(feature = "p3")]
+    pub(crate) fn fast(&self) -> bool {
+        self.mix.is_none()
+    }
+
+    /// [`Player::render`] for the Pentium III: the voices of a track gather in one bus, which is
+    /// panned, metered and sent on once, and the sends are mono, which is all the effects hear.
+    #[cfg(feature = "p3")]
+    pub(crate) fn render_fast(
+        &mut self,
+        data: &SongData,
+        insts: &[Prepared],
+        now: u64,
+        n: usize,
+        out: &mut crate::engine::Sends,
+        (kit, buses): (&mut crate::voice::fast::Kit, &mut crate::voice::fast::Buses),
+    ) {
+        let sr = self.sr;
+        self.sequence(data, insts, now, sr, n);
+        buses.clear();
+        for v in &mut self.voices {
+            if let Some(prep) = insts.get(v.inst) {
+                v.render_fast(prep, sr, n, kit, buses);
+            }
+        }
+        self.voices.retain(|v| !v.done());
+        // The fade is a straight line across the block.
+        let from = self.gain;
+        let by = self.fade_step * n as f32;
+        self.gain = if from < self.target {
+            (from + by).min(self.target)
+        } else {
+            (from - by).max(self.target)
+        };
+        let g0 = data.gain;
+        let ramp = (from * from * g0, self.gain * self.gain * g0);
+        let metered = g0 * self.gain;
+        for b in buses.used() {
+            let pk = out.add(b, &insts[b.inst].inst, ramp, n);
+            if let Some(tp) = self.track_peaks.get_mut(b.key.0 as usize) {
+                *tp = tp.max(pk * metered);
+            }
+        }
+        kit.take_slow(n, |b| out.add_slow(b, ramp, n));
+    }
+
+    /// Renders `n` samples from sample `now` into the dry bus and the reverb, echo and chorus
+    /// sends (each a stereo pair).
+    pub fn render(
+        &mut self,
+        data: &SongData,
+        insts: &[Prepared],
+        now: u64,
+        sr: f32,
+        out: [&mut [f32]; 8],
+    ) {
+        let n = out[0].len();
+        self.sequence(data, insts, now, sr, n);
         for b in &mut self.buf {
             b.clear();
             b.resize(n, 0.0);
@@ -912,6 +979,7 @@ impl Player {
             return;
         };
         let hum = (data.humanize_ms * 0.001 * sr) as u32;
+        let mut notes = std::mem::take(&mut self.notes);
         for (ti, track) in data.tracks.iter().enumerate() {
             if ti >= self.drift_wait.len() {
                 continue;
@@ -989,7 +1057,8 @@ impl Player {
                 self.transpose
             };
             let base = 12 * (track.octave + 1) + sec.tonic + xpose;
-            let (mut notes, vel, chromatic): (Vec<i32>, f32, bool) = match (tok, track.kind) {
+            notes.clear();
+            let (vel, chromatic) = match (tok, track.kind) {
                 (Step::Rest, _) => {
                     for v in &mut self.voices {
                         if v.track as usize == ti {
@@ -1011,11 +1080,10 @@ impl Player {
                         deg, acc, oct, vel, ..
                     },
                     TrackKind::Melody | TrackKind::Drum,
-                ) => (
-                    vec![base + pattern::degree(sec.mode, deg) + acc + 12 * oct],
-                    vel,
-                    acc != 0,
-                ),
+                ) => {
+                    notes.push(base + pattern::degree(sec.mode, deg) + acc + 12 * oct);
+                    (vel, acc != 0)
+                }
                 (
                     Step::Note {
                         deg, acc, oct, vel, ..
@@ -1029,11 +1097,8 @@ impl Player {
                     } else {
                         chord.tone(sec.mode, deg)
                     };
-                    (
-                        vec![base + tone + acc + 12 * oct],
-                        vel,
-                        acc != 0 || borrowed,
-                    )
+                    notes.push(base + tone + acc + 12 * oct);
+                    (vel, acc != 0 || borrowed)
                 }
                 (
                     Step::Note {
@@ -1042,11 +1107,8 @@ impl Player {
                     _,
                 ) => {
                     let borrowed = chord.altered();
-                    (
-                        vec![base + chord.tone(sec.mode, deg) + acc + 12 * oct],
-                        vel,
-                        acc != 0 || borrowed,
-                    )
+                    notes.push(base + chord.tone(sec.mode, deg) + acc + 12 * oct);
+                    (vel, acc != 0 || borrowed)
                 }
                 (Step::Hit { vel, .. }, TrackKind::Chord) => {
                     let tones = chord.tones(sec.mode);
@@ -1060,7 +1122,8 @@ impl Player {
                             chord.tone(sec.mode, chord.bass),
                         )
                     };
-                    (voiced, vel, chord.altered())
+                    notes.extend_from_slice(&voiced);
+                    (vel, chord.altered())
                 }
                 (Step::Hit { vel, .. }, TrackKind::Drift) => {
                     let Some((pool, gap, len)) = &track.drift else {
@@ -1099,7 +1162,8 @@ impl Player {
                     let inst_idx = self.inst[ti].min(insts.len().saturating_sub(1));
                     let hz = insts[inst_idx].inst.hz;
                     let midi = crate::view::drum_midi(hz, sec.tonic);
-                    (vec![midi], vel, false)
+                    notes.push(midi);
+                    (vel, false)
                 }
             };
             for note in cell.iter().skip(1) {
@@ -1422,6 +1486,7 @@ impl Player {
                 }
             }
         }
+        self.notes = notes;
         self.advance(data, sec.bars, bar);
     }
 
@@ -1606,6 +1671,41 @@ impl Player {
     }
 
     /// Where the playhead is, for the pattern grid and mixer.
+    /// The playhead and the mixer for the Pentium III's front end, with nothing allocated.
+    #[cfg(feature = "p3")]
+    pub(crate) fn fill(&self, data: &SongData, sr: f32, s: &mut crate::player::PlayerSnapshot) {
+        use crate::player::TRACKS;
+        let form = data.forms.get(self.show_form).map_or(&[][..], |f| f);
+        let section = form.get(self.show_pos).copied().unwrap_or(0);
+        s.song = self.song as i32;
+        s.playing = u32::from(self.target > 0.0);
+        s.paused = u32::from(self.paused);
+        s.form_pos = self.show_pos as u32;
+        s.form_len = form.len() as u32;
+        s.section = section as u32;
+        s.step = self.show_step;
+        s.steps = data.sections.get(section).map_or(0, |x| x.bars * x.bar);
+        s.loops = self.loop_n;
+        s.voices = self.voices.len() as u32;
+        s.tracks = data.tracks.len().min(TRACKS) as u32;
+        s.elapsed_s = self.elapsed_samples as f32 / sr.max(1.0);
+        let bits = |x: &[bool]| {
+            let on = x.iter().take(TRACKS).enumerate().filter(|(_, b)| **b);
+            on.fold(0, |m, (i, _)| m | 1 << i)
+        };
+        s.muted = bits(&self.muted);
+        s.soloed = bits(&self.solo);
+        for (to, from) in [
+            (&mut s.vu, &self.track_peaks),
+            (&mut s.flash, &self.track_flash),
+        ] {
+            to.fill(0.0);
+            for (to, from) in to.iter_mut().zip(from) {
+                *to = *from;
+            }
+        }
+    }
+
     pub fn snapshot(&self, data: &SongData, sr: f32) -> Snap {
         let section = data
             .forms
@@ -1966,7 +2066,7 @@ mod tests {
         let slice = &audio[audio.len() - n..];
         let mut re: Vec<f64> = slice.iter().map(|&x| f64::from(x)).collect();
         let mut im = vec![0.0f64; n];
-        crate::render::fft(&mut re, &mut im);
+        crate::measure::fft(&mut re, &mut im);
         let top = (1..n / 2)
             .max_by(|&a, &b| {
                 let pa = re[a] * re[a] + im[a] * im[a];
@@ -2189,6 +2289,7 @@ mod tests {
         assert!(voiced.windows(2).all(|w| w[0] < w[1]));
     }
 
+    #[cfg(feature = "orch")]
     #[test]
     fn the_same_seed_plays_the_showcase_the_same() {
         let lib = library();

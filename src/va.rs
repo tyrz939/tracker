@@ -150,10 +150,10 @@ pub fn sync_saw(pm: &mut f32, ps: &mut f32, dm: f32, ds: f32) -> f32 {
 /// zero), then every second sample.
 #[derive(Clone, Copy, Debug)]
 pub struct Halfband {
-    buf: [f32; 32],
-    idx: usize,
-    taps: [f32; 6],
-    centre: f32,
+    pub(crate) buf: [f32; 32],
+    pub(crate) idx: usize,
+    pub(crate) taps: [f32; 6],
+    pub(crate) centre: f32,
 }
 
 impl Halfband {
@@ -206,26 +206,26 @@ impl Default for Halfband {
 /// One note of a `va` instrument.
 #[derive(Clone, Debug)]
 pub struct VaVoice {
-    wave: Wave,
-    n: usize,
+    pub(crate) wave: Wave,
+    pub(crate) n: usize,
     /// Each unison voice's phase, and its second phase (the sync slave, or the second
     /// oscillator).
-    ph: [f32; UNISON],
-    ph2: [f32; UNISON],
-    ratios: [f32; UNISON],
-    pans: [(f32, f32); UNISON],
+    pub(crate) ph: [f32; UNISON],
+    pub(crate) ph2: [f32; UNISON],
+    pub(crate) ratios: [f32; UNISON],
+    pub(crate) pans: [(f32, f32); UNISON],
     /// The second oscillator's pitch over the first's, and its level.
-    osc2: (f32, f32),
-    sub: f32,
-    sub_ph: f32,
-    noise: f32,
-    rng: Rng,
-    down: [Halfband; 2],
+    pub(crate) osc2: (f32, f32),
+    pub(crate) sub: f32,
+    pub(crate) sub_ph: f32,
+    pub(crate) noise: f32,
+    pub(crate) rng: Rng,
+    pub(crate) down: [Halfband; 2],
     /// A 20 Hz high-pass a side: a synced saw's mean moves as it sweeps.
-    dc: [(f32, f32); 2],
-    dc_r: f32,
-    stereo: bool,
-    norm: f32,
+    pub(crate) dc: [(f32, f32); 2],
+    pub(crate) dc_r: f32,
+    pub(crate) stereo: bool,
+    pub(crate) norm: f32,
 }
 
 impl VaVoice {

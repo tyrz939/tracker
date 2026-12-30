@@ -2,9 +2,11 @@
 //! the shared reverb, tempo-synced echo, stereo chorus, DC blocker, and look-ahead limiter.
 
 use std::collections::BTreeMap;
+#[cfg(feature = "orch")]
 use std::path::Path;
 
 use crate::dsp::{Chorus, DcBlock, Echo, Limiter, Reverb, Rng};
+#[cfg(feature = "orch")]
 use crate::hall::Hall;
 use crate::model::{Instrument, Library, Song};
 use crate::seq::{LoopMode, Player, Snap, SongData};
@@ -12,6 +14,118 @@ use crate::voice::{Prepared, Voice};
 
 /// The block size the engine mixes in.
 pub const BLOCK: usize = 64;
+
+/// What the fast voices leave for the effects: the dry pair, and what each effect is sent. The
+/// sends are mono, the mean of the two sides, since that is all any of the effects reads. Each is
+/// a whole number of cache lines, and begins on one.
+#[cfg(feature = "p3")]
+#[repr(C, align(32))]
+pub struct Sends {
+    pub l: [f32; BLOCK],
+    pub r: [f32; BLOCK],
+    pub reverb: [f32; BLOCK],
+    pub echo: [f32; BLOCK],
+    pub chorus: [f32; BLOCK],
+}
+
+#[cfg(feature = "p3")]
+impl Sends {
+    const ZERO: Sends = Sends {
+        l: [0.0; BLOCK],
+        r: [0.0; BLOCK],
+        reverb: [0.0; BLOCK],
+        echo: [0.0; BLOCK],
+        chorus: [0.0; BLOCK],
+    };
+
+    /// Adds a track's bus at a gain that goes from `ramp.0` to `ramp.1` across the block.
+    /// Returns its peak before the gain.
+    pub(crate) fn add(
+        &mut self,
+        b: &crate::voice::fast::Bus,
+        i: &Instrument,
+        ramp: (f32, f32),
+        n: usize,
+    ) -> f32 {
+        use crate::simd::peak;
+        let mut loudest = 0.0f32;
+        if b.mono {
+            let m = &b.m[..n];
+            let (gl, gr) = b.pan;
+            loudest = peak(m) * gl.max(gr);
+            let mid = 0.5 * (gl + gr);
+            for (y, g) in [
+                (&mut self.l, gl),
+                (&mut self.r, gr),
+                (&mut self.reverb, mid * i.send),
+                (&mut self.echo, mid * i.echo),
+                (&mut self.chorus, mid * i.chorus),
+            ] {
+                add_ramped(&mut y[..n], m, g, ramp);
+            }
+        }
+        if b.wide {
+            for (x, dry) in [(&b.l, &mut self.l), (&b.r, &mut self.r)] {
+                loudest = loudest.max(peak(&x[..n]));
+                add_ramped(&mut dry[..n], &x[..n], 1.0, ramp);
+            }
+            let mut m = crate::simd::Lined::<BLOCK>::ZERO;
+            for (m, (l, r)) in m.iter_mut().zip(b.l.iter().zip(&b.r)) {
+                *m = 0.5 * (l + r);
+            }
+            for (y, g) in [
+                (&mut self.reverb, i.send),
+                (&mut self.echo, i.echo),
+                (&mut self.chorus, i.chorus),
+            ] {
+                add_ramped(&mut y[..n], &m[..n], g, ramp);
+            }
+        }
+        loudest
+    }
+
+    /// The same for the eight buses the plain voice renderer fills.
+    pub(crate) fn add_slow(&mut self, b: &[Vec<f32>; 8], ramp: (f32, f32), n: usize) {
+        for (y, pair) in [
+            (&mut self.reverb, &b[2..4]),
+            (&mut self.echo, &b[4..6]),
+            (&mut self.chorus, &b[6..8]),
+        ] {
+            for x in pair {
+                add_ramped(&mut y[..n], &x[..n], 0.5, ramp);
+            }
+        }
+        add_ramped(&mut self.l[..n], &b[0][..n], 1.0, ramp);
+        add_ramped(&mut self.r[..n], &b[1][..n], 1.0, ramp);
+    }
+}
+
+#[cfg(feature = "p3")]
+fn add_ramped(y: &mut [f32], x: &[f32], g: f32, ramp: (f32, f32)) {
+    if g == 0.0 {
+        return;
+    }
+    if ramp.0 == ramp.1 {
+        crate::simd::mix(y, x, g * ramp.0);
+        return;
+    }
+    let by = (ramp.1 - ramp.0) * g / x.len() as f32;
+    let mut a = ramp.0 * g;
+    for (y, x) in y.iter_mut().zip(x) {
+        a += by;
+        *y += x * a;
+    }
+}
+
+#[cfg(feature = "p3")]
+fn scale(y: &mut [f32], ramp: (f32, f32)) {
+    let by = (ramp.1 - ramp.0) / y.len() as f32;
+    let mut a = ramp.0;
+    for y in y {
+        *y *= a;
+        a += by;
+    }
+}
 
 /// The loudest the mix may be: a little under full scale, so no converter clips.
 pub const CEILING: f32 = 0.93;
@@ -67,7 +181,9 @@ const BOOT2_SONGS: &[&str] = &[
 ];
 
 // The orchestral bank: `ens` ensembles, `body` resonances, and the stereo concert hall (`[stage]`).
+#[cfg(feature = "orch")]
 const O2_INST: &str = include_str!("../data/orch2/instruments.toml");
+#[cfg(feature = "orch")]
 const ORCH2_SONGS: &[&str] = &[
     include_str!("../data/orch2/orch2-00-throne-bench.toml"),
     include_str!("../data/orch2/orch2-01-the-long-road-home.toml"),
@@ -85,6 +201,7 @@ const ORCH2_SONGS: &[&str] = &[
     include_str!("../data/orch2/orch2-13-solar-sail.toml"),
 ];
 // Instruments only: what the sampled bank plays where a recording is missing.
+#[cfg(feature = "orch")]
 const ORCH_INST: &str = include_str!("../data/orch/instruments.toml");
 
 // The sketchbook: the `dx` and `va` voices and the pieces written for them.
@@ -207,11 +324,15 @@ pub fn library() -> Library {
         .collect();
     songs.extend(MUSIC_SONGS.iter().copied().map(music_song));
     let mut lib = Library { instruments, songs };
+    #[cfg(feature = "orch")]
     add_bank(&mut lib, ORCH_INST, &[]).expect("the orchestral bank");
     let sketch: Vec<String> = SKETCH_SONGS.iter().map(|s| s.to_string()).collect();
     add_bank(&mut lib, SKETCH_INST, &sketch).expect("the sketchbook");
-    let orch2: Vec<String> = ORCH2_SONGS.iter().map(|s| s.to_string()).collect();
-    add_bank(&mut lib, O2_INST, &orch2).expect("sample bank");
+    #[cfg(feature = "orch")]
+    {
+        let orch2: Vec<String> = ORCH2_SONGS.iter().map(|s| s.to_string()).collect();
+        add_bank(&mut lib, O2_INST, &orch2).expect("sample bank");
+    }
     if !BOOT2_SONGS.is_empty() || !BOOT2_INST.is_empty() {
         let boot2: Vec<String> = BOOT2_SONGS.iter().map(|s| s.to_string()).collect();
         add_bank(&mut lib, BOOT2_INST, &boot2).expect("bootstrap v2 bank");
@@ -234,6 +355,7 @@ fn add_bank(lib: &mut Library, insts: &str, songs: &[String]) -> Result<(), Stri
     Ok(())
 }
 
+#[cfg(feature = "orch")]
 fn read_dir_bank_opt_insts(dir: &Path) -> Result<(String, Vec<String>), String> {
     let read = |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
@@ -261,6 +383,7 @@ fn read_dir_bank_opt_insts(dir: &Path) -> Result<(String, Vec<String>), String> 
     Ok((insts, songs))
 }
 
+#[cfg(feature = "orch")]
 fn read_dir_bank(dir: &Path) -> Result<(String, Vec<String>), String> {
     let read = |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
@@ -283,6 +406,7 @@ fn read_dir_bank(dir: &Path) -> Result<(String, Vec<String>), String> {
     Ok((insts, songs))
 }
 
+#[cfg(feature = "orch")]
 /// The library with the sketchbook (and sibling `../orch` bank if present) read from `dir` as
 /// they are on disk, not as built in: for writing songs without a rebuild.
 pub fn library_live(dir: &Path) -> Result<Library, String> {
@@ -326,6 +450,7 @@ pub fn library_live(dir: &Path) -> Result<Library, String> {
     Ok(lib)
 }
 
+#[cfg(feature = "orch")]
 /// Loads the library from disk if `data/sketch` exists relative to `cwd` or the manifest dir,
 /// falling back gracefully to the embedded library.
 pub fn library_from_disk_or_builtin() -> (Library, Option<std::path::PathBuf>) {
@@ -347,11 +472,14 @@ pub fn library_from_disk_or_builtin() -> (Library, Option<std::path::PathBuf>) {
 enum Acoustic {
     Room,
     Space,
+    #[cfg(feature = "orch")]
     Hall,
+    #[cfg(feature = "orch")]
     Hall2,
 }
 
 pub struct Engine {
+    #[cfg(feature = "orch")]
     conv: Option<crate::conv::Conv>,
     pub asset_errors: Vec<String>,
     pub reduction: f32,
@@ -369,21 +497,72 @@ pub struct Engine {
     loop_mode: LoopMode,
     tempo_scale: f32,
     transpose: i32,
-    reverb: Reverb,
-    /// The longer tail, the ping-pong echo and the chorus the Bootstrap songs send to.
-    space: Reverb,
+    /// The effects, but for an engine that only runs the Pentium III's or the sound card's.
+    plain: Option<Box<Plain>>,
     /// The stereo concert hall for songs with `[stage]`.
+    #[cfg(feature = "orch")]
     hall: Hall,
-    echo: Echo,
-    chorus: Chorus,
-    limiter: Limiter,
     /// Which room the last front song played in: its tail rings out there after it ends.
     room: Acoustic,
-    dc: [DcBlock; 2],
     vol: [f32; 2],
     vol_want: [f32; 2],
     now: u64,
     bufs: Vec<Vec<f32>>,
+    /// The Pentium III's effects and buses, once [`Engine::set_fast`] asks for them.
+    #[cfg(feature = "p3")]
+    fast: Option<Box<Fast>>,
+    /// Whether the fast voices made the last block: what a voice remembers is laid out one way
+    /// for them and another for the plain ones.
+    #[cfg(feature = "p3")]
+    by_fast: bool,
+    #[cfg(feature = "p3")]
+    fx_want: crate::fx8010::Settings,
+}
+
+/// The desktop's effects.
+struct Plain {
+    reverb: Reverb,
+    /// The longer tail, the ping-pong echo and the chorus the Bootstrap songs send to.
+    space: Reverb,
+    echo: Echo,
+    chorus: Chorus,
+    dc: [DcBlock; 2],
+    limiter: Limiter,
+}
+
+impl Plain {
+    fn new(sr: f32) -> Box<Plain> {
+        Box::new(Plain {
+            reverb: Reverb::new(sr, 2.4, 1.25),
+            space: Reverb::space(sr, 6.0),
+            echo: Echo::new(sr),
+            chorus: Chorus::new(sr),
+            dc: [DcBlock::new(sr); 2],
+            limiter: Limiter::new(sr, CEILING),
+        })
+    }
+}
+
+#[cfg(feature = "p3")]
+struct Fast {
+    sends: Sends,
+    kit: crate::voice::fast::Kit,
+    buses: crate::voice::fast::Buses,
+    /// None until a block is mixed here: with the sound card's effects none ever is, and there
+    /// is half a megabyte of delay lines in these.
+    fx: Option<crate::fastfx::FastFx>,
+}
+
+#[cfg(feature = "p3")]
+impl Fast {
+    fn new() -> Box<Fast> {
+        Box::new(Fast {
+            sends: Sends::ZERO,
+            kit: Default::default(),
+            buses: Default::default(),
+            fx: None,
+        })
+    }
 }
 
 impl Engine {
@@ -443,6 +622,7 @@ impl Engine {
             .flat_map(|t| t.insts.iter().copied())
             .collect();
         self.prepare(ids);
+        #[cfg(feature = "orch")]
         if let Some(h) = &self.songs[song].hall {
             let c = crate::conv::Conv::hall(h, self.sr);
             if h.ir.is_some() && !c.measured {
@@ -469,6 +649,7 @@ impl Engine {
             .map(|s| SongData::new(s, &|n: &str| by_name.get(n).copied().unwrap_or(0)))
             .collect();
         Engine {
+            #[cfg(feature = "orch")]
             conv: None,
             asset_errors: vec![],
             originals: lib.instruments.clone(),
@@ -478,25 +659,27 @@ impl Engine {
             seed,
             insts,
             songs,
-            players: Vec::new(),
+            players: Vec::with_capacity(8),
             audition: Vec::with_capacity(16),
             audition_rng: Rng::new(seed ^ 0x51a7_cafe),
             audition_born: 0,
             loop_mode: LoopMode::SongDefault,
             tempo_scale: 1.0,
             transpose: 0,
-            reverb: Reverb::new(sr, 2.4, 1.25),
-            space: Reverb::space(sr, 6.0),
+            plain: Some(Plain::new(sr)),
+            #[cfg(feature = "orch")]
             hall: Hall::new(sr),
-            echo: Echo::new(sr),
-            chorus: Chorus::new(sr),
-            limiter: Limiter::new(sr, CEILING),
             room: Acoustic::Room,
-            dc: [DcBlock::new(sr), DcBlock::new(sr)],
             vol: [0.9, 1.0],
             vol_want: [0.9, 1.0],
             now: 0,
             bufs: vec![vec![0.0; BLOCK]; 8],
+            #[cfg(feature = "p3")]
+            fast: None,
+            #[cfg(feature = "p3")]
+            by_fast: false,
+            #[cfg(feature = "p3")]
+            fx_want: Default::default(),
         }
     }
 
@@ -638,13 +821,59 @@ impl Engine {
         self.reduction = 0.0;
         self.missing = None;
         self.now = 0;
-        self.reverb = Reverb::new(sr, 2.4, 1.25);
-        self.space = Reverb::space(sr, 6.0);
-        self.hall = Hall::new(sr);
-        self.echo = Echo::new(sr);
-        self.chorus = Chorus::new(sr);
-        self.limiter = Limiter::new(sr, CEILING);
-        self.dc = [DcBlock::new(sr), DcBlock::new(sr)];
+        self.plain = self.plain.is_some().then(|| Plain::new(sr));
+        #[cfg(feature = "orch")]
+        {
+            self.hall = Hall::new(sr);
+        }
+        #[cfg(feature = "p3")]
+        if let Some(fast) = &mut self.fast {
+            *fast = Fast::new();
+        }
+    }
+
+    /// Renders with the Pentium III's voices and effects (`docs/p3.md`) from here on, or with
+    /// the desktop's. The same notes either way.
+    ///
+    /// The effects it changes to begin empty, and the voices that are sounding are cut (see
+    /// [`Engine::voices_by`]): change before a song, not in it.
+    #[cfg(feature = "p3")]
+    pub fn set_fast(&mut self, on: bool) {
+        if on == self.fast.is_some() {
+            return;
+        }
+        self.fast = on.then(Fast::new);
+        self.plain = (!on).then(|| Plain::new(self.sr));
+        // Now, and not at the next block, so that a note struck in between is kept.
+        self.voices_by(on);
+    }
+
+    /// Before a block: says which voices are to make it. A half-band filter's history, and the
+    /// place in the stereo field a filter's state is for, are not the same thing to the fast and
+    /// the plain ones, so a voice begun by either is not handed to the other but ended. The songs
+    /// go on, and their next notes are the new kind's.
+    #[cfg(feature = "p3")]
+    fn voices_by(&mut self, fast: bool) {
+        if self.by_fast != fast {
+            self.by_fast = fast;
+            for p in &mut self.players {
+                p.cut();
+            }
+            self.audition.clear();
+        }
+    }
+
+    /// The master volume at once, without the glide of [`Engine::set_master`]: for before there
+    /// is anything to hear.
+    #[cfg(feature = "p3")]
+    pub fn start_master(&mut self, v: f32) {
+        self.set_master(v);
+        self.vol[0] = self.vol_want[0];
+    }
+
+    #[cfg(feature = "p3")]
+    pub fn fast(&self) -> bool {
+        self.fast.is_some()
     }
 
     /// Starts `song` from the top. A song already ringing fades out under it.
@@ -896,6 +1125,28 @@ impl Engine {
         Some(p.snapshot(&self.songs[p.song], self.sr))
     }
 
+    /// The song in front as a snapshot tells of it; with none, no song and nothing of the last
+    /// but the voices still ringing.
+    #[cfg(feature = "p3")]
+    pub fn fill_snapshot(&self, s: &mut crate::player::PlayerSnapshot) {
+        match self.front_player() {
+            Some(p) => p.fill(&self.songs[p.song], self.sr, s),
+            None => {
+                s.song = -1;
+                s.playing = 0;
+                s.paused = 0;
+                (s.form_pos, s.form_len, s.section) = (0, 0, 0);
+                (s.step, s.steps, s.loops) = (0, 0, 0);
+                s.voices = self.players.iter().map(|p| p.sounding() as u32).sum();
+                s.tracks = 0;
+                s.elapsed_s = 0.0;
+                (s.muted, s.soloed) = (0, 0);
+                s.vu.fill(0.0);
+                s.flash.fill(0.0);
+            }
+        }
+    }
+
     /// Fills `out`, interleaved stereo.
     pub fn render(&mut self, out: &mut [f32]) {
         for chunk in out.chunks_mut(BLOCK * 2) {
@@ -910,23 +1161,227 @@ impl Engine {
         v
     }
 
-    fn block(&mut self, out: &mut [f32]) {
+    /// Every voice of a block into the dry pair and the sends, the volumes applied.
+    #[cfg(feature = "p3")]
+    fn gather(&mut self, n: usize) {
+        let Some(fast) = &mut self.fast else { return };
+        fast.sends = Sends::ZERO;
+        for p in &mut self.players {
+            if let Some(song) = self.songs.get(p.song) {
+                let desk = (&mut fast.kit, &mut fast.buses);
+                p.render_fast(song, &self.insts, self.now, n, &mut fast.sends, desk);
+            }
+        }
+        if !self.audition.is_empty() {
+            fast.buses.clear();
+            for v in &mut self.audition {
+                if let Some(prep) = self.insts.get(v.inst) {
+                    v.render_fast(prep, self.sr, n, &mut fast.kit, &mut fast.buses);
+                }
+            }
+            for b in fast.buses.used() {
+                fast.sends.add(b, &self.insts[b.inst].inst, (1.0, 1.0), n);
+            }
+            let sends = &mut fast.sends;
+            fast.kit.take_slow(n, |b| sends.add_slow(b, (1.0, 1.0), n));
+            self.audition.retain(|v| !v.done());
+        }
+        self.players.retain(|p| !p.finished());
+        self.now += n as u64;
+    }
+
+    /// Moves the volumes on by a block: what they were and what they are.
+    #[cfg(feature = "p3")]
+    fn volumes(&mut self) -> [(f32, f32); 2] {
+        let prev = self.vol;
+        for i in 0..2 {
+            self.vol[i] += (self.vol_want[i] - self.vol[i]) * 0.05;
+        }
+        [(prev[0], self.vol[0]), (prev[1], self.vol[1])]
+    }
+
+    /// [`Engine::block`] by the fast voices and effects.
+    #[cfg(feature = "p3")]
+    fn block_fast(&mut self, out: &mut [f32]) {
         let n = out.len() / 2;
+        let space = self.front_space();
+        self.gather(n);
+        let [master, music] = self.volumes();
+        let sr = self.sr;
+        let Some(fast) = &mut self.fast else { return };
+        let (fx, s) = (&mut fast.fx, &mut fast.sends);
+        let fx = fx.get_or_insert_with(|| crate::fastfx::FastFx::new(sr));
+        let (l, r) = (&mut s.l[..n], &mut s.r[..n]);
+        if space {
+            fx.chorus.run(&s.chorus[..n], l, r);
+            let mut el = crate::simd::Lined::<BLOCK>::ZERO;
+            let mut er = el;
+            fx.echo.run(&s.echo[..n], &mut el[..n], &mut er[..n]);
+            for i in 0..n {
+                l[i] += el[i];
+                r[i] += er[i];
+                // The echoes go into the space too, so a ping fades into the distance.
+                s.reverb[i] += 0.2 * (el[i] + er[i]);
+            }
+            fx.space.run(&s.reverb[..n], 1.0, l, r);
+            let g = (music.0 * master.0, music.1 * master.1);
+            scale(l, g);
+            scale(r, g);
+        } else {
+            for x in [&mut *l, &mut *r, &mut s.reverb[..n]] {
+                scale(x, music);
+            }
+            fx.room.run(&s.reverb[..n], 1.0, l, r);
+            scale(l, master);
+            scale(r, master);
+        }
+        for (x, dc) in [&mut *l, &mut *r].into_iter().zip(&mut fx.dc) {
+            for x in x.iter_mut() {
+                *x = dc.run(*x);
+            }
+        }
+        fx.limiter.run(l, r);
+        self.reduction = self.reduction.max(1.0 - fx.limiter.gain());
+        for ((o, l), r) in out.chunks_exact_mut(2).zip(l).zip(r) {
+            o[0] = *l;
+            o[1] = *r;
+        }
+    }
+
+    /// Fills the four stereo streams the sound card's own effects play (`fx8010`): dry, reverb,
+    /// echo and chorus, interleaved, `frames` of each. No effect runs here, and the master volume
+    /// is not in them: it is the card's to apply, after the tails its effects make
+    /// ([`Engine::fx_settings`]).
+    #[cfg(feature = "p3")]
+    pub fn render_sends(&mut self, out: &mut [Vec<i16>; 4]) {
+        use crate::fx8010::{DRY_SCALE, SEND_SCALE};
+        use crate::simd::to_i16;
+        self.set_fast(true);
+        self.voices_by(true);
+        let frames = out[0].len() / 2;
+        let mut at = 0;
+        while at < frames {
+            let n = BLOCK.min(frames - at);
+            let space = self.settle_room();
+            self.gather(n);
+            let [_, music] = self.volumes();
+            let g = |scale: f32| {
+                let k = 32_768.0 * scale;
+                (music.0 * k, music.1 * k)
+            };
+            let Some(fast) = &mut self.fast else { return };
+            let s = &mut fast.sends;
+            if !space {
+                // The room has no echo and no chorus.
+                s.echo[..n].fill(0.0);
+                s.chorus[..n].fill(0.0);
+            }
+            let to = 2 * at..2 * (at + n);
+            for x in [&mut s.l, &mut s.r] {
+                scale(&mut x[..n], g(DRY_SCALE));
+            }
+            for x in [&mut s.reverb, &mut s.echo, &mut s.chorus] {
+                scale(&mut x[..n], g(SEND_SCALE));
+            }
+            let [dry, rest @ ..] = out;
+            to_i16(&s.l[..n], &s.r[..n], &mut dry[to.clone()]);
+            for (out, x) in rest.iter_mut().zip([&s.reverb, &s.echo, &s.chorus]) {
+                to_i16(&x[..n], &x[..n], &mut out[to.clone()]);
+            }
+            at += n;
+        }
+    }
+
+    /// What the card's effects are to be set to for the song in front, and the master volume.
+    #[cfg(feature = "p3")]
+    pub fn fx_settings(&self) -> crate::fx8010::Settings {
+        crate::fx8010::Settings {
+            level: self.vol_want[0],
+            ..self.fx_want
+        }
+    }
+
+    /// Takes the room of the last song in front, and says whether it is the space.
+    #[cfg(feature = "p3")]
+    fn settle_room(&mut self) -> bool {
+        if let Some(p) = self.players.iter().rev().find(|p| p.target() > 0.0) {
+            let song = &self.songs[p.song];
+            let w = &mut self.fx_want;
+            w.space = song.space;
+            self.room = if song.space {
+                w.reverb_s = song.fx.reverb_s;
+                w.echo_s = song.fx.echo_steps * song.step_ticks as f32 / 60.0 / self.tempo_scale;
+                w.echo_feedback = song.fx.echo_feedback;
+                w.echo_tone = song.fx.echo_tone;
+                Acoustic::Space
+            } else {
+                Acoustic::Room
+            };
+        }
+        self.room == Acoustic::Space
+    }
+
+    /// Whether the last song in front plays in the space, its echo and space set as it asks.
+    #[cfg(feature = "p3")]
+    fn front_space(&mut self) -> bool {
+        let space = self.settle_room();
+        let w = self.fx_want;
+        if space && let Some(fast) = &mut self.fast {
+            let sr = self.sr;
+            let fx = &mut fast.fx;
+            let fx = fx.get_or_insert_with(|| crate::fastfx::FastFx::new(sr));
+            fx.space.set_t60(w.reverb_s);
+            fx.echo.set(w.echo_s, w.echo_feedback, w.echo_tone);
+        }
+        space
+    }
+
+    /// Whether everything playing is something the fast path plays.
+    #[cfg(feature = "p3")]
+    fn all_fast(&self) -> bool {
+        self.fast.is_some()
+            && self
+                .players
+                .iter()
+                .all(|p| p.fast() && self.songs.get(p.song).is_none_or(|s| s.stage.is_none()))
+    }
+
+    fn block(&mut self, out: &mut [f32]) {
+        #[cfg(feature = "p3")]
+        {
+            let fast = self.all_fast();
+            self.voices_by(fast);
+            if fast {
+                return self.block_fast(out);
+            }
+        }
+        let n = out.len() / 2;
+        let sr = self.sr;
+        let fx = &mut **self.plain.get_or_insert_with(|| Plain::new(sr));
         // The song in front sets the acoustic space. A song without one keeps the room.
         if let Some(p) = self.players.iter().rev().find(|p| p.target() > 0.0) {
             let song = &self.songs[p.song];
-            if song.hall.is_some() && self.conv.is_some() {
+            #[cfg(feature = "orch")]
+            let concert = if song.hall.is_some() && self.conv.is_some() {
                 self.room = Acoustic::Hall2;
+                true
             } else if let Some(stage) = song.stage {
                 self.hall.set(&stage);
                 let echo_s = song.fx.echo_steps * song.step_ticks as f32 / 60.0 / self.tempo_scale;
-                self.echo
+                fx.echo
                     .set(echo_s, song.fx.echo_feedback, song.fx.echo_tone);
                 self.room = Acoustic::Hall;
+                true
+            } else {
+                false
+            };
+            #[cfg(not(feature = "orch"))]
+            let concert = false;
+            if concert {
             } else if song.space {
-                self.space.set_t60(song.fx.reverb_s);
+                fx.space.set_t60(song.fx.reverb_s);
                 let echo_s = song.fx.echo_steps * song.step_ticks as f32 / 60.0 / self.tempo_scale;
-                self.echo
+                fx.echo
                     .set(echo_s, song.fx.echo_feedback, song.fx.echo_tone);
                 self.room = Acoustic::Space;
             } else {
@@ -982,14 +1437,16 @@ impl Engine {
             let master = prev[0] + (self.vol[0] - prev[0]) * t;
             let music = prev[1] + (self.vol[1] - prev[1]) * t;
             let (l, r) = match room {
+                #[cfg(feature = "orch")]
                 Acoustic::Hall2 => {
                     let [a, b] = self.conv.as_mut().unwrap().run((msl[k] + msr[k]) * 0.5);
                     let warm = |x: f32| x / (1. + 0.06 * x * x).sqrt() * master * music;
                     (warm(ml[k] + a), warm(mr[k] + b))
                 }
+                #[cfg(feature = "orch")]
                 Acoustic::Hall => {
-                    let (cl, cr) = self.chorus.run(mcl[k], mcr[k]);
-                    let (el, er) = self.echo.run(mel[k], mer[k]);
+                    let (cl, cr) = fx.chorus.run(mcl[k], mcr[k]);
+                    let (el, er) = fx.echo.run(mel[k], mer[k]);
                     let (wl, wr) = self.hall.run(msl[k] + 0.4 * el, msr[k] + 0.4 * er);
                     (
                         (ml[k] + cl + el + wl) * music * master,
@@ -997,23 +1454,23 @@ impl Engine {
                     )
                 }
                 Acoustic::Space => {
-                    let (cl, cr) = self.chorus.run(mcl[k], mcr[k]);
-                    let (el, er) = self.echo.run(mel[k], mer[k]);
+                    let (cl, cr) = fx.chorus.run(mcl[k], mcr[k]);
+                    let (el, er) = fx.echo.run(mel[k], mer[k]);
                     // The echoes go into the space too, so a ping fades into the distance.
-                    let (wl, wr) = self.space.run(msl[k] + 0.4 * el, msr[k] + 0.4 * er);
+                    let (wl, wr) = fx.space.run(msl[k] + 0.4 * el, msr[k] + 0.4 * er);
                     (
                         (ml[k] + cl + el + wl) * music * master,
                         (mr[k] + cr + er + wr) * music * master,
                     )
                 }
                 Acoustic::Room => {
-                    let (wl, wr) = self.reverb.run(msl[k] * music, msr[k] * music);
+                    let (wl, wr) = fx.reverb.run(msl[k] * music, msr[k] * music);
                     ((ml[k] * music + wl) * master, (mr[k] * music + wr) * master)
                 }
             };
-            let (l, r) = (self.dc[0].run(l), self.dc[1].run(r));
-            let (l, r) = self.limiter.run(l, r);
-            self.reduction = self.reduction.max(1. - self.limiter.current_gain());
+            let (l, r) = (fx.dc[0].run(l), fx.dc[1].run(r));
+            let (l, r) = fx.limiter.run(l, r);
+            self.reduction = self.reduction.max(1. - fx.limiter.current_gain());
             out[2 * k] = l;
             out[2 * k + 1] = r;
         }
@@ -1031,20 +1488,21 @@ mod tests {
         let lib = library();
         let errs = check(&lib);
         assert!(errs.is_empty(), "{errs:?}");
+        #[cfg(feature = "orch")]
+        let orch2 = ORCH2_SONGS.len();
+        #[cfg(not(feature = "orch"))]
+        let orch2 = 0;
         assert_eq!(
             lib.songs.len(),
-            SONGS_JSON.len()
-                + MUSIC_SONGS.len()
-                + SKETCH_SONGS.len()
-                + ORCH2_SONGS.len()
-                + BOOT2_SONGS.len()
+            SONGS_JSON.len() + MUSIC_SONGS.len() + SKETCH_SONGS.len() + orch2 + BOOT2_SONGS.len()
         );
         // The only orchestral pieces are the ones for the sampled bank.
         assert!(!lib.songs.iter().any(|s| s.name.starts_with("orch-")));
-        assert!(
+        assert_eq!(
             lib.songs
                 .iter()
-                .any(|s| s.name == "orch2-01-the-long-road-home")
+                .any(|s| s.name == "orch2-01-the-long-road-home"),
+            cfg!(feature = "orch")
         );
         assert!(lib.songs.iter().any(|s| s.name == "space-01-orbit-sunrise"));
         assert!(lib.songs.iter().any(|s| s.name == "synth-02-launch-anthem"));
@@ -1077,6 +1535,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "orch")]
     #[test]
     fn a_song_with_a_stage_sounds_in_the_concert_hall() {
         let mut lib = library();
@@ -1114,6 +1573,7 @@ mod tests {
         assert_eq!(e.playhead().unwrap().step, 4);
     }
 
+    #[cfg(feature = "orch")]
     #[test]
     fn missing_pack_and_ir_use_procedural_fallbacks() {
         let mut lib = library();

@@ -161,7 +161,7 @@ impl DemoState {
             let mono = 0.5 * f64::from(scope_l[start + i] + scope_r[start + i]);
             re[i] = mono * w;
         }
-        crate::render::fft(&mut re, &mut im);
+        crate::measure::fft(&mut re, &mut im);
         let sr = sr.max(8000.0) as f64;
         let f_min = 42.0f64;
         let f_max = (sr * 0.42).min(16_500.0);

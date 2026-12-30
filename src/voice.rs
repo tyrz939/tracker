@@ -11,6 +11,10 @@ use crate::ens::EnsVoice;
 use crate::model::{FilterKind, Instrument, VoiceKind};
 use crate::va::{VaVoice, Wave};
 
+#[cfg(feature = "p3")]
+#[path = "fast.rs"]
+pub(crate) mod fast;
+
 /// Piecewise-linear dynamic expression curve (at most 8 points) across a note and its holds.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Curve {
@@ -197,6 +201,9 @@ pub struct Voice {
     cutoff: f32,
     fenv: f32,
     fenv_coef: f32,
+    /// The cutoff the fast path last set the filter to (0: none yet).
+    #[cfg(feature = "p3")]
+    set_at: f32,
     hz: f32,
     vel: f32,
     amp: f32,
@@ -457,6 +464,8 @@ impl Voice {
             cutoff,
             fenv: 1.0,
             fenv_coef,
+            #[cfg(feature = "p3")]
+            set_at: 0.0,
             hz,
             vel,
             amp: vel.clamp(0.0, 1.5).powf(1.4) * i.gain,
@@ -1157,8 +1166,8 @@ fn wrap(p: &mut f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::measure::{RATE, fft};
     use crate::model::{Env, Instrument, VoiceKind};
-    use crate::render::{RATE, fft};
 
     #[test]
     fn a_body_keeps_the_stereo_field() {

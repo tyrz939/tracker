@@ -23,3 +23,5 @@ cargo run --release -- render space-01-orbit-sunrise out.wav
 With words after it the program is a command and opens no window: `render` writes a song as 48 kHz 16-bit stereo and prints its peak, loudness and DC; `score`, `roll`, `lint`, `qa [--sections]`, `balance`, `review`, `list`, `check`, `stems`, `levels` and `alias` are for writing songs (pass `--file PATH` to iterate on a standalone draft). See `AGENTS.md` and `compose/` for the composer environment, instrument register cards, hall presets, and genre feel guides.
 
 The grid is a tracker column. `D-5` is a note, `---` holds it, `···` is a rest, a chord symbol is a voiced chord, and `~` is a drift slot whose pitch is chosen when it plays.
+
+`rt93-p3` is the same songs, less the orchestra, on a Pentium III with a Sound Blaster Audigy: a static binary with no window, whose effects the card's own DSP can run. `docs/p3.md` has how to build it, how fast it is, what each shortcut costs in sound, and what the DSP does.

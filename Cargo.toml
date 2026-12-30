@@ -4,10 +4,33 @@ version = "0.1.0"
 edition = "2024"
 description = "RT, a small Rust tracker"
 publish = false
+default-run = "tracker"
+
+[features]
+# The desktop tracker, as it always was.
+default = ["gui"]
+# The window and the desktop audio device. The window edits and lints orchestral songs too.
+gui = ["orch", "dep:cpal", "dep:eframe"]
+# The orchestral banks (`orch`, `orch2`), the convolution and concert halls, and the
+# composer's command line, which measures them.
+orch = []
+# RT // 93: the lean player for a Pentium III and a Sound Blaster Audigy. No window, no
+# desktop audio library, no orchestra; its own fast voices and the EMU10K2's own effects.
+p3 = []
+
+[[bin]]
+name = "tracker"
+path = "src/main.rs"
+required-features = ["gui"]
+
+[[bin]]
+name = "rt93-p3"
+path = "src/bin/rt93-p3.rs"
+required-features = ["p3"]
 
 [dependencies]
-cpal = "0.18.2"
-eframe = "0.36.2"
+cpal = { version = "0.18.2", optional = true }
+eframe = { version = "0.36.2", optional = true }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 toml = "0.8.23"
@@ -15,3 +38,11 @@ toml = "0.8.23"
 # The synth runs sample by sample. Debug builds without this are too slow to play.
 [profile.dev]
 opt-level = 1
+
+# What `scripts/build-p3.sh` ships: small, whole-program optimised, no unwinding tables.
+[profile.p3]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"

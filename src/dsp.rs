@@ -54,7 +54,19 @@ impl Rng {
 /// `sin(2 pi p)` for `p` in cycles, by symmetry and an odd polynomial (error under 1e-6).
 #[inline]
 pub fn sin_cycles(p: f32) -> f32 {
-    let p = p - p.floor();
+    sin_turn(p - p.floor())
+}
+
+/// [`sin_cycles`] to the bit for `p` of 0 or more, without the library call `floor` is on SSE1.
+#[cfg(feature = "p3")]
+#[inline]
+pub(crate) fn sin_forward(p: f32) -> f32 {
+    sin_turn(p - p as i32 as f32)
+}
+
+/// The sine of a phase in [0, 1).
+#[inline(always)]
+fn sin_turn(p: f32) -> f32 {
     let x = if p < 0.25 {
         p
     } else if p < 0.75 {
@@ -90,7 +102,7 @@ pub fn pan_gains(pan: f32) -> (f32, f32) {
 /// Pink noise from white (Paul Kellet's economy filter): wind, surf, breath.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Pink {
-    b: [f32; 3],
+    pub(crate) b: [f32; 3],
 }
 
 impl Pink {
@@ -106,12 +118,12 @@ impl Pink {
 /// ends at zero, so no note clicks on or off.
 #[derive(Clone, Copy, Debug)]
 pub struct Adsr {
-    attack_step: f32,
+    pub(crate) attack_step: f32,
     /// How far through the attack, 0 to 1 (the level is a raised curve over it).
-    ramp: f32,
-    decay: f32,
-    sustain: f32,
-    release: f32,
+    pub(crate) ramp: f32,
+    pub(crate) decay: f32,
+    pub(crate) sustain: f32,
+    pub(crate) release: f32,
     /// What the envelope puts out: a release starts from here, so letting go in the middle of
     /// an attack does not step.
     pub level: f32,
@@ -203,12 +215,12 @@ impl Adsr {
 /// high-pass from one state.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Svf {
-    a1: f32,
-    a2: f32,
-    a3: f32,
-    k: f32,
-    ic1: f32,
-    ic2: f32,
+    pub(crate) a1: f32,
+    pub(crate) a2: f32,
+    pub(crate) a3: f32,
+    pub(crate) k: f32,
+    pub(crate) ic1: f32,
+    pub(crate) ic2: f32,
 }
 
 impl Svf {
@@ -278,9 +290,9 @@ impl OnePole {
 /// Takes the DC out (a 5 Hz high-pass).
 #[derive(Clone, Copy, Debug)]
 pub struct DcBlock {
-    r: f32,
-    x1: f32,
-    y1: f32,
+    pub(crate) r: f32,
+    pub(crate) x1: f32,
+    pub(crate) y1: f32,
 }
 
 impl DcBlock {
@@ -306,13 +318,13 @@ impl DcBlock {
 /// needs, so a string is in tune at every pitch.
 #[derive(Clone, Debug)]
 pub struct Pluck {
-    buf: Vec<f32>,
-    idx: usize,
-    last: f32,
-    c: f32,
-    ap_x: f32,
-    ap_y: f32,
-    g: f32,
+    pub(crate) buf: Vec<f32>,
+    pub(crate) idx: usize,
+    pub(crate) last: f32,
+    pub(crate) c: f32,
+    pub(crate) ap_x: f32,
+    pub(crate) ap_y: f32,
+    pub(crate) g: f32,
 }
 
 impl Pluck {
@@ -378,13 +390,13 @@ impl Pluck {
 /// One decaying mode: a complex phasor turned and shrunk each sample.
 #[derive(Clone, Copy, Debug)]
 pub struct Mode {
-    re: f32,
-    im: f32,
-    cr: f32,
-    ci: f32,
-    w: f32,
-    r: f32,
-    amp: f32,
+    pub(crate) re: f32,
+    pub(crate) im: f32,
+    pub(crate) cr: f32,
+    pub(crate) ci: f32,
+    pub(crate) w: f32,
+    pub(crate) r: f32,
+    pub(crate) amp: f32,
 }
 
 impl Mode {
@@ -425,7 +437,7 @@ impl Mode {
 /// bell does while it hums.
 #[derive(Clone, Debug)]
 pub struct Modal {
-    modes: Vec<Mode>,
+    pub(crate) modes: Vec<Mode>,
 }
 
 impl Modal {
@@ -468,7 +480,7 @@ impl Modal {
 #[derive(Clone, Debug)]
 pub struct Tables {
     /// (harmonics kept, samples).
-    levels: Vec<(u32, Vec<f32>)>,
+    pub(crate) levels: Vec<(u32, Vec<f32>)>,
 }
 
 pub const TABLE_LEN: usize = 2048;
@@ -483,6 +495,11 @@ impl Tables {
             c = c.div_ceil(2);
             counts.push(c);
         }
+        // Harmonic h at sample i is the sine at h*i turns over the length, and only the fraction
+        // of a turn counts: one sine table holds them all, to the bit.
+        let sine: Vec<f32> = (0..TABLE_LEN)
+            .map(|i| sin_cycles(i as f32 / TABLE_LEN as f32))
+            .collect();
         let levels = counts
             .into_iter()
             .map(|keep| {
@@ -491,9 +508,10 @@ impl Tables {
                     if a == 0.0 {
                         continue;
                     }
-                    let h1 = (h + 1) as f32;
-                    for (i, s) in t.iter_mut().enumerate().take(TABLE_LEN) {
-                        *s += a * sin_cycles(h1 * i as f32 / TABLE_LEN as f32);
+                    let mut at = 0;
+                    for s in t.iter_mut().take(TABLE_LEN) {
+                        *s += a * sine[at];
+                        at = (at + h + 1) % TABLE_LEN;
                     }
                 }
                 let peak = t.iter().fold(1e-6f32, |m, x| m.max(x.abs()));
@@ -546,6 +564,7 @@ impl Delay {
     }
 
     #[inline]
+    #[cfg(feature = "orch")]
     pub(crate) fn len(&self) -> usize {
         self.buf.len()
     }
@@ -626,52 +645,30 @@ pub struct Reverb {
 impl Reverb {
     /// `t60` seconds of tail; `size` scales the lines (1 a parlour, 1.6 a church).
     pub fn new(sr: f32, t60: f32, size: f32) -> Reverb {
-        Reverb::build(sr, t60, size, [6500.0, 9500.0, 18.0], 0.0)
+        Reverb::build(ReverbPlan::room(sr, t60, size))
     }
 
     /// The music's space: a vast, bright, slowly blooming tail of `t60` seconds.
     pub fn space(sr: f32, t60: f32) -> Reverb {
-        let mut r = Reverb::build(sr, t60, 2.7, [8500.0, 12_500.0, 45.0], 0.0012 * sr);
-        r.out = 0.42;
-        r
+        Reverb::build(ReverbPlan::space(sr, t60))
     }
 
-    /// `tone`: the lines' damping and the output's top end in Hz, and the pre-delay in ms.
-    fn build(sr: f32, t60: f32, size: f32, tone: [f32; 3], mod_depth: f32) -> Reverb {
-        // Mutually prime lengths in milliseconds.
-        const MS: [f32; 8] = [31.1, 37.3, 41.9, 47.3, 53.1, 59.9, 67.3, 73.1];
-        let extra = if mod_depth > 0.0 {
-            mod_depth.ceil() as usize + 2
-        } else {
-            0
-        };
-        let lines: Vec<Delay> = MS
-            .iter()
-            .map(|m| Delay::new((m * size * 0.001 * sr) as usize + extra))
-            .collect();
-        let damp = (0..8).map(|_| OnePole::new(tone[0], sr)).collect();
-        // The diffusers grow with the room, but the hall's stay as they were.
-        let ds = if size > 2.0 { size.sqrt() } else { 1.0 };
-        let mut r = Reverb {
-            pre: Delay::new((tone[2] * 0.001 * sr) as usize),
-            diff: [
-                AllPass::new((0.0071 * sr * ds) as usize, 0.62),
-                AllPass::new((0.0113 * sr * ds) as usize, 0.58),
-            ],
-            gains: vec![0.0; 8],
-            lines,
-            damp,
-            hp: [DcBlock::new(sr), DcBlock::new(sr)],
-            tone: [OnePole::new(tone[1], sr), OnePole::new(tone[1], sr)],
-            t60: 0.0,
-            sr,
-            mod_depth,
+    fn build(p: ReverbPlan) -> Reverb {
+        Reverb {
+            pre: Delay::new(p.pre),
+            diff: p.diff.map(|(n, g)| AllPass::new(n, g)),
+            lines: p.lines.map(Delay::new).into(),
+            gains: p.gains.into(),
+            damp: vec![OnePole { a: p.damp, y: 0.0 }; 8],
+            hp: [DcBlock::new(p.sr); 2],
+            tone: [OnePole { a: p.tone, y: 0.0 }; 2],
+            t60: p.t60,
+            sr: p.sr,
+            mod_depth: p.mod_depth,
             mod_phase: 0.0,
-            mod_step: 0.13 / sr,
-            out: 0.6,
-        };
-        r.set_t60(t60);
-        r
+            mod_step: p.mod_step,
+            out: p.out,
+        }
     }
 
     /// Changes the tail's length; the lines keep what they hold.
@@ -733,6 +730,67 @@ impl Reverb {
             self.tone[0].lp(self.hp[0].run(wl)) * self.out,
             self.tone[1].lp(self.hp[1].run(wr)) * self.out,
         )
+    }
+}
+
+/// A reverb's numbers: line lengths in samples, gains and filter coefficients. Working them out
+/// takes no memory, so the audio thread may.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ReverbPlan {
+    pub pre: usize,
+    pub diff: [(usize, f32); 2],
+    pub lines: [usize; 8],
+    pub gains: [f32; 8],
+    pub damp: f32,
+    pub tone: f32,
+    pub t60: f32,
+    pub sr: f32,
+    pub mod_depth: f32,
+    pub mod_step: f32,
+    pub out: f32,
+}
+
+impl ReverbPlan {
+    /// [`Reverb::new`]'s.
+    pub(crate) fn room(sr: f32, t60: f32, size: f32) -> ReverbPlan {
+        ReverbPlan::build(sr, t60, size, [6500.0, 9500.0, 18.0], 0.0, 0.6)
+    }
+
+    /// [`Reverb::space`]'s.
+    pub(crate) fn space(sr: f32, t60: f32) -> ReverbPlan {
+        let tone = [8500.0, 12_500.0, 45.0];
+        ReverbPlan::build(sr, t60, 2.7, tone, 0.0012 * sr, 0.42)
+    }
+
+    /// `tone`: the lines' damping and the output's top end in Hz, and the pre-delay in ms.
+    fn build(sr: f32, t60: f32, size: f32, tone: [f32; 3], mod_depth: f32, out: f32) -> ReverbPlan {
+        // Mutually prime lengths in milliseconds.
+        const MS: [f32; 8] = [31.1, 37.3, 41.9, 47.3, 53.1, 59.9, 67.3, 73.1];
+        let extra = if mod_depth > 0.0 {
+            mod_depth.ceil() as usize + 2
+        } else {
+            0
+        };
+        let lines = MS.map(|m| ((m * size * 0.001 * sr) as usize + extra).max(1));
+        // The diffusers grow with the room, but the hall's stay as they were.
+        let ds = if size > 2.0 { size.sqrt() } else { 1.0 };
+        let t60 = t60.clamp(0.2, 30.0);
+        ReverbPlan {
+            pre: ((tone[2] * 0.001 * sr) as usize).max(1),
+            diff: [
+                (((0.0071 * sr * ds) as usize).max(1), 0.62),
+                (((0.0113 * sr * ds) as usize).max(1), 0.58),
+            ],
+            gains: lines.map(|n| 0.001f32.powf(n as f32 / (t60 * sr))),
+            lines,
+            damp: one_pole_coef(tone[0], sr),
+            tone: one_pole_coef(tone[1], sr),
+            t60,
+            sr,
+            mod_depth,
+            mod_step: 0.13 / sr,
+            out,
+        }
     }
 }
 
@@ -873,19 +931,26 @@ impl Echo {
 /// and it bends rather than clips.
 #[derive(Clone, Debug)]
 pub struct Limiter {
-    ceiling: f32,
+    pub(crate) ceiling: f32,
     look: usize,
     buf_l: Vec<f32>,
     buf_r: Vec<f32>,
-    /// The gains wanted over the window, and a sliding minimum over them.
-    want: Vec<f32>,
+    /// The gains wanted over the window that could still be its least: rising, each with the
+    /// sample it leaves the window at. The front is the minimum.
+    want: Vec<(f32, u32)>,
+    head: usize,
+    held: usize,
+    now: u32,
     idx: usize,
     gain: f32,
     release: f32,
 }
 
 impl Limiter {
- pub(crate) fn current_gain(&self)->f32{self.gain}
+    pub(crate) fn current_gain(&self) -> f32 {
+        self.gain
+    }
+
     pub fn new(sr: f32, ceiling: f32) -> Limiter {
         let look = (0.004 * sr) as usize;
         Limiter {
@@ -893,10 +958,76 @@ impl Limiter {
             look,
             buf_l: vec![0.0; look],
             buf_r: vec![0.0; look],
-            want: vec![1.0; look],
+            want: vec![(1.0, 0); look],
+            head: 0,
+            held: 0,
+            now: 0,
             idx: 0,
             gain: 1.0,
             release: 1.0 - (-1.0 / (0.12 * sr)).exp(),
+        }
+    }
+
+    /// How many samples late the sound comes out.
+    #[cfg(feature = "p3")]
+    pub(crate) fn window(&self) -> usize {
+        self.look
+    }
+
+    /// Whether another quiet sample would leave the gain where it is.
+    #[cfg(feature = "p3")]
+    pub(crate) fn settled(&self) -> bool {
+        self.held == 0 && self.gain + (1.0 - self.gain) * self.release == self.gain
+    }
+
+    /// [`Limiter::run`] over a stretch, for when nothing in the window or in `l` and `r` is
+    /// over the ceiling and the gain is settled.
+    #[cfg(feature = "p3")]
+    pub(crate) fn pass(&mut self, l: &mut [f32], r: &mut [f32]) {
+        let g = self.gain;
+        let n = l.len();
+        let mut done = 0;
+        while done < n {
+            let m = (n - done).min(self.look - self.idx);
+            for (x, buf) in [&mut *l, &mut *r]
+                .into_iter()
+                .zip([&mut self.buf_l, &mut self.buf_r])
+            {
+                let x = &mut x[done..done + m];
+                for (x, b) in x.iter_mut().zip(&mut buf[self.idx..self.idx + m]) {
+                    (*x, *b) = (*b * g, *x);
+                }
+            }
+            self.idx += m;
+            if self.idx == self.look {
+                self.idx = 0;
+            }
+            done += m;
+        }
+        self.now = self.now.wrapping_add(n as u32);
+    }
+
+    /// The least gain anything in the window needs, `want` the newest. Each sample goes in and
+    /// comes out once, so it costs the same whatever the window.
+    #[inline]
+    pub(crate) fn least(&mut self, want: f32) -> f32 {
+        let at = |i: usize| if i >= self.look { i - self.look } else { i };
+        if self.held > 0 && self.want[self.head].1 == self.now {
+            self.head = at(self.head + 1);
+            self.held -= 1;
+        }
+        if want < 1.0 {
+            while self.held > 0 && self.want[at(self.head + self.held - 1)].0 >= want {
+                self.held -= 1;
+            }
+            self.want[at(self.head + self.held)] = (want, self.now.wrapping_add(self.look as u32));
+            self.held += 1;
+        }
+        self.now = self.now.wrapping_add(1);
+        if self.held > 0 {
+            self.want[self.head].0
+        } else {
+            1.0
         }
     }
 
@@ -912,10 +1043,11 @@ impl Limiter {
         let out_r = self.buf_r[self.idx];
         self.buf_l[self.idx] = l;
         self.buf_r[self.idx] = r;
-        self.want[self.idx] = want;
-        self.idx = (self.idx + 1) % self.look;
-        // The least gain anything in the window needs (the window is a few ms: a plain scan).
-        let floor = self.want.iter().copied().fold(1.0f32, f32::min);
+        self.idx += 1;
+        if self.idx == self.look {
+            self.idx = 0;
+        }
+        let floor = self.least(want);
         if floor < self.gain {
             // Down within the look-ahead, so the gain is there before the peak is; what little
             // is left over at the peak the clamp below takes.
@@ -986,6 +1118,24 @@ mod tests {
             peak = peak.max(a.abs()).max(b.abs());
         }
         assert!(peak <= 0.9 + 1e-6, "{peak}");
+    }
+
+    #[test]
+    fn the_limiter_finds_the_same_floor_as_a_scan() {
+        let mut l = Limiter::new(48_000.0, 0.9);
+        let mut window = std::collections::VecDeque::from(vec![1.0f32; l.look]);
+        let mut rng = Rng::new(3);
+        for i in 0..40_000 {
+            let want = match i / 5_000 % 3 {
+                0 => 1.0,
+                1 => (rng.f() * 1.5).min(1.0),
+                _ => 0.5 + 0.4 * sin_cycles(i as f32 / 700.0),
+            };
+            window.pop_front();
+            window.push_back(want);
+            let scan = window.iter().copied().fold(1.0f32, f32::min);
+            assert_eq!(l.least(want), scan, "at {i}");
+        }
     }
 
     #[test]
